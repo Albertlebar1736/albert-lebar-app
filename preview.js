@@ -10,6 +10,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #pvDlg .pvrule{width:40px;height:1px;background:#9C814D;border:0;margin:18px auto}
 #pvDlg .pvfor{font-weight:500;font-style:italic;font-size:clamp(22px,2.4vw,26px)!important;line-height:1.3;margin:0!important;color:#000}
 #pvDlg main{padding-top:24px!important}
+#pvDlg .tf{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px}
+#pvDlg .tf button{min-height:42px;padding:0 18px;border:1px solid #e7e2d6;border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:#141414;cursor:pointer}
+#pvDlg .tf button.on{background:#141414;color:#fff;border-color:#141414}
+#pvDlg .pvcard[hidden]{display:none}
 </style>`);
 const fix = () => {
   const tag = pv.querySelector('header .pvtag');
@@ -19,6 +23,23 @@ const fix = () => {
   }
   const f = pv.querySelector('header .pvfor');
   if (f && /^Selected for /.test(f.textContent)) f.textContent = 'Exclusively ' + f.textContent;
+  /* Type filter, same as the customer catalogue (c.html) */
+  const grid = pv.querySelector('.pvgrid');
+  if (grid && !pv.querySelector('.tf')) {
+    const cards = [...grid.querySelectorAll('.pvcard')];
+    cards.forEach(c => { c.dataset.tt = (c.querySelector('h3') || {}).textContent || ''; });
+    const types = [...new Set(cards.map(c => c.dataset.tt).filter(Boolean))];
+    if (types.length > 1) {
+      const plural = t => /s$/i.test(t) ? t : t + 's';
+      const bar = document.createElement('div');
+      bar.className = 'tf'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show');
+      ['', ...types].forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.dataset.tf = t; b.textContent = t ? plural(t) : 'All'; if (!t) b.className = 'on'; bar.appendChild(b); });
+      bar.onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; const t = b.dataset.tf;
+        bar.querySelectorAll('[data-tf]').forEach(x => x.classList.toggle('on', x === b));
+        cards.forEach(c => { c.hidden = !!t && c.dataset.tt !== t; }); };
+      grid.before(bar);
+    }
+  }
 };
 new MutationObserver(fix).observe(pv, {childList: true});
 })();
