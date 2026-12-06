@@ -56,7 +56,7 @@ body.no-rfid .rfid{display:none!important}
 const CATS = ['Rings','Necklaces','Earrings','Bracelets','Bangles','Pendants','Chains','Other'];
 const KARATS = ['24k','22k','18k','14k','9k','Platinum','Silver'];
 const PURITY = {'24k':1,'22k':.916,'18k':.75,'14k':.585,'9k':.375};
-const STATUSES = ['Design approval','Awaiting stones','In production','Ready for pickup','Delivered','Cancelled'];
+const STATUSES = ['New request','Design approval','Awaiting stones','In production','Ready for pickup','Delivered','Cancelled'];
 const AUDIENCES = ['Hidden','Wholesale','Retail','Both'];
 const CATALOGUES = ['Lebar','Van Cleef'];
 const E = {
@@ -186,7 +186,7 @@ const metalVal = i => num(i.weight_g) * (PURITY[i.karat] || 0) * (R.gold || 0) *
 const custName = id => (S.customers.find(c => c.id === id) || {}).name || '—';
 const cur = (n, c) => c === 'USD' ? '$' + Math.round(num(n)).toLocaleString('en-US') : c === 'GBP' ? '£' + Math.round(num(n)).toLocaleString('en-US') : ils(n);
 const toIls = (n, c) => c === 'USD' ? num(n) * (R.usd || 0) : c === 'GBP' ? num(n) * (R.gbp || 0) : num(n);
-const stPill = s => { const c = s === 'Delivered' ? 'green' : s === 'Ready for pickup' ? 'gold' : s === 'Awaiting stones' || s === 'Cancelled' ? 'red' : ''; return `<span class="pill ${c}">${esc(s)}</span>`; };
+const stPill = s => { const c = s === 'New request' ? 'gold' : s === 'Delivered' ? 'green' : s === 'Ready for pickup' ? 'gold' : s === 'Awaiting stones' || s === 'Cancelled' ? 'red' : ''; return `<span class="pill ${c}">${esc(s)}</span>`; };
 const isOpen = o => o.status !== 'Delivered' && o.status !== 'Cancelled';
 const SINGULAR = {Rings:'Ring',Necklaces:'Necklace',Earrings:'Earring',Bracelets:'Bracelet',Bangles:'Bangle',Pendants:'Pendant',Chains:'Chain'};
 const describe = i => SINGULAR[i.category] || i.category || i.name || '';
@@ -216,7 +216,8 @@ const head = (t, s, btn, crumbs) => `${t === 'Dashboard' ? '<p class="kick">Albe
 const addBtn = (t, label) => `<button class="btn pri" data-add="${t}">+ ${label}</button>`;
 const alerts = () => {
   const a = [];
-  S.orders.filter(o => isOpen(o) && o.due_on && daysTo(o.due_on) <= 7).forEach(o => a.push(`${daysTo(o.due_on) < 0 ? 'Overdue' : 'Due ' + fmtShort(o.due_on)}: #${o.id} ${esc(custName(o.customer_id))}`));
+  S.orders.filter(o => o.status === 'New request').forEach(o => a.push(`New order request #${o.id}: ${esc(custName(o.customer_id))} · ${esc(o.description)}`));
+  S.orders.filter(o => isOpen(o) && o.status !== 'New request' && o.due_on && daysTo(o.due_on) <= 7).forEach(o => a.push(`${daysTo(o.due_on) < 0 ? 'Overdue' : 'Due ' + fmtShort(o.due_on)}: #${o.id} ${esc(custName(o.customer_id))}`));
   S.materials.filter(m => m.reorder_at != null && num(m.on_hand) < num(m.reorder_at)).forEach(m => a.push(`Low: ${esc(m.name)} (${num(m.on_hand)} ${esc(m.unit)})`));
   return a;
 };

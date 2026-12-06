@@ -27,6 +27,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cpv .dt{font-size:17px;color:#3a3a3a;margin-top:10px}
 .cpv .pr{font-weight:500;font-size:21px;margin-top:12px;color:#9a7b2f}
 .cpv .ask{font-style:italic;font-size:17px;margin-top:12px;color:#6b6b6b}
+.cpv .fb{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(120px,1fr));gap:12px;margin:0 0 18px;align-items:end;font-family:Inter,system-ui,sans-serif}
+.cpv .fb label{display:grid;gap:4px;font-size:12px;color:#6b6b6b}
+.cpv .fb input,.cpv .fb select{min-height:42px;border:1px solid #e7e2d6;border-radius:8px;background:#fff;padding:0 10px;font:400 15px Inter,system-ui,sans-serif;color:#141414}
+@media(max-width:800px){.cpv .fb{grid-template-columns:1fr 1fr}.cpv .fb .q{grid-column:1/-1}}
 .cpv .ms{text-align:center;color:#6b6b6b;font-size:20px;padding:60px 20px}
 </style>`);
 let ITEMS = null, at = 0, URLS = {};
@@ -34,7 +38,7 @@ const loadItems = async () => {
   if (ITEMS && Date.now() - at < 60000) return ITEMS;
   const all = [];
   for (let i = 0; i < 20; i++) {
-    const {data, error} = await db.from('items').select('id,sku,category,karat,color,stones,size,price,photo_path').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
+    const {data, error} = await db.from('items').select('id,sku,category,karat,color,stones,size,price,photo_path,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
     if (error || !data) break;
     all.push(...data);
     if (data.length < 1000) break;
@@ -60,6 +64,15 @@ const money = (p, cur) => {
 const card = (i, cur) => `<article class="cd"><div class="ph">${URLS[i.photo_path] ? `<img src="${h(URLS[i.photo_path])}" alt="${h(title(i))}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>
 <div class="tx"><h3>${h(title(i))}</h3><div class="cdz">${h(i.sku)}</div>${[metal(i), i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="dt">${h(x)}</div>`).join('')}${Number(i.price) > 0 ? `<div class="pr">${money(Number(i.price), cur)}</div>` : '<div class="ask">Price on request</div>'}</div></article>`;
 let token = 0;
+const F = {q: '', k: '', c: '', a: '', z: ''};
+const opts = (vals, all) => `<option value="">${all}</option>` + vals.map(v => `<option${v ? '' : ' value=""'}>${h(v)}</option>`).join('');
+const uniq = (arr, num) => [...new Set(arr.filter(Boolean))].sort((x, y) => num ? String(x).localeCompare(String(y), undefined, {numeric: true}) : String(x).localeCompare(String(y)));
+const match = i => (!F.k || (i.catalogue || 'Lebar') === F.k) && (!F.c || i.category === F.c) && (!F.a || (i.audience || 'Hidden') === F.a) && (!F.z || String(i.size) === F.z)
+  && (!F.q || [i.sku, title(i), i.stones, i.karat, i.color].join(' ').toLowerCase().includes(F.q));
+const drawGrid = (g, items, cur) => {
+  const r = items.filter(match), box = g.querySelector('.res'); if (!box) return;
+  box.innerHTML = `<p class="ct">${r.length === items.length ? `${items.length} pieces are marked “Show in catalogue”. This is how they look to a customer.` : `Showing ${r.length} of ${items.length} pieces.`}</p>${r.length ? `<div class="gr">${r.map(i => card(i, cur)).join('')}</div>` : '<p class="ms">No pieces match.</p>'}`;
+};
 const render = async g => {
   const my = ++token;
   const cur = (document.getElementById('cur') || {}).value || 'ILS';
@@ -69,7 +82,14 @@ const render = async g => {
   if (my !== token || !g.isConnected) return;
   await sign(items.map(i => i.photo_path));
   if (my !== token || !g.isConnected) return;
-  g.innerHTML = shell(items.length ? `<p class="ct">${items.length} pieces are marked “Show in catalogue”. This is how they look to a customer.</p><div class="gr">${items.map(i => card(i, cur)).join('')}</div>` : '<p class="ms">No pieces are marked “Show in catalogue” yet.</p>');
+  if (!items.length) { g.innerHTML = shell('<p class="ms">No pieces are marked “Show in catalogue” yet.</p>'); return; }
+  g.innerHTML = shell(`<div class="fb"><label class="q">Search by code or description<input type="search" data-f="q" autocomplete="off" value="${h(F.q)}"></label>
+   <label>Brand<select data-f="k">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'All brands')}</select></label>
+   <label>Type<select data-f="c">${opts(uniq(items.map(i => i.category)), 'All types')}</select></label>
+   <label>Customer type<select data-f="a">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'All customer types')}</select></label>
+   <label>Size<select data-f="z">${opts(uniq(items.map(i => i.size && String(i.size)), true), 'All sizes')}</select></label></div><div class="res"></div>`);
+  g.querySelectorAll('[data-f]').forEach(el => { if (el.tagName === 'SELECT') el.value = F[el.dataset.f]; el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { F[el.dataset.f] = el.dataset.f === 'q' ? el.value.trim().toLowerCase() : el.value; drawGrid(g, items, cur); }); });
+  drawGrid(g, items, cur);
 };
 const watch = new MutationObserver(() => { const g = document.getElementById('catg'); if (g && !g.querySelector('[data-cpv]')) render(g); });
 const hook = () => {

@@ -46,6 +46,51 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 .login button:disabled{opacity:.6}
 .login .err{color:#b3261e;font:400 14px Inter,system-ui,sans-serif;min-height:1em}
 .login .he{direction:rtl;font-size:17px}
+/* Type filter (Albert, Dec 6) */
+.tf{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px}
+.tf button{min-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
+.tf button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card[hidden]{display:none}
+/* Order request (Albert, Dec 6) */
+.obtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #141414;border-radius:4px;background:#fff;color:#141414;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+.obtn:hover{background:#141414;color:#fff}
+#od{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:100%;max-height:100%;background:#ebe7e1}
+#od::backdrop{background:#ebe7e1}
+.ow{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.of{background:#fbfaf6;border:1px solid #e3ddd2;border-radius:28px;padding:22px 22px 26px;font-family:Inter,system-ui,sans-serif;color:#141414}
+.otop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.oback{width:44px;height:44px;border-radius:50%;border:1px solid #e3ddd2;background:#fff;font-size:22px;line-height:1;cursor:pointer;color:#141414}
+.olg{text-align:center;font:700 22px 'Cormorant Garamond',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin:0}
+.okick{font:500 12px 'Cormorant Garamond',Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#9C814D;margin:22px 0 0}
+.of h2{font:600 34px/1.15 'Cormorant Garamond',Georgia,serif;margin:2px 0 18px}
+.opc{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #e3ddd2;border-radius:14px;padding:12px}
+.opc .im{flex:none;width:72px;height:72px;border-radius:10px;background:#f1ece3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.opc .im img{width:100%;height:100%;object-fit:contain;background:#fff}
+.opc b{display:block;font-size:16px}.opc .sk{font:500 17px 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em}.opc .pr{font-size:14px;color:#6b6b6b}
+.ol{display:block;font-size:14px;color:#5b5b5b;margin:20px 0 8px}
+.och{display:flex;flex-wrap:wrap;gap:8px}
+.och button{min-height:46px;min-width:46px;padding:0 16px;border:1px solid #e3ddd2;border-radius:12px;background:#fff;font:400 16px Inter,system-ui,sans-serif;color:#141414;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.och button.on{border:2px solid #141414;font-weight:600;padding:0 15px}
+.och .dot{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.ohow{display:inline-block;margin-top:8px;font-size:13px;color:#141414;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.ohelp{font-size:13px;color:#5b5b5b;background:#f3efe8;border-radius:10px;padding:10px 12px;margin-top:8px;line-height:1.5}
+.oqty{display:inline-flex;align-items:center;border:1px solid #e3ddd2;border-radius:12px;background:#fff}
+.oqty button{width:48px;height:48px;border:0;background:none;font-size:22px;cursor:pointer;color:#141414}
+.oqty span{min-width:32px;text-align:center;font-size:17px}
+.of input,.of textarea{width:100%;min-height:50px;border:1px solid #e3ddd2;border-radius:12px;background:#fff;padding:0 14px;font:400 16px Inter,system-ui,sans-serif;color:#141414;box-sizing:border-box}
+.of textarea{padding:12px 14px;min-height:84px;resize:vertical}
+.of input+input{margin-top:10px}
+.of input:focus,.of textarea:focus{outline:2px solid #9C814D;outline-offset:1px}
+.onote{background:#f3efe8;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.55;color:#4a4a4a;margin:22px 0 14px}
+.osend{width:100%;min-height:56px;border:0;border-radius:14px;background:#141414;color:#fff;font:600 17px Inter,system-ui,sans-serif;cursor:pointer}
+.osend:disabled{opacity:.6}
+.oerr{color:#b3261e;font-size:14px;margin:8px 0 0;min-height:1em}
+.oty{text-align:center;padding:10px 6px 6px}
+.oty .gb{width:86px;height:86px;margin:34px auto 18px;border-radius:50%;background:radial-gradient(circle at 45% 30%,#8fd16a,#3f8f2a 55%,#2b6b1c);box-shadow:0 0 0 5px #d9d9d9,0 0 0 7px #a9a9a9}
+.oty h2{font:600 40px 'Cormorant Garamond',Georgia,serif;margin:0 0 12px}
+.oty p{font-size:16px;line-height:1.6;color:#444;margin:0 0 6px}
+.oty .rq{font:500 13px 'Cormorant Garamond',Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#9C814D;margin:22px 0 26px}
+.oty .wa{display:inline-block;margin-top:18px;color:#141414;font-size:15px}
 </style>
 </head>
 <body>
@@ -57,6 +102,7 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 </header>
 <main id="main"><p class="msg">Loading your catalogue…</p></main>
 <footer>Albert Lebar · Gold &amp; Diamond Jewellery</footer>
+<dialog id="od" aria-label="Order request"></dialog>
 <dialog id="zoom"><img id="zimg" alt=""></dialog>
 <script>
 (() => {
@@ -76,16 +122,21 @@ let cred = null;
 const ping = () => { if (cred && document.visibilityState === 'visible') fetch(SB_URL + '/rest/v1/rpc/catalogue_ping', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin})}).catch(() => {}); };
 setInterval(ping, 45000);
 document.addEventListener('visibilitychange', ping);
+let CUR = null;
 const show = d => {
   if (d.customer_name) document.getElementById('for').textContent = 'Exclusively Selected for ' + d.customer_name;
   document.title = 'Albert Lebar · ' + (d.customer_name ? 'Catalogue for ' + d.customer_name : 'Your Catalogue');
   if (!d.items || !d.items.length) return fail('No pieces in this catalogue yet.');
-  main.innerHTML = `<div class="grid">${d.items.map(i => `<article class="card">
+  const types = [...new Set(d.items.map(i => i.title).filter(Boolean))];
+  const plural = t => /s$/i.test(t) ? t : t + 's';
+  main.innerHTML = (types.length > 1 ? `<div class="tf" role="group" aria-label="Show">${['All', ...types].map((t, n) => `<button type="button" data-tf="${n ? h(t) : ''}"${n ? '' : ' class="on"'}>${n ? h(plural(t)) : 'All'}</button>`).join('')}</div>` : '') + `<div class="grid">${d.items.map(i => `<article class="card" data-tt="${h(i.title || '')}">
       <div class="ph"${i.photo ? ` data-z="${h(i.photo)}"` : ''}>${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>
       <div class="tx"><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
       ${[i.metal, i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="det">${h(x)}</div>`).join('')}
       ${d.show_prices && i.price ? `<div class="price">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="ask">Price on request</div>'}
+      ${/^ring/i.test(i.title || '') ? `<button type="button" class="obtn" data-o="${h(i.sku)}">Order this ring</button>` : ''}
       </div></article>`).join('')}</div>`;
+  CUR = d;
 };
 const login = (msg) => {
   main.innerHTML = `<form class="login" id="lf" autocomplete="on">
@@ -122,6 +173,79 @@ if (saved && saved.phone && saved.pin) {
 const z = document.getElementById('zoom');
 main.addEventListener('click', e => { const p = e.target.closest('[data-z]'); if (!p) return; document.getElementById('zimg').src = p.dataset.z; z.showModal(); });
 z.addEventListener('click', () => z.close());
+/* ---------- Order request form (Albert, Dec 6) ---------- */
+const BIZ_WA = '';
+const od = document.getElementById('od');
+const RING_ICO = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#a07c3a" stroke-width="1.4"><circle cx="12" cy="14.5" r="6"/><path d="M9.5 6.5 12 4l2.5 2.5L12 8.5z"/></svg>';
+const COLS = [['Yellow', '#e3c26b'], ['White', '#e9e9e6'], ['Rose', '#e6ad98']];
+const openOrder = sku => {
+  const it = (CUR && CUR.items || []).find(x => x.sku === sku); if (!it) return;
+  const st = {size: '', other: '', colour: 'Yellow', qty: 1, delivery: 'Pick up', contact: 'WhatsApp'};
+  od.innerHTML = `<div class="ow"><form class="of" id="oform" novalidate>
+   <div class="otop"><button type="button" class="oback" id="oBack" aria-label="Back to catalogue">&lsaquo;</button><p class="olg">Albert Lebar</p><span></span></div>
+   <p class="okick">Order request</p><h2>Order this ring</h2>
+   <div class="opc"><div class="im">${it.photo ? `<img src="${h(it.photo)}" alt="">` : RING_ICO}</div><div><b>${h([it.title, it.stones ? 'set with ' + it.stones.toLowerCase() : ''].filter(Boolean).join(' '))}</b><div class="sk">${h(it.sku)}</div><div class="pr">Price on request</div></div></div>
+   <span class="ol">Ring size *</span><div class="och" id="oSize">${['50','52','54','56','58','Other'].map(z => `<button type="button" data-v="${z}">${z}</button>`).join('')}</div>
+   <input id="oOther" placeholder="Your ring size" hidden style="margin-top:10px">
+   <button type="button" class="ohow" id="oHow">Not sure? How to measure</button>
+   <div class="ohelp" id="oHelp" hidden>Wrap a thin strip of paper around the finger you will wear the ring on, mark where it meets, and measure the length in millimetres. That number is your ring size (for example 54 mm = size 54). Or tell us in the message and we will help you.</div>
+   <span class="ol">Gold colour</span><div class="och" id="oCol">${COLS.map(([c, x]) => `<button type="button" data-v="${c}"${c === 'Yellow' ? ' class="on"' : ''}><i class="dot" style="background:${x}"></i>${c}</button>`).join('')}</div>
+   <span class="ol">Quantity</span><div class="oqty"><button type="button" id="oMinus" aria-label="One less">&minus;</button><span id="oQty">1</span><button type="button" id="oPlus" aria-label="One more">+</button></div>
+   <label class="ol" for="oNote">Personal touch (optional)</label><textarea id="oNote" placeholder="Engraving, changes to the design…"></textarea>
+   <span class="ol">Delivery</span><div class="och" id="oDel"><button type="button" data-v="Pick up" class="on">Pick up · Diamond Exchange</button><button type="button" data-v="Shipping">Shipping</button></div>
+   <input id="oAddr" placeholder="Shipping address" hidden style="margin-top:10px">
+   <span class="ol">Your details</span><input id="oName" autocomplete="name" placeholder="Full name" value="${h(CUR.customer_name || '')}"><input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone" value="${h(cred ? cred.phone : '')}">
+   <span class="ol">How should we contact you?</span><div class="och" id="oCon">${['WhatsApp', 'Phone call', 'Email'].map(c => `<button type="button" data-v="${c}"${c === 'WhatsApp' ? ' class="on"' : ''}>${c}</button>`).join('')}</div>
+   <input id="oEmail" type="email" autocomplete="email" placeholder="Your email" hidden style="margin-top:10px">
+   <p class="onote">The price is set by the day's gold price. We will call you to confirm the price and the details before anything is made or charged.</p>
+   <p class="oerr" id="oErr" role="alert"></p>
+   <button class="osend" id="oSend">Send order request</button>
+  </form></div>`;
+  const $o = s => od.querySelector(s);
+  const pick = (id, key, after) => $o(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $o(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); st[key] = b.dataset.v; after && after(); });
+  pick('#oSize', 'size', () => { $o('#oOther').hidden = st.size !== 'Other'; if (st.size === 'Other') $o('#oOther').focus(); });
+  pick('#oCol', 'colour'); pick('#oDel', 'delivery', () => { $o('#oAddr').hidden = st.delivery !== 'Shipping'; });
+  pick('#oCon', 'contact', () => { $o('#oEmail').hidden = st.contact !== 'Email'; });
+  $o('#oHow').onclick = () => { $o('#oHelp').hidden = !$o('#oHelp').hidden; };
+  $o('#oMinus').onclick = () => { st.qty = Math.max(1, st.qty - 1); $o('#oQty').textContent = st.qty; };
+  $o('#oPlus').onclick = () => { st.qty = Math.min(20, st.qty + 1); $o('#oQty').textContent = st.qty; };
+  $o('#oBack').onclick = () => od.close();
+  $o('#oform').onsubmit = async e => {
+    e.preventDefault();
+    const err = m => { $o('#oErr').textContent = m; };
+    const size = st.size === 'Other' ? $o('#oOther').value.trim() : st.size;
+    if (!size) return err('Please choose your ring size.');
+    const name = $o('#oName').value.trim(), phone = $o('#oPhone').value.trim(), email = $o('#oEmail').value.trim();
+    if (!name || phone.replace(/\D/g, '').length < 9) return err('Please fill in your name and phone number.');
+    if (st.contact === 'Email' && !/^\S+@\S+\.\S+$/.test(email)) return err('Please type your email, or choose WhatsApp or a phone call.');
+    if (st.delivery === 'Shipping' && !$o('#oAddr').value.trim()) return err('Please type the shipping address.');
+    const req = {sku: it.sku, title: it.title, size, colour: st.colour, qty: st.qty, note: $o('#oNote').value.trim(), delivery: st.delivery, address: st.delivery === 'Shipping' ? $o('#oAddr').value.trim() : '', name, phone, contact: st.contact, email};
+    const b = $o('#oSend'); b.disabled = true; err('');
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_order', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin, p_req: req})});
+      const d = await r.json();
+      if (!d || !d.ok) { b.disabled = false; return err(d && d.reason === 'busy' ? 'We already received several requests from you today. Please contact us directly.' : 'We could not send the request. Please try again, or contact us directly.'); }
+      thanks(req, d.id);
+    } catch (x) { b.disabled = false; err('Could not connect. Please try again in a moment.'); }
+  };
+  od.showModal(); od.scrollTop = 0;
+};
+const thanks = (req, id) => {
+  const how = req.contact === 'WhatsApp' ? 'on WhatsApp' : req.contact === 'Email' ? 'by email' : 'by phone';
+  od.innerHTML = `<div class="ow"><div class="of oty"><p class="olg">Albert Lebar</p><div class="gb" aria-hidden="true"></div><h2>Thank you</h2>
+   <p>We received your order request for <b>${h(req.sku)}</b>, size ${h(req.size)}, ${h(req.colour.toLowerCase())} gold${req.qty > 1 ? ', ' + req.qty + ' pieces' : ''}.</p>
+   <p>We will contact you ${how} soon to confirm the price.</p>
+   <p class="rq">Request no. ${h(id)}</p>
+   <button type="button" class="osend" id="oDone">Back to catalogue</button>
+   ${BIZ_WA ? `<a class="wa" href="https://wa.me/${BIZ_WA}" target="_blank" rel="noopener">Contact us on WhatsApp</a>` : ''}</div></div>`;
+  od.querySelector('#oDone').onclick = () => od.close();
+  od.scrollTop = 0;
+};
+main.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(b.dataset.o); });
+main.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; const t = b.dataset.tf;
+  main.querySelectorAll('[data-tf]').forEach(x => x.classList.toggle('on', x === b));
+  main.querySelectorAll('.card').forEach(c => { c.hidden = !!t && c.dataset.tt !== t; }); });
+
 })();
 </script>
 </body>
