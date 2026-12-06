@@ -366,7 +366,7 @@ const ic = {
  team:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>',
  changes:'<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/>'};
-const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue Preview'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['changes','Changes'],['todo','To Do List']];
+const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['changes','Changes'],['todo','To Do List']];
 const drawTabs = () => $('#tabs').innerHTML = TABS.filter(([k]) => allowed(k)).map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
 drawTabs();
 
