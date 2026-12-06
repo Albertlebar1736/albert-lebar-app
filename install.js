@@ -187,7 +187,7 @@ const ymdL = d => { const x = new Date(d); return x.getFullYear() + '-' + String
 const dtL = d => { const x = new Date(d); return ymdL(x) + 'T' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
 const fmtDT = v => v ? v.slice(0, 10).split('-').reverse().join('/') + (v.length > 10 ? ' ' + v.slice(11, 16) : '') : '';
 const nowL = () => dtL(Date.now());
-const CAT_ICO = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
+const CAT_ICO = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c0-1.1.9-2 2-2h14v4.5H6A2 2 0 0 1 4 18.5z"/><path d="M6.5 16V3.5h9l3 3V16"/><path d="M15.5 3.5v3h3"/><path d="M9 8.5h6.5M9 11h6.5M9 13.5h4"/></svg>';
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 #catDlg{width:min(1100px,96vw);max-height:92vh;padding:0;border:0;border-radius:14px}
