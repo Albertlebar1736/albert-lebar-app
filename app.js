@@ -46,6 +46,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mc h3{font:500 30px/1.15 'Cormorant Garamond',Georgia,serif;margin:10px 0 8px;color:var(--ink)}
 .mc .st{font-size:13px;color:var(--mute)}
 .mc .st .red{color:var(--red)}
+body.ro [data-add],body.ro [data-bin],body.ro [data-img],body.ro [data-adj],body.ro [data-restore],body.ro [data-purge],body.ro #tf,body.ro [data-tdel]{display:none!important}
+body.ro #dlgForm button[value="save"],body.ro #dlgForm #fDel{display:none!important}
+body.no-rfid .rfid{display:none!important}
 .f img.pv{max-width:140px;max-height:140px;object-fit:contain;display:block;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
 </style>`);
 
@@ -88,7 +91,11 @@ const E = {
  todos: {name:'task', order:'created_at', desc:1, fields:[{k:'text',l:'Task',req:1,w:1}]}
 };
 const S = {}; Object.keys(E).forEach(k => S[k] = []);
-let ME = {email:'', owner:false};
+let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
+/* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
+   "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
+const SEE_OF = {inventory:'Inventory', stock:'Inventory', deleted:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
+const allowed = k => k === 'changes' ? ME.admin : (!ME.sees || !SEE_OF[k] || ME.sees.includes(SEE_OF[k]));
 let R = {usd:null, gbp:null, gold:null};
 
 /* ---------- photos (private bucket, signed links) ---------- */
@@ -276,9 +283,12 @@ const V = {
    `<p class="muted" style="text-align:right">Total owed: <b>${ils(S.suppliers.reduce((a, s) => a + num(s.balance), 0))}</b></p></div>`;
  },
  team() {
-  return head('Team', ME.owner ? 'Add a person here, then they create a password on the sign-in page with the same email.' : 'People who can sign in. Only the owner can change this list.', ME.owner ? addBtn('staff', 'Add person') : '') + '<div style="margin-top:18px">' + table('staff', [
+  return head('Team', ME.owner ? 'Add a person here, then they create a password on the sign-in page with the same email.' : 'People who can sign in. Only the owner or an Admin can change this list.', ME.owner ? addBtn('staff', 'Add person') : '') + '<div style="margin-top:18px">' + table('staff', [
    {l:'Name', f:s => `<b>${esc(s.name)}</b>` + (s.is_owner ? ' <span class="pill gold">Owner</span>' : '')}, {l:'Email', f:s => esc(s.email)},
    {l:'Role', f:s => esc(s.role)}, {l:'Access', f:s => esc(s.access)}], S.staff, 'No team members.') + '</div>';
+ },
+ changes() {
+  return head('Changes', 'Every change to this app: what changed, when it went live and who approved it.') + '<div id="chg" style="margin-top:18px"><p class="muted">Loading…</p></div>';
  },
  todo() {
   return head('To Do List', 'Shared tasks for the shop and workshop.') +
@@ -330,6 +340,13 @@ const after = {
   };
   $('#cq').oninput = draw; draw();
  },
+ async changes() {
+  const {data, error} = await sb.from('app_changes').select('*').order('created_at', {ascending: false});
+  const el = $('#chg'); if (!el) return;
+  if (error) { el.innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
+  const when = t => new Date(t).toLocaleString('en-GB', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  el.innerHTML = data.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Live since</th><th>Change</th><th>Approved by</th><th>Version</th></tr></thead><tbody>${data.map(c => `<tr><td data-l="Live since">${when(c.created_at)}</td><td data-l="Change"><b>${esc(c.title)}</b>${c.details ? `<div class="muted">${esc(c.details)}</div>` : ''}</td><td data-l="Approved by">${esc(c.approved_by || '—')}</td><td data-l="Version" class="muted">${esc(c.version || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No changes recorded yet.</div>';
+ },
  todo() {
   $('#tf').onsubmit = async e => { e.preventDefault(); const v = $('#tn').value.trim(); if (!v) return;
    const {error} = await sb.from('todos').insert({text: v}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').focus(); };
@@ -346,12 +363,14 @@ const ic = {
  customers:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
  supplier:'<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8M5 19a2 2 0 1 0 0-.1M18 19a2 2 0 1 0 0-.1"/>',
  team:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
- todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>'};
-const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue Preview'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['todo','To Do List']];
-$('#tabs').innerHTML = TABS.map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
+ todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>',
+ changes:'<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/>'};
+const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue Preview'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['changes','Changes'],['todo','To Do List']];
+const drawTabs = () => $('#tabs').innerHTML = TABS.filter(([k]) => allowed(k)).map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
+drawTabs();
 
 function show() {
-  const k = location.hash.slice(1), key = V[k] ? k : 'dashboard';
+  const k = location.hash.slice(1), key = V[k] && allowed(k) ? k : 'dashboard';
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.k === (key === 'deleted' ? 'inventory' : key); t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
   const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
@@ -401,7 +420,7 @@ $('#view').addEventListener('click', async e => {
   const row = e.target.closest('tr.row');
   if (row) {
     const t = row.dataset.t, k = E[t].key || 'id';
-    if (t === 'staff' && !ME.owner) return toast('Only the owner can edit the team');
+    if (t === 'staff' && !ME.owner) return toast('Only the owner or an Admin can edit the team');
     const r = S[t].find(x => String(x[k]) === row.dataset.id);
     if (r) openForm(t, r);
   }
@@ -479,7 +498,13 @@ async function boot(session) {
   if (!ok) { $('#naEmail').textContent = ME.email; booted = false; return screens('noAccess'); }
   screens('appScreen');
   await Promise.all([loadAll(), loadRates(false)]);
-  ME.owner = !!(S.staff.find(s => s.email === ME.email) || {}).is_owner;
+  const me = S.staff.find(s => s.email === ME.email) || {};
+  ME.admin = ME.owner = !!(me.is_owner || me.permission === 'Admin');
+  ME.ro = !ME.admin && !!me.view_only;
+  ME.sees = ME.admin ? null : (Array.isArray(me.can_see) ? me.can_see : null);
+  document.body.classList.toggle('ro', ME.ro);
+  document.body.classList.toggle('no-rfid', !!ME.sees && !ME.sees.includes('RFID scan'));
+  drawTabs();
   show();
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') recovering = true; setTimeout(() => boot(session), 0); });
