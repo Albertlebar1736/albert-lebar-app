@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Albert Lebar · Your Catalogue</title>
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--mute:#6b6b6b;--line:#e7e2d6;--gold:#9a7b2f;--bg:#fbfaf6;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased}
+header{text-align:center;padding:28px 20px 24px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:clamp(31px,5.4vw,47px);line-height:1.1;letter-spacing:.14em;text-transform:uppercase;margin:0;color:#000}
+.tag{font-weight:500;letter-spacing:2px;text-transform:uppercase;color:#9C814D;margin:16px 0 0;line-height:1.4}
+.tag span{display:block;font-size:12px}.tag span+span{font-size:10px;margin-top:4px}
+.rule{width:40px;height:1px;background:#9C814D;border:0;margin:18px auto}
+.for{font-weight:500;font-style:italic;font-size:clamp(22px,2.4vw,26px);line-height:1.3;margin:0;color:#000}
+.for:empty{display:none}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 72px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:1/1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+.ph img{width:86%;height:86%;object-fit:contain}
+.ph .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.tx{padding:18px 22px 24px;border-top:1px solid var(--line);text-align:center}
+.tx h2{font-weight:600;font-size:26px;line-height:1.2;margin:0}
+.code{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+.det{font-size:17px;color:#3a3a3a;margin-top:10px}
+.price{font-weight:500;font-size:21px;margin-top:12px;color:var(--gold)}
+.ask{font-style:italic;font-size:17px;margin-top:12px;color:var(--mute)}
+.msg{text-align:center;color:var(--mute);font-size:20px;padding:80px 20px}
+footer{text-align:center;padding:28px 20px 48px;border-top:1px solid var(--line);color:var(--mute);font-size:15px;letter-spacing:.06em}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
+dialog::backdrop{background:rgba(20,20,20,.85)}
+dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;display:block}
+.login{max-width:400px;margin:20px auto 0;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:34px 30px;display:grid;gap:16px;text-align:center}
+.login h2{font-weight:600;font-size:28px;margin:0}
+.login p{margin:0;color:var(--mute);font-size:18px}
+.login label{display:grid;gap:6px;text-align:left;font:500 13px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.login input{min-height:50px;border:1px solid var(--line);border-radius:4px;padding:0 14px;font:400 18px Inter,system-ui,sans-serif;color:var(--ink);background:#fff;direction:ltr;letter-spacing:.04em}
+.login input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.login button{min-height:52px;border:0;border-radius:4px;background:var(--ink);color:#fff;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.login button:disabled{opacity:.6}
+.login .err{color:#b3261e;font:400 14px Inter,system-ui,sans-serif;min-height:1em}
+.login .he{direction:rtl;font-size:17px}
+</style>
+</head>
+<body>
+<header>
+  <p class="logo">Albert Lebar</p>
+  <p class="tag"><span>Fine Jewellery</span><span>Diamond Exchange · Ramat Gan</span></p>
+  <hr class="rule">
+  <p class="for" id="for"></p>
+</header>
+<main id="main"><p class="msg">Loading your catalogue…</p></main>
+<footer>Albert Lebar · Gold &amp; Diamond Jewellery</footer>
+<dialog id="zoom"><img id="zimg" alt=""></dialog>
+<script>
+(() => {
+const SB_URL = 'https://fwzholwhnxgzjnrtidhv.supabase.co';
+const SB_KEY = 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-';
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const main = document.getElementById('main');
+const fail = m => { main.innerHTML = `<p class="msg">${m}</p>`; };
+const token = new URLSearchParams(location.search).get('c') || '';
+if (!/^[0-9a-f-]{36}$/i.test(token)) return fail('This catalogue link is not valid.');
+const KEY = 'alcat_' + token;
+const store = {get: () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
+  set: v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
+  del: () => { try { localStorage.removeItem(KEY); } catch (e) {} }};
+const call = (phone, pin) => fetch(SB_URL + '/rest/v1/rpc/get_catalogue', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: phone, p_pin: pin})}).then(r => r.json());
+let cred = null;
+const ping = () => { if (cred && document.visibilityState === 'visible') fetch(SB_URL + '/rest/v1/rpc/catalogue_ping', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin})}).catch(() => {}); };
+setInterval(ping, 45000);
+document.addEventListener('visibilitychange', ping);
+const show = d => {
+  if (d.customer_name) document.getElementById('for').textContent = 'Exclusively Selected for ' + d.customer_name;
+  document.title = 'Albert Lebar · ' + (d.customer_name ? 'Catalogue for ' + d.customer_name : 'Your Catalogue');
+  if (!d.items || !d.items.length) return fail('No pieces in this catalogue yet.');
+  main.innerHTML = `<div class="grid">${d.items.map(i => `<article class="card">
+      <div class="ph"${i.photo ? ` data-z="${h(i.photo)}"` : ''}>${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>
+      <div class="tx"><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
+      ${[i.metal, i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="det">${h(x)}</div>`).join('')}
+      ${d.show_prices && i.price ? `<div class="price">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="ask">Price on request</div>'}
+      </div></article>`).join('')}</div>`;
+};
+const login = (msg) => {
+  main.innerHTML = `<form class="login" id="lf" autocomplete="on">
+    <h2>Your private catalogue</h2>
+    <p>Enter your phone number and the 4-digit code we sent you.</p>
+    <p class="he">הזינו את מספר הטלפון ואת הקוד בן 4 הספרות ששלחנו לכם.</p>
+    <label>Phone number<input id="lp" type="tel" inputmode="tel" autocomplete="tel" required placeholder="050-1234567"></label>
+    <label>Personal code<input id="lc" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required placeholder="••••"></label>
+    <div class="err" id="le" role="alert">${h(msg || '')}</div>
+    <button id="lb">View catalogue</button></form>`;
+  const f = document.getElementById('lf');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const phone = document.getElementById('lp').value.trim(), pin = document.getElementById('lc').value.trim();
+    const b = document.getElementById('lb'), er = document.getElementById('le');
+    if (!/^\d{4}$/.test(pin)) { er.textContent = 'The code has 4 digits.'; return; }
+    b.disabled = true; er.textContent = '';
+    try {
+      const d = await call(phone, pin);
+      if (d && d.ok) { store.set({phone, pin}); cred = {phone, pin}; ping(); return show(d); }
+      b.disabled = false;
+      if (!d || d.reason === 'missing') return fail('This catalogue is no longer available. Please contact us for an updated one.');
+      if (d.reason === 'expired') return fail('This catalogue has expired. Please contact us for an updated one.');
+      if (d.reason === 'locked') return fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.');
+      er.textContent = 'The phone number or code is not correct.' + (d.left != null && d.left <= 3 ? ` ${d.left} tries left.` : '');
+    } catch (err) { b.disabled = false; er.textContent = 'Could not connect. Please try again in a moment.'; }
+  };
+  document.getElementById('lp').focus();
+};
+const saved = store.get();
+if (saved && saved.phone && saved.pin) {
+  call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
+} else login();
+const z = document.getElementById('zoom');
+main.addEventListener('click', e => { const p = e.target.closest('[data-z]'); if (!p) return; document.getElementById('zimg').src = p.dataset.z; z.showModal(); });
+z.addEventListener('click', () => z.close());
+})();
+</script>
+</body>
+</html>

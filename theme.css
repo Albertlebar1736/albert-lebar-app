@@ -1,0 +1,15 @@
+/* Colours of the management app. Change here only. */
+/* Albert, Dec 5: light green #f5fff7 only for the top band (header, tabs, page title); content area white */
+:root{--bg:#fff;--band:#f5fff7;--card:#fff;--panel:#e7f2e2;--line:#d8e8d1;--mute:#5d6b5a}
+header{background:var(--band)}
+main{padding-top:0}
+.kick,.crumb,.phead{background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+.kick,.crumb{margin:0;padding:12px 0 14px}
+.phead{padding-bottom:22px;margin-bottom:0}.phead+*{margin-top:26px!important}
+/* Hidden at Albert's request (Dec 5): Recently Deleted button */
+a.btn[href="#deleted"]{display:none}
+/* Dashboard heading per Albert's screenshot (Dec 5) */
+.kick{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+/* Send iPhone / Android App buttons, next to the Dashboard title */
+.phead>div:has(.sendapps){display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.sendapps{display:flex;gap:16px;flex-wrap:wrap}.sendapps .btn{min-height:52px;padding:0 24px;font-size:16px}

@@ -1,0 +1,198 @@
+/* ---------- Edit team member window (light blue design) ---------- */
+(() => {
+const TU = 'https://fwzholwhnxgzjnrtidhv.supabase.co';
+const TK = 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-';
+if (!window.supabase) return;
+const db = window.supabase.createClient(TU, TK);
+const form = document.getElementById('dlgForm');
+if (!form) return;
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const SEES = ['Inventory', 'Customers', 'Catalogue', 'RFID scan', 'Team'];
+const PERMS = ['Admin', 'Edit', 'View only'];
+const ICON = {
+  user: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#a07c3a" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.3"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c0392b" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1f8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.6c0 3.2 2.9 6.3 6.3 6.4l1.2-1.4-2-1-1 .8c-1-.4-2.4-1.8-2.8-2.8l.8-1-1-2z" fill="#1f8a3e" stroke="none"/></svg>',
+  g: '<svg viewBox="0 0 48 48" width="22" height="22"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>'
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+dialog.tmdlg{width:min(900px,96vw)!important;max-width:96vw!important;background:#F2F8FC!important}
+#dlgForm .tm{grid-column:1/-1;display:grid;gap:14px 28px;grid-template-columns:1fr 1fr;color:#0F2A3A}
+#dlgForm .tm *{box-sizing:border-box}
+.tm .thead{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding-right:56px;margin-bottom:6px}
+.tm .av{position:relative;flex:none;width:96px;height:96px;border-radius:50%;background:#e2eef6;display:flex;align-items:center;justify-content:center;overflow:visible}
+.tm .av img.ph{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.tm .avb{position:absolute;right:-4px;bottom:-2px;width:44px;height:44px;padding:5px;border:0;background:none;cursor:pointer;border-radius:50%}
+.tm .avb span{display:flex;width:34px;height:34px;border-radius:50%;background:#8FCBEA;align-items:center;justify-content:center;box-shadow:0 0 0 3px #F2F8FC}
+.tm .thead h2{margin:0!important;padding:0!important;font:600 34px/1.15 Inter,system-ui,sans-serif;color:#0F2A3A}
+.tm .tst{display:flex;align-items:center;gap:8px;margin-top:6px;font:400 16px Inter,system-ui,sans-serif;color:#5b6b78;flex-wrap:wrap}
+.tm .tst i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#8fd16a,#2f7d1f 70%);box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.tm .tst b{font-weight:600;color:#2e7d32}
+.tm .tst.off i{background:radial-gradient(circle at 40% 35%,#f08a7e,#a3261b 70%)}.tm .tst.off b{color:#b3261e}
+.tm .sec{grid-column:1/-1;margin:14px 0 0;font:600 13px 'Cormorant Garamond',Georgia,serif;letter-spacing:.28em;text-transform:uppercase;color:#9a7b2f}
+.tm .fld{display:grid;gap:8px;align-content:start;min-width:0}
+.tm .fld>span{font:400 15px Inter,system-ui,sans-serif;color:#5b6b78}
+.tm input[type=text],.tm input[type=email],.tm input[type=tel],.tm input[type=date],.tm textarea{width:100%;min-height:52px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;padding:0 16px;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A}
+.tm textarea{padding:14px 16px;min-height:52px;height:52px;resize:vertical}
+.tm input:focus,.tm textarea:focus{outline:none;border-color:#9a7b2f;box-shadow:0 0 0 1px #9a7b2f}
+.tm input[readonly]{background:#f7fbfd}
+.tm .w3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 28px}
+.tm .phr{display:flex;gap:10px}
+.tm .cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
+.tm .cc .ccv{display:inline-flex;align-items:center;gap:8px}
+.tm .cc img.fl{display:block!important;margin:0!important;width:28px;height:20px}
+.tm .cc select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;width:100%}
+.tm .cc:focus-within{border-color:#9a7b2f}
+.tm .phr input{flex:1;min-width:0}
+.tm .seg{display:flex;min-height:52px;border:1px solid #d3e3ee;border-radius:12px;overflow:hidden;background:#fff}
+.tm .seg button{flex:1;border:0;background:none;font:400 17px Inter,system-ui,sans-serif;color:#5b6b78;cursor:pointer;min-height:50px;padding:0 8px}
+.tm .seg button.on{background:#8FCBEA;color:#0F2A3A;font-weight:600}
+.tm .seg button:disabled{cursor:default}
+.tm .sgn{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tm .sgn svg{flex:none}
+.tm .cans{grid-column:1/-1}
+.tm .chks{display:flex;flex-wrap:wrap;gap:6px 30px}
+.tm .chks label{display:flex;align-items:center;gap:12px;min-height:44px;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
+.tm .chks input{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border:2px solid #8FCBEA;border-radius:6px;background:#fff;display:grid;place-content:center;cursor:pointer}
+.tm .chks input:checked{background:#8FCBEA}
+.tm .chks input:checked::after{content:'';width:10px;height:6px;border:solid #0F2A3A;border-width:0 0 2px 2px;transform:translate(0,-2px) rotate(-45deg)}
+.tm .tact{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.tm .tact .sp{flex:1}
+.tm .tb{min-height:56px;min-width:56px;padding:0 22px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 19px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.tm .tb.ic{width:64px;padding:0}
+.tm .tb.rm{color:#b3261e}.tm .tb.rm.sure{background:#b3261e;color:#fff;border-color:#b3261e}
+.tm .tb.sv{background:#8FCBEA;border-color:#8FCBEA;color:#0F2A3A;font-weight:500}
+.tm .tb:disabled{opacity:.6;cursor:default}
+.tm .terr{grid-column:1/-1;margin:0;color:#b3261e;font-size:14px;min-height:0}
+dialog.tmdlg #dlgForm .fx{background:#fff;border-color:#d3e3ee;width:56px;height:56px;color:#0F2A3A}
+@media(max-width:700px){#dlgForm .tm{grid-template-columns:minmax(0,1fr)}.tm .w3{grid-template-columns:minmax(0,1fr)}.tm .thead{gap:14px}.tm .thead{padding-right:48px}.tm .thead h2{font-size:24px}dialog.tmdlg #dlgForm .fx{width:44px;height:44px}.tm .av{width:76px;height:76px}.tm .tact .sp{display:none}.tm .tb{padding:0 16px}}
+</style>`);
+const ago = t => { if (!t) return 'Never signed in'; const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000));
+  return 'Last sign-in ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day ago' : ' days ago')); };
+const DIAL = {1:'US',7:'RU',20:'EG',27:'ZA',30:'GR',31:'NL',32:'BE',33:'FR',34:'ES',36:'HU',39:'IT',40:'RO',41:'CH',43:'AT',44:'GB',45:'DK',46:'SE',47:'NO',48:'PL',49:'DE',51:'PE',52:'MX',54:'AR',55:'BR',56:'CL',57:'CO',58:'VE',60:'MY',61:'AU',62:'ID',63:'PH',64:'NZ',65:'SG',66:'TH',81:'JP',82:'KR',84:'VN',86:'CN',90:'TR',91:'IN',92:'PK',98:'IR',212:'MA',213:'DZ',216:'TN',234:'NG',251:'ET',254:'KE',351:'PT',352:'LU',353:'IE',356:'MT',357:'CY',358:'FI',359:'BG',370:'LT',371:'LV',372:'EE',373:'MD',374:'AM',375:'BY',380:'UA',381:'RS',385:'HR',386:'SI',420:'CZ',421:'SK',852:'HK',886:'TW',961:'LB',962:'JO',965:'KW',966:'SA',971:'AE',972:'IL',973:'BH',974:'QA',994:'AZ',995:'GE',998:'UZ'};
+let RN = null; try { RN = new Intl.DisplayNames(['en'], {type: 'region'}); } catch (e) {}
+const CL = Object.entries(DIAL).map(([k, c]) => ({k, c, n: RN ? RN.of(c) : c})).sort((a, b) => a.c === 'IL' ? -1 : b.c === 'IL' ? 1 : a.n.localeCompare(b.n));
+const ccList = () => CL;
+const flag = k => { const c = DIAL[k]; return c ? `<img class="fl" src="https://flagcdn.com/w40/${c.toLowerCase()}.png" alt="${c}" width="28" height="20">` : ''; };
+const APP = 'https://albert-lebar-app.vercel.app';
+const invite = (name, e) => `Hi ${(name || '').trim().split(/\s+/)[0] || 'there'},\n\nYou now have access to the Albert Lebar management app:\n${APP}\n\nFirst time:\n1. Open the link and tap "First time here? Create your password".\n2. Enter your email: ${e || '(your work email)'}\n3. Choose a password (at least 8 characters).\n4. Confirm the email we send you, then sign in.\n\nAlbert Lebar`;
+const gm = (e, name) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(e) + '&su=' + encodeURIComponent('Your access to the Albert Lebar app') + '&body=' + encodeURIComponent(invite(name, e));
+let building = false;
+const build = async () => {
+  const dlg = form.closest('dialog');
+  const t = ((form.querySelector('h2') || {}).textContent || '').trim();
+  const isTm = /team member/i.test(t);
+  if (dlg) dlg.classList.toggle('tmdlg', isTm || !!form.querySelector('.tm'));
+  if (!isTm || form.querySelector('.tm') || building) return;
+  building = true;
+  const isNew = /^new/i.test(t);
+  const val = id => ((form.querySelector('#' + id) || {}).value || '').trim();
+  const email = val('f_email').toLowerCase();
+  let r = {email, name: val('f_name'), role: val('f_role'), access: val('f_access')};
+  let last = null;
+  if (!isNew && email) {
+    try { const {data} = await db.from('staff').select('*').eq('email', email).maybeSingle(); if (data) r = data; } catch (e) {}
+    try { const {data} = await db.rpc('staff_sign_ins'); const x = (data || []).find(z => z.email === email); last = x && x.last_sign_in_at; } catch (e) {}
+  }
+  const owner = !!r.is_owner;
+  const perm = owner ? 'Admin' : (r.permission || (r.view_only ? 'View only' : (isNew ? 'View only' : 'Edit')));
+  const sees = Array.isArray(r.can_see) ? r.can_see : SEES;
+  const cc = String(r.phone_cc || '972').replace(/\D/g, '') || '972';
+  const active = r.active !== false;
+  let photoUrl = null;
+  if (r.photo_path) { try { const {data} = await db.storage.from('item-photos').createSignedUrl(r.photo_path, 21600); photoUrl = data && data.signedUrl; } catch (e) {} }
+  const oldSubmit = form.onsubmit;
+  form.innerHTML = `<h2 hidden>${isNew ? 'New' : 'Edit'} team member</h2><button type="button" class="fx" aria-label="Close" title="Close">&times;</button>
+<div class="tm">
+ <div class="thead"><div class="av"><span class="avi">${photoUrl ? `<img class="ph" alt="" src="${h(photoUrl)}">` : ICON.user}</span><button type="button" class="avb" id="tmCam" aria-label="Upload photo" title="Upload photo"><span>${ICON.cam}</span></button><input type="file" id="tmFile" accept="image/*" hidden></div>
+  <div><h2>${isNew ? 'New team member' : 'Edit team member'}</h2><div class="tst${active ? '' : ' off'}" id="tmSt">${isNew ? '<span>Not signed in yet</span>' : `<i></i><b>${active ? 'Active' : 'Not active'}</b><span>· ${h(ago(last))}</span>`}</div></div></div>
+ <p class="sec">Personal details</p>
+ <label class="fld"><span>Full name *</span><input type="text" id="tmName" required value="${h(r.name)}"></label>
+ <label class="fld"><span>Job title *</span><input type="text" id="tmRole" required value="${h(r.role === 'Staff' && isNew ? '' : r.role)}"></label>
+ <div class="fld"><span>Phone *</span><div class="phr"><label class="cc" id="tmCc"><span class="ccv"></span><select id="tmCcSel" aria-label="Country code">${ccList().map(o => `<option value="${o.k}"${o.k === cc ? ' selected' : ''}>${h(o.n)} (+${o.k})</option>`).join('')}</select></label><input type="tel" inputmode="tel" id="tmPhone" required placeholder="[Phone]" aria-label="Phone" value="${h(r.phone)}"></div></div>
+ <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label>
+ <label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="[City]" value="${h(r.city)}"></label>
+ <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="[Name · Phone]" value="${h(r.emergency_contact)}"></label>
+ <p class="sec">Work</p>
+ <div class="w3"><label class="fld"><span>Start date</span><input type="date" id="tmStart" value="${h(r.start_date)}"></label>
+  <div class="fld"><span>Employment</span><div class="seg" id="tmEmp">${['Full time', 'Part time'].map(x => `<button type="button" data-v="${x}"${(r.employment || '') === x ? ' class="on"' : ''}>${x}</button>`).join('')}</div></div>
+  <label class="fld"><span>Working days</span><input type="text" id="tmDays" placeholder="Sun – Thu" value="${h(r.working_days)}"></label></div>
+ <p class="sec">App access</p>
+ <div class="fld"><span>Permission level</span><div class="seg" id="tmPerm">${PERMS.map(x => `<button type="button" data-v="${x}"${perm === x ? ' class="on"' : ''}${owner ? ' disabled' : ''}>${x}</button>`).join('')}</div></div>
+ <div class="fld"><span>Sign-in</span><div class="sgn" id="tmSgn">${ICON.g}<span>Google · ${h(r.email || 'email above')}</span></div></div>
+ <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>`).join('')}</div></div>
+ <label class="fld"><span>Notes on access</span><textarea id="tmAcc" rows="1">${h(r.access)}</textarea></label>
+ <label class="fld"><span>Notes</span><textarea id="tmNotes" rows="1" placeholder="[Anything else]">${h(r.notes)}</textarea></label>
+ <p class="terr" id="tmErr"></p>
+ <div class="tact">${isNew || owner ? '' : `<button type="button" class="tb rm" id="tmRm">Remove</button><button type="button" class="tb" id="tmAct">${active ? 'Deactivate' : 'Activate'}</button>`}<span class="sp"></span>
+  <a class="tb ic" id="tmMail" aria-label="Send email in Gmail" title="Send email in Gmail" target="_blank" rel="noopener" href="${r.email ? h(gm(r.email, r.name)) : '#'}">${ICON.mail}</a><a class="tb ic" id="tmWa" aria-label="WhatsApp" title="WhatsApp" target="_blank" rel="noopener" href="#">${ICON.wa}</a>
+  <button type="button" class="tb" id="tmCancel">Cancel</button><button class="tb sv" id="tmSave">Save</button></div>
+</div>`;
+  building = false;
+  const $ = s => form.querySelector(s);
+  const close = () => dlg && dlg.close();
+  $('.fx').onclick = close; $('#tmCancel').onclick = close;
+  const ccShow = () => { const k = $('#tmCcSel').value; $('#tmCc .ccv').innerHTML = flag(k) + '+' + k; };
+  $('#tmCcSel').onchange = ccShow; ccShow();
+  const waUrl = () => { let d = $('#tmPhone').value.replace(/\D/g, ''); if (!d) return '#'; d = d.replace(/^0+/, ''); return 'https://wa.me/' + $('#tmCcSel').value + d; };
+  const upd = () => { $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
+  ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
+  ['#tmMail', '#tmWa'].forEach(s => $(s).addEventListener('click', e => { if ($(s).getAttribute('href') === '#') { e.preventDefault(); $('#tmErr').textContent = s === '#tmWa' ? 'Add a phone number first.' : 'Add an email first.'; } }));
+  form.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+  let newFile = null;
+  $('#tmCam').onclick = () => $('#tmFile').click();
+  $('#tmFile').onchange = async () => {
+    const f = $('#tmFile').files[0]; if (!f) return;
+    $('.avi').innerHTML = `<img class="ph" alt="" src="${URL.createObjectURL(f)}">`;
+    if (isNew) { newFile = f; return; }
+    const p = await upPhoto(email, f); if (!p) return;
+    const {error} = await db.from('staff').update({photo_path: p}).eq('email', email);
+    $('#tmErr').textContent = error ? error.message : '';
+  };
+  const upPhoto = async (em, f) => {
+    const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const p = `staff/${em.replace(/[^\w.-]/g, '_')}/${Date.now()}.${ext}`;
+    $('#tmErr').textContent = 'Uploading photo…';
+    const {error} = await db.storage.from('item-photos').upload(p, f, {contentType: f.type || undefined, upsert: false});
+    if (error) { $('#tmErr').textContent = 'Photo upload failed: ' + error.message; return null; }
+    $('#tmErr').textContent = ''; return p;
+  };
+  const refresh = () => { const b = document.getElementById('refresh'); if (b) b.click(); };
+  if ($('#tmAct')) $('#tmAct').onclick = async () => {
+    const b = $('#tmAct'), on = b.textContent === 'Activate'; b.disabled = true;
+    const {error} = await db.from('staff').update({active: on}).eq('email', email);
+    b.disabled = false;
+    if (error) { $('#tmErr').textContent = error.message; return; }
+    b.textContent = on ? 'Deactivate' : 'Activate';
+    const st = $('#tmSt'); st.classList.toggle('off', !on); st.querySelector('b').textContent = on ? 'Active' : 'Not active';
+    refresh();
+  };
+  if ($('#tmRm')) $('#tmRm').onclick = async () => {
+    const b = $('#tmRm');
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Click again to remove'; return; }
+    const {error} = await db.from('staff').delete().eq('email', email);
+    if (error) { $('#tmErr').textContent = error.message; return; }
+    close(); refresh();
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const em = $('#tmEmail').value.trim().toLowerCase();
+    const p = (form.querySelector('#tmPerm .on') || {}).dataset;
+    const pm = owner ? 'Admin' : (p && p.v) || 'View only';
+    const emp = (form.querySelector('#tmEmp .on') || {}).dataset;
+    const rec = {name: $('#tmName').value.trim(), role: $('#tmRole').value.trim() || 'Staff', phone: $('#tmPhone').value.trim() || null, phone_cc: $('#tmCcSel').value,
+      city: $('#tmCity').value.trim() || null, emergency_contact: $('#tmEmg').value.trim() || null, start_date: $('#tmStart').value || null,
+      employment: emp ? emp.v : null, working_days: $('#tmDays').value.trim() || null, access: $('#tmAcc').value.trim() || null, notes: $('#tmNotes').value.trim() || null};
+    if (!owner) { rec.permission = pm; rec.view_only = pm === 'View only'; rec.can_see = [...form.querySelectorAll('.chks input:checked')].map(x => x.value); }
+    $('#tmSave').disabled = true;
+    if (isNew) { rec.email = em; if (newFile) { const ph = await upPhoto(em, newFile); if (ph) rec.photo_path = ph; } }
+    const {error} = isNew ? await db.from('staff').insert(rec) : await db.from('staff').update(rec).eq('email', email);
+    $('#tmSave').disabled = false;
+    if (error) { $('#tmErr').textContent = error.message; return; }
+    close(); refresh();
+  };
+  void oldSubmit;
+};
+new MutationObserver(build).observe(form, {childList: true});
+})();

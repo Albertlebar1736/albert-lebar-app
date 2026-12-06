@@ -1,0 +1,487 @@
+{
+'use strict';
+const SB_URL = 'https://fwzholwhnxgzjnrtidhv.supabase.co';
+const SB_KEY = 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-';
+let recovering = /type=recovery/.test(location.hash);
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num = v => Number(v) || 0;
+const ils = n => '₪' + Math.round(num(n)).toLocaleString('en-US');
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const pd = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+const fmtDay = s => s ? pd(s).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) : '';
+const fmtShort = s => s ? pd(s).toLocaleDateString('en-GB', {day:'2-digit', month:'short'}) : '—';
+const daysTo = s => Math.round((pd(s) - pd(todayStr())) / 864e5);
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); };
+
+/* ---------- inventory model cards: styles ---------- */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.phead .pacts:has(.invbar){flex:1;justify-content:flex-end;min-width:0;margin-left:32px}
+.phead .pacts .invbar{width:100%;max-width:1100px;grid-template-columns:minmax(180px,2.2fr) repeat(4,minmax(100px,1fr)) auto;gap:12px;margin:0;align-items:end}
+.phead .pacts .invbar .fl{gap:4px;margin:0}
+.phead .pacts .invbar .fl span{font-size:11px;color:var(--ink)}
+.phead .pacts .invbar .fl input,.phead .pacts .invbar .fl select{min-height:36px;font-size:13px;padding:0 10px}
+.phead .pacts .invbar .sq,.phead .pacts .invbar .ib{grid-column:auto}
+.phead .pacts .invbar .ib{margin-left:20px}
+.phead .pacts .invbar .ib .btn{min-height:48px;width:auto;padding:0 20px}
+@media (max-width:900px){.phead .pacts .invbar{grid-template-columns:1fr 1fr}.phead .pacts .invbar .sq,.phead .pacts .invbar .ib{grid-column:1/-1}.phead .pacts .invbar .ib{margin-left:0}.phead .pacts .invbar .ib .btn{width:100%}}
+.cnt{color:var(--mute);font-size:14px;margin:16px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s}
+.mc:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.mc .mact{display:flex;gap:8px;align-items:center;padding:0 16px 16px;margin-top:auto}
+.mc .mact .bin{margin-left:auto;padding-inline:9px;display:inline-flex;align-items:center}
+.mc .mact .cam{padding-inline:9px;display:inline-flex;align-items:center}
+.mc .mact .bin.sure{color:#fff;background:var(--red);border-color:var(--red)}
+.mc .im{aspect-ratio:1/1;background:#fff;display:flex;align-items:center;justify-content:center}
+.mc .im img{width:84%;height:84%;object-fit:contain}
+.mc .im .no{color:var(--mute);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.mc .tx{padding:14px 20px 20px}
+.mc .code{font:600 24px/1.2 Inter,system-ui,sans-serif;color:var(--ink)}
+.mc .aud{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.mc .aud::before{content:'·';margin:0 8px 0 6px;letter-spacing:0}
+.mc h3{font:500 30px/1.15 'Cormorant Garamond',Georgia,serif;margin:10px 0 8px;color:var(--ink)}
+.mc .st{font-size:13px;color:var(--mute)}
+.mc .st .red{color:var(--red)}
+.f img.pv{max-width:140px;max-height:140px;object-fit:contain;display:block;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
+</style>`);
+
+/* ---------- entities ---------- */
+const CATS = ['Rings','Necklaces','Earrings','Bracelets','Bangles','Pendants','Chains','Other'];
+const KARATS = ['24k','22k','18k','14k','9k','Platinum','Silver'];
+const PURITY = {'24k':1,'22k':.916,'18k':.75,'14k':.585,'9k':.375};
+const STATUSES = ['Design approval','Awaiting stones','In production','Ready for pickup','Delivered','Cancelled'];
+const AUDIENCES = ['Hidden','Wholesale','Retail','Both'];
+const CATALOGUES = ['Lebar','Van Cleef'];
+const E = {
+ items: {name:'product', order:'sku', fields:[
+  {k:'sku',l:'SKU',req:1},{k:'name',l:'Name'},
+  {k:'category',l:'Category',t:'select',o:CATS},{k:'catalogue',l:'Catalogue',t:'select',o:CATALOGUES,req:1},{k:'karat',l:'Metal',t:'select',o:KARATS},
+  {k:'color',l:'Colour',t:'select',o:['Yellow','White','Rose','Two-tone']},{k:'weight_g',l:'Weight (g)',t:'num'},
+  {k:'stones',l:'Stones',w:1},{k:'cost',l:'Cost (₪)',t:'num'},{k:'price',l:'Price (₪)',t:'num'},
+  {k:'qty',l:'Quantity',t:'int'},{k:'size',l:'Size'},{k:'location',l:'Location'},
+  {k:'audience',l:'Customer type',t:'select',o:AUDIENCES,req:1},
+  {k:'in_catalogue',l:'Show in catalogue',t:'bool'},{k:'photo_path',l:'Photo',t:'photo',w:1},{k:'notes',l:'Notes',t:'area'}]},
+ materials: {name:'material', order:'name', fields:[
+  {k:'name',l:'Material',req:1},{k:'kind',l:'Form / type'},{k:'unit',l:'Unit',t:'select',o:['g','ct','pcs','m']},
+  {k:'on_hand',l:'On hand',t:'num'},{k:'reorder_at',l:'Reorder at',t:'num'},{k:'notes',l:'Notes',t:'area'}]},
+ stock_moves: {name:'movement', order:'moved_on', desc:1, fields:[
+  {k:'moved_on',l:'Date',t:'date',def:todayStr},{k:'direction',l:'In / out',t:'select',o:['In','Out'],req:1},
+  {k:'item',l:'Item or material',req:1},{k:'qty',l:'Quantity',req:1},{k:'reason',l:'Reason',w:1}]},
+ customers: {name:'customer', order:'name', fields:[
+  {k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
+  {k:'sizes',l:'Sizes',w:1},{k:'notes',l:'Notes',t:'area'}]},
+ suppliers: {name:'supplier', order:'name', fields:[
+  {k:'name',l:'Supplier',req:1},{k:'supplies',l:'Supplies'},{k:'contact',l:'Contact person'},{k:'phone',l:'Phone'},
+  {k:'terms',l:'Terms'},{k:'balance',l:'We owe (₪)',t:'num'},{k:'notes',l:'Notes',t:'area'}]},
+ orders: {name:'order', order:'due_on', fields:[
+  {k:'customer_id',l:'Customer',t:'customer'},{k:'status',l:'Status',t:'select',o:STATUSES,req:1},
+  {k:'description',l:'What is being made',req:1,w:1},{k:'due_on',l:'Due date',t:'date'},
+  {k:'currency',l:'Currency',t:'select',o:['ILS','USD','GBP']},{k:'total',l:'Total',t:'num'},{k:'paid',l:'Paid so far',t:'num'},
+  {k:'notes',l:'Notes',t:'area'}]},
+ staff: {name:'team member', order:'name', key:'email', fields:[
+  {k:'email',l:'Email (used to sign in)',t:'email',req:1,lock:1},{k:'name',l:'Name',req:1},
+  {k:'role',l:'Role'},{k:'access',l:'Notes on access'}]},
+ todos: {name:'task', order:'created_at', desc:1, fields:[{k:'text',l:'Task',req:1,w:1}]}
+};
+const S = {}; Object.keys(E).forEach(k => S[k] = []);
+let ME = {email:'', owner:false};
+let R = {usd:null, gbp:null, gold:null};
+
+/* ---------- photos (private bucket, signed links) ---------- */
+const BUCKET = 'item-photos';
+const PHOTO = {};
+async function signPhotos(paths) {
+  const need = [...new Set(paths.filter(p => p && !PHOTO[p]))];
+  if (!need.length) return false;
+  const {data, error} = await sb.storage.from(BUCKET).createSignedUrls(need, 60 * 60 * 6);
+  if (error || !data) return false;
+  data.forEach(d => { if (d.signedUrl) PHOTO[d.path] = d.signedUrl; });
+  return true;
+}
+
+async function load(t) {
+  const c = E[t];
+  const {data, error} = await sb.from(t).select('*').order(c.order, {ascending: !c.desc, nullsFirst: false});
+  if (error) { toast('Could not load ' + t + ': ' + error.message); return; }
+  if (t === 'items') { S.deletedItems = data.filter(i => i.deleted_at); S[t] = data.filter(i => !i.deleted_at); }
+  else S[t] = data;
+}
+const loadAll = () => Promise.all(Object.keys(E).map(load));
+
+/* ---------- generic form ---------- */
+function fieldHtml(f, v) {
+  const id = 'f_' + f.k, req = f.req ? ' required' : '', w = (f.w || f.t === 'area') ? ' w' : '';
+  if (f.t === 'bool') return `<label class="f chk${w}"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${f.l}</span></label>`;
+  if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
+  let input;
+  if (f.t === 'select') input = `<select id="${id}"${req}>${f.req ? '' : '<option value=""></option>'}${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (f.t === 'customer') input = `<select id="${id}"><option value="">(none)</option>${S.customers.map(c => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+  else if (f.t === 'area') input = `<textarea id="${id}">${esc(v)}</textarea>`;
+  else {
+    const type = {num:'number', int:'number', date:'date', email:'email'}[f.t] || 'text';
+    const step = f.t === 'num' ? ' step="any"' : f.t === 'int' ? ' step="1"' : '';
+    input = `<input id="${id}" type="${type}"${step}${req} value="${esc(v)}"${f.lock && v ? ' readonly' : ''}>`;
+  }
+  return `<label class="f${w}"><span>${f.l}${f.req ? ' *' : ''}</span>${input}</label>`;
+}
+function openForm(t, row, preset) {
+  const c = E[t], key = c.key || 'id', isNew = !row;
+  row = row || Object.assign({}, preset);
+  const f = $('#dlgForm');
+  f.innerHTML = `<h2>${isNew ? 'New ' + c.name : 'Edit ' + c.name}</h2>` +
+    c.fields.map(x => fieldHtml(x, row[x.k] ?? (isNew && x.def ? x.def() : (x.t === 'select' && x.req ? x.o[0] : '')))).join('') +
+    `<p class="err w" id="fErr" style="grid-column:1/-1;margin:0"></p><div class="dact">${isNew ? '' : '<button type="button" class="btn danger" id="fDel">Delete</button>'}<button type="button" class="btn" id="fCancel">Cancel</button><button class="btn pri" value="save">Save</button></div>`;
+  const dlg = $('#dlg'); dlg.showModal();
+  $('#fCancel').onclick = () => dlg.close();
+  if (!isNew) $('#fDel').onclick = async () => {
+    if ($('#fDel').dataset.sure !== '1') { $('#fDel').dataset.sure = '1'; $('#fDel').textContent = 'Click again to delete'; return; }
+    const {error} = t === 'items' ? await sb.from(t).update({deleted_at: new Date().toISOString()}).eq(key, row[key]) : await sb.from(t).delete().eq(key, row[key]);
+    if (error) { $('#fErr').textContent = error.message; return; }
+    dlg.close(); toast(t === 'items' ? 'Moved to Recently Deleted' : 'Deleted'); await load(t); show();
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const rec = {};
+    for (const x of c.fields) {
+      const el = $('#f_' + x.k);
+      if (x.t === 'photo') {
+        const file = el.files && el.files[0];
+        if (!file) { rec[x.k] = row[x.k] ?? null; continue; }
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const path = `${String(rec.sku || 'item').replace(/[^\w-]/g, '_')}/${Date.now()}.${ext}`;
+        $('#fErr').textContent = 'Uploading photo…';
+        const {error: upErr} = await sb.storage.from(BUCKET).upload(path, file, {contentType: file.type || undefined, upsert: false});
+        if (upErr) { $('#fErr').textContent = 'Photo upload failed: ' + upErr.message; return; }
+        $('#fErr').textContent = '';
+        rec[x.k] = path;
+        continue;
+      }
+      let v = x.t === 'bool' ? el.checked : el.value.trim();
+      if (x.t !== 'bool' && v === '') v = null;
+      if (v !== null && (x.t === 'num' || x.t === 'int' || x.t === 'customer')) v = Number(v);
+      if (v !== null && x.t === 'email') v = v.toLowerCase();
+      rec[x.k] = v;
+    }
+    ['qty','total','paid','balance','cost','price','weight_g','on_hand'].forEach(k => { if (k in rec && rec[k] === null) rec[k] = 0; });
+    const q = isNew ? sb.from(t).insert(rec) : sb.from(t).update(rec).eq(key, row[key]);
+    const {error} = await q;
+    if (error) { $('#fErr').textContent = error.message; return; }
+    dlg.close(); toast('Saved'); await load(t); show();
+  };
+}
+
+/* ---------- helpers ---------- */
+const metalVal = i => num(i.weight_g) * (PURITY[i.karat] || 0) * (R.gold || 0) * (R.usd || 0);
+const custName = id => (S.customers.find(c => c.id === id) || {}).name || '—';
+const cur = (n, c) => c === 'USD' ? '$' + Math.round(num(n)).toLocaleString('en-US') : c === 'GBP' ? '£' + Math.round(num(n)).toLocaleString('en-US') : ils(n);
+const toIls = (n, c) => c === 'USD' ? num(n) * (R.usd || 0) : c === 'GBP' ? num(n) * (R.gbp || 0) : num(n);
+const stPill = s => { const c = s === 'Delivered' ? 'green' : s === 'Ready for pickup' ? 'gold' : s === 'Awaiting stones' || s === 'Cancelled' ? 'red' : ''; return `<span class="pill ${c}">${esc(s)}</span>`; };
+const isOpen = o => o.status !== 'Delivered' && o.status !== 'Cancelled';
+const SINGULAR = {Rings:'Ring',Necklaces:'Necklace',Earrings:'Earring',Bracelets:'Bracelet',Bangles:'Bangle',Pendants:'Pendant',Chains:'Chain'};
+const describe = i => SINGULAR[i.category] || i.category || i.name || '';
+const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>';
+const CAMERA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+const qtyLine = i => { const q = num(i.qty); return `<div class="st">Quantity: ${q ? q : '<span class="red">0</span>'}</div>`; };
+const modelCard = i => `<div class="mc" title="${esc(i.name)}">
+  <div class="im">${i.photo_path && PHOTO[i.photo_path] ? `<img src="${esc(PHOTO[i.photo_path])}" alt="${esc(i.name)}" loading="lazy">` : '<span class="no">No photo</span>'}</div>
+  <div class="tx"><div><span class="code">${esc(i.sku)}</span><span class="aud">${esc(i.audience || 'Hidden')}</span></div>
+  <h3>${esc(describe(i))}</h3>${qtyLine(i)}</div>
+  <div class="mact"><button type="button" class="btn sm" data-edit="${i.id}">Edit Product</button><button type="button" class="btn sm cam" data-img="${i.id}" aria-label="Select images for ${esc(i.sku)}" title="Select images">${CAMERA}</button><button type="button" class="btn sm bin" data-bin="${i.id}" aria-label="Delete ${esc(i.sku)}" title="Delete">${TRASH}</button></div>
+  <input type="file" accept="image/*" hidden data-file="${i.id}"></div>`;
+async function uploadPhoto(it, file) {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${String(it.sku || 'item').replace(/[^\w-]/g, '_')}/${Date.now()}.${ext}`;
+  toast('Uploading photo…');
+  const {error: upErr} = await sb.storage.from(BUCKET).upload(path, file, {contentType: file.type || undefined, upsert: false});
+  if (upErr) return toast('Photo upload failed: ' + upErr.message);
+  const {error} = await sb.from('items').update({photo_path: path}).eq('id', it.id);
+  if (error) return toast(error.message);
+  await load('items'); toast('Photo saved'); show();
+}
+const table = (t, cols, rows, empty) => rows.length
+  ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${c.l}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="row" data-t="${t}" data-id="${esc(r[E[t].key || 'id'])}">${cols.map(c => `<td${c.n ? ' class="n"' : ''} data-l="${c.l}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  : `<div class="empty">${empty}</div>`;
+const head = (t, s, btn, crumbs) => `${t === 'Dashboard' ? '<p class="kick">Albert Lebar Jewellery · Management</p>' : `<p class="crumb">${(crumbs || [['dashboard','Dashboard']]).map(([h, l]) => `<a href="#${h}">${l}</a><span>/</span>`).join('')}${t}</p>`}<div class="phead"><div><h1>${t}</h1>${s ? `<p class="sub">${s}</p>` : ''}</div><div class="pacts">${btn || ''}</div></div>`;
+const addBtn = (t, label) => `<button class="btn pri" data-add="${t}">+ ${label}</button>`;
+const alerts = () => {
+  const a = [];
+  S.orders.filter(o => isOpen(o) && o.due_on && daysTo(o.due_on) <= 7).forEach(o => a.push(`${daysTo(o.due_on) < 0 ? 'Overdue' : 'Due ' + fmtShort(o.due_on)}: #${o.id} ${esc(custName(o.customer_id))}`));
+  S.materials.filter(m => m.reorder_at != null && num(m.on_hand) < num(m.reorder_at)).forEach(m => a.push(`Low: ${esc(m.name)} (${num(m.on_hand)} ${esc(m.unit)})`));
+  return a;
+};
+
+/* ---------- views ---------- */
+const V = {
+ dashboard() {
+  const stockVal = S.items.reduce((a, i) => a + num(i.price) * i.qty, 0), mVal = S.items.reduce((a, i) => a + metalVal(i) * i.qty, 0);
+  const open = S.orders.filter(isOpen), soon = open.filter(o => o.due_on && daysTo(o.due_on) <= 7);
+  const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
+  const al = alerts();
+  return head('Dashboard') +
+  `<div class="kpis" style="margin-top:20px"><div class="kpi"><small>Stock at retail</small><b>${ils(stockVal)}</b><span>${S.items.reduce((a, i) => a + i.qty, 0)} pieces</span></div>
+  <div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>
+  <div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>
+  <div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div></div>
+  <div class="grid2"><div class="card"><h2>Open orders by due date</h2>${table('orders', [
+    {l:'Order', f:o => '#' + o.id}, {l:'Customer', f:o => esc(custName(o.customer_id)) + `<div class="muted">${esc(o.description)}</div>`},
+    {l:'Status', f:o => stPill(o.status)}, {l:'Due', n:1, f:o => fmtShort(o.due_on)}], open.slice().sort((a, b) => (a.due_on || '9') < (b.due_on || '9') ? -1 : 1), 'No open orders.')}</div>
+  <div class="card"><h2>Needs attention</h2>${al.length ? `<ul class="todo-l">${al.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="muted">All clear.</p>'}
+  <h2 style="margin-top:18px">To do</h2><ul class="todo-l">${S.todos.filter(t => !t.done).slice(0, 5).map(t => `<li><span>${esc(t.text)}</span></li>`).join('') || '<li class="muted">Nothing open.</li>'}</ul></div></div>`;
+ },
+ inventory() {
+  const sizes = [...new Set(S.items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
+  return head('Inventory', '', `<div class="invbar"><label class="fl sq"><span>Search by model, code or description</span><input id="q" type="search" autocomplete="off"></label>
+  <label class="fl"><span>Description</span><select id="fc"><option value="">Select</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
+  <label class="fl"><span>Customer type</span><select id="fa"><option value="">Select</option>${AUDIENCES.map(a => `<option>${a}</option>`).join('')}</select></label>
+  <label class="fl"><span>Catalogue</span><select id="fk"><option value="">Select</option>${CATALOGUES.map(c => `<option>${c}</option>`).join('')}</select></label>
+  <label class="fl"><span>Size</span><select id="fz"><option value="">Select</option>${sizes.map(z => `<option>${esc(z)}</option>`).join('')}</select></label>
+  <div class="ib">${addBtn('items', 'New Product')}</div></div>`) + `<div id="inv"></div>`;
+ },
+ deleted() {
+  const d = S.deletedItems || [];
+  return head('Recently Deleted', 'Products you deleted. Restore one to put it back in Inventory.', '<a class="btn" href="#inventory">Back to Inventory</a>', [['dashboard','Dashboard'],['inventory','Inventory']]) +
+  (d.length ? `<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Code</th><th>Model</th><th>Deleted</th><th></th></tr></thead><tbody>${d.map(i => `<tr><td data-l="Code">${esc(i.sku)}</td><td data-l="Model"><b>${esc(i.name)}</b><div class="muted">${esc(i.category)}</div></td><td data-l="Deleted">${new Date(i.deleted_at).toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})}</td><td class="a"><button class="btn sm" data-restore="${i.id}">Restore</button> <button class="btn sm danger" data-purge="${i.id}">Delete forever</button></td></tr>`).join('')}</tbody></table></div></div>` : '<div class="empty">Nothing here. Deleted products appear here and can be restored.</div>');
+ },
+ stock() {
+  return head('Stock', 'Quantities, raw materials and movements. Use − and + to adjust a piece; the change is logged.') +
+  `<div class="grid2" style="margin-top:18px"><div class="card"><h2>Finished pieces</h2>${S.items.length ? `<div class="scroll"><table class="stack"><thead><tr><th>SKU</th><th>Piece</th><th>Location</th><th class="n">Qty</th></tr></thead><tbody>${S.items.map(i => `<tr><td data-l="SKU">${esc(i.sku)}</td><td data-l="Piece">${esc(i.name)}</td><td data-l="Location">${esc(i.location || '—')}</td><td class="a" data-l="Qty"><button class="btn sm" data-adj="${i.id}" data-d="-1" aria-label="One less">−</button> <b style="display:inline-block;min-width:2ch;text-align:center">${i.qty}</b> <button class="btn sm" data-adj="${i.id}" data-d="1" aria-label="One more">+</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No pieces yet. Add them in Inventory.</div>'}</div>
+  <div class="card"><h2>Raw materials ${addBtn('materials', 'Add')}</h2>${table('materials', [
+    {l:'Material', f:m => esc(m.name) + `<div class="muted">${esc(m.kind)}</div>`},
+    {l:'On hand', n:1, f:m => `${num(m.on_hand)} ${esc(m.unit)}` + (m.reorder_at != null && num(m.on_hand) < num(m.reorder_at) ? ' <span class="pill red">Low</span>' : '')},
+    {l:'Reorder at', n:1, f:m => m.reorder_at == null ? '—' : `${num(m.reorder_at)} ${esc(m.unit)}`}], S.materials, 'No materials yet.')}</div></div>
+  <div class="card" style="margin-top:22px"><h2>Movements ${addBtn('stock_moves', 'Log movement')}</h2>${table('stock_moves', [
+    {l:'Date', f:m => fmtShort(m.moved_on)}, {l:'In / out', f:m => `<span class="pill ${m.direction === 'In' ? 'green' : ''}">${esc(m.direction)}</span>`},
+    {l:'Item', f:m => esc(m.item)}, {l:'Reason', f:m => esc(m.reason)}, {l:'Qty', n:1, f:m => esc(m.qty)}], S.stock_moves.slice(0, 50), 'No movements yet.')}</div>`;
+ },
+ catalogue() {
+  return head('Catalogue Preview', 'Pieces marked "Show in catalogue", as a customer would see them.') +
+  `<div class="bar" style="margin-top:18px"><select id="cur" aria-label="Currency"><option value="ILS">Prices in ₪</option><option value="USD">Prices in $</option><option value="GBP">Prices in £</option></select></div><div id="catg"></div>`;
+ },
+ orders() {
+  return head('Orders', 'Custom work and sales, from deposit to delivery.', addBtn('orders', 'New order')) +
+  `<div class="bar" style="margin-top:18px"><select id="fs" aria-label="Status"><option value="open">All open</option><option value="">Everything</option>${STATUSES.map(s => `<option>${s}</option>`).join('')}</select></div><div id="ord"></div>`;
+ },
+ customers() {
+  return head('Customers', 'Contacts, sizes and order history.', addBtn('customers', 'Add customer')) +
+  `<div class="bar" style="margin-top:18px"><input id="cq" type="search" placeholder="Search name, phone or city" aria-label="Search customers"></div><div id="cus"></div>`;
+ },
+ supplier() {
+  return head('Supplier', 'Who supplies what, terms and what we owe.', addBtn('suppliers', 'Add supplier')) + '<div style="margin-top:18px">' + table('suppliers', [
+   {l:'Supplier', f:s => `<b>${esc(s.name)}</b>` + (s.contact ? `<div class="muted">${esc(s.contact)}</div>` : '')}, {l:'Supplies', f:s => esc(s.supplies)},
+   {l:'Phone', f:s => esc(s.phone)}, {l:'Terms', f:s => esc(s.terms)}, {l:'We owe', n:1, f:s => num(s.balance) ? ils(s.balance) : '—'}], S.suppliers, 'No suppliers yet.') +
+   `<p class="muted" style="text-align:right">Total owed: <b>${ils(S.suppliers.reduce((a, s) => a + num(s.balance), 0))}</b></p></div>`;
+ },
+ team() {
+  return head('Team', ME.owner ? 'Add a person here, then they create a password on the sign-in page with the same email.' : 'People who can sign in. Only the owner can change this list.', ME.owner ? addBtn('staff', 'Add person') : '') + '<div style="margin-top:18px">' + table('staff', [
+   {l:'Name', f:s => `<b>${esc(s.name)}</b>` + (s.is_owner ? ' <span class="pill gold">Owner</span>' : '')}, {l:'Email', f:s => esc(s.email)},
+   {l:'Role', f:s => esc(s.role)}, {l:'Access', f:s => esc(s.access)}], S.staff, 'No team members.') + '</div>';
+ },
+ todo() {
+  return head('To Do List', 'Shared tasks for the shop and workshop.') +
+  `<form class="bar" id="tf" style="margin-top:18px"><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
+  <ul class="todo-l">${S.todos.length ? S.todos.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><input type="checkbox" data-td="${t.id}"${t.done ? ' checked' : ''} aria-label="Done"><span>${esc(t.text)}</span><button class="btn sm x" data-tdel="${t.id}" aria-label="Delete task">×</button></li>`).join('') : '<li class="muted">Nothing to do.</li>'}</ul>`;
+ }
+};
+
+const after = {
+ inventory() {
+  const draw = () => {
+   const q = $('#q').value.toLowerCase(), c = $('#fc').value, a = $('#fa').value, k = $('#fk').value, z = $('#fz').value;
+   const r = S.items.filter(i => (!c || i.category === c) && (!a || (i.audience || 'Hidden') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
+   $('#inv').innerHTML = r.length
+    ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}</p><div class="cards">${r.map(modelCard).join('')}</div>`
+    : `<div class="empty">${S.items.length ? 'No products match.' : 'No products yet. Click "New Product" to start.'}</div>`;
+  };
+  $('#q').oninput = draw; ['#fc','#fa','#fk','#fz'].forEach(s => $(s).onchange = draw); draw();
+  signPhotos(S.items.map(i => i.photo_path)).then(got => { if (got && $('#inv')) draw(); });
+ },
+ catalogue() {
+  const draw = () => {
+   const c = $('#cur').value, f = c === 'USD' ? ['$', 1 / (R.usd || 1)] : c === 'GBP' ? ['£', 1 / (R.gbp || 1)] : ['₪', 1];
+   const r = S.items.filter(i => i.in_catalogue);
+   $('#catg').innerHTML = r.length ? `<div class="cat">${r.map(i => `<div class="item"><div class="ph"><svg><use href="#ring"/></svg></div><div class="t"><b>${esc(i.name)}</b><span class="muted">${esc(i.karat)} ${esc((i.color || '').toLowerCase())} · ${num(i.weight_g).toFixed(1)} g</span><div style="margin-top:6px">${f[0]}${Math.round(num(i.price) * f[1]).toLocaleString('en-US')} ${i.qty ? '' : '<span class="pill">Made to order</span>'}</div></div></div>`).join('')}</div>` : '<div class="empty">No pieces are marked "Show in catalogue" yet.</div>';
+  };
+  $('#cur').onchange = draw; draw();
+ },
+ orders() {
+  const draw = () => {
+   const s = $('#fs').value, r = S.orders.filter(o => s === 'open' ? isOpen(o) : !s || o.status === s);
+   $('#ord').innerHTML = table('orders', [
+    {l:'Order', f:o => '#' + o.id}, {l:'Customer', f:o => `<b>${esc(custName(o.customer_id))}</b>`}, {l:'Item', f:o => esc(o.description)},
+    {l:'Status', f:o => stPill(o.status)}, {l:'Due', n:1, f:o => o.due_on ? fmtShort(o.due_on) + (isOpen(o) && daysTo(o.due_on) < 0 ? ' <span class="pill red">Late</span>' : '') : '—'},
+    {l:'Total', n:1, f:o => cur(o.total, o.currency)}, {l:'Paid', n:1, f:o => cur(o.paid, o.currency)},
+    {l:'Balance', n:1, f:o => num(o.total) - num(o.paid) ? cur(num(o.total) - num(o.paid), o.currency) : '—'}], r, 'No orders here.');
+  };
+  $('#fs').onchange = draw; draw();
+ },
+ customers() {
+  const draw = () => {
+   const q = $('#cq').value.toLowerCase();
+   const r = S.customers.filter(c => [c.name, c.phone, c.city, c.email].join(' ').toLowerCase().includes(q));
+   const st = id => S.orders.filter(o => o.customer_id === id && o.status !== 'Cancelled');
+   $('#cus').innerHTML = table('customers', [
+    {l:'Name', f:c => `<b>${esc(c.name)}</b>`}, {l:'Phone', f:c => esc(c.phone)}, {l:'City', f:c => esc(c.city)}, {l:'Sizes', f:c => esc(c.sizes)},
+    {l:'Orders', n:1, f:c => st(c.id).length}, {l:'Lifetime spend', n:1, f:c => ils(st(c.id).reduce((a, o) => a + toIls(o.total, o.currency), 0))},
+    {l:'Notes', f:c => esc(c.notes)}], r, S.customers.length ? 'No customers match.' : 'No customers yet.');
+  };
+  $('#cq').oninput = draw; draw();
+ },
+ todo() {
+  $('#tf').onsubmit = async e => { e.preventDefault(); const v = $('#tn').value.trim(); if (!v) return;
+   const {error} = await sb.from('todos').insert({text: v}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').focus(); };
+ }
+};
+
+/* ---------- shell ---------- */
+const ic = {
+ dashboard:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+ inventory:'<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',
+ stock:'<circle cx="12" cy="7" r="4"/><circle cx="7" cy="16" r="4"/><circle cx="17" cy="16" r="4"/>',
+ catalogue:'<path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/>',
+ orders:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h6"/>',
+ customers:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
+ supplier:'<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8M5 19a2 2 0 1 0 0-.1M18 19a2 2 0 1 0 0-.1"/>',
+ team:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>'};
+const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue Preview'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['todo','To Do List']];
+$('#tabs').innerHTML = TABS.map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
+
+function show() {
+  const k = location.hash.slice(1), key = V[k] ? k : 'dashboard';
+  document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.k === (key === 'deleted' ? 'inventory' : key); t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
+  const keep = document.activeElement && document.activeElement.id;
+  const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
+  $('#view').innerHTML = V[key]();
+  Object.entries(vals).forEach(([id, v]) => { const el = $('#' + id); if (el) el.value = v; });
+  after[key] && after[key]();
+  if (keep && $('#' + keep) && keep !== 'tn') $('#' + keep).focus();
+  const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length;
+}
+window.addEventListener('hashchange', show);
+
+$('#view').addEventListener('change', e => {
+  const fi = e.target.closest('[data-file]'); if (!fi || !fi.files[0]) return;
+  const it = S.items.find(i => i.id === +fi.dataset.file); if (it) uploadPhoto(it, fi.files[0]);
+});
+$('#view').addEventListener('click', async e => {
+  const add = e.target.closest('[data-add]'); if (add) return openForm(add.dataset.add);
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { const it = S.items.find(i => i.id === +ed.dataset.edit); if (it) openForm('items', it); return; }
+  const im = e.target.closest('[data-img]');
+  if (im) { const fi = $(`[data-file="${im.dataset.img}"]`); if (fi) fi.click(); return; }
+  const bin = e.target.closest('[data-bin]');
+  if (bin) {
+    if (bin.dataset.sure !== '1') { bin.dataset.sure = '1'; bin.classList.add('sure'); bin.title = 'Click again to delete'; toast('Click the bin again to delete'); return; }
+    const {error} = await sb.from('items').update({deleted_at: new Date().toISOString()}).eq('id', +bin.dataset.bin);
+    if (error) return toast(error.message);
+    await load('items'); toast('Moved to Recently Deleted'); return show();
+  }
+  const adj = e.target.closest('[data-adj]');
+  if (adj) {
+    const it = S.items.find(i => i.id === +adj.dataset.adj), d = +adj.dataset.d, nq = Math.max(0, it.qty + d);
+    if (nq === it.qty) return;
+    const {error} = await sb.from('items').update({qty: nq}).eq('id', it.id);
+    if (error) return toast(error.message);
+    await sb.from('stock_moves').insert({direction: d > 0 ? 'In' : 'Out', item: it.sku, qty: '1', reason: 'Manual adjustment'});
+    await Promise.all([load('items'), load('stock_moves')]); return show();
+  }
+  const rs = e.target.closest('[data-restore]');
+  if (rs) { const {error} = await sb.from('items').update({deleted_at: null}).eq('id', +rs.dataset.restore); if (error) return toast(error.message); await load('items'); toast('Restored'); return show(); }
+  const pg = e.target.closest('[data-purge]');
+  if (pg) { if (pg.dataset.sure !== '1') { pg.dataset.sure = '1'; pg.textContent = 'Click again to confirm'; return; }
+    const {error} = await sb.from('items').delete().eq('id', +pg.dataset.purge); if (error) return toast(error.message); await load('items'); toast('Deleted forever'); return show(); }
+  const td = e.target.closest('[data-td]');
+  if (td) { await sb.from('todos').update({done: td.checked}).eq('id', +td.dataset.td); await load('todos'); return show(); }
+  const tdel = e.target.closest('[data-tdel]');
+  if (tdel) { await sb.from('todos').delete().eq('id', +tdel.dataset.tdel); await load('todos'); return show(); }
+  const row = e.target.closest('tr.row');
+  if (row) {
+    const t = row.dataset.t, k = E[t].key || 'id';
+    if (t === 'staff' && !ME.owner) return toast('Only the owner can edit the team');
+    const r = S[t].find(x => String(x[k]) === row.dataset.id);
+    if (r) openForm(t, r);
+  }
+});
+
+/* ---------- rates ---------- */
+async function loadRates(fresh) {
+  const b = $('#refresh'); b.classList.add('spin');
+  try {
+    const r = await fetch('/api/rates' + (fresh ? '?t=' + Math.floor(Date.now() / 60000) : ''));
+    const d = await r.json();
+    if (d.fx) { R.usd = d.fx.usd_ils; R.gbp = d.fx.gbp_ils;
+      $('#rUsd').textContent = '₪' + R.usd.toFixed(3); $('#rGbp').textContent = R.gbp ? '₪' + R.gbp.toFixed(4) : '—';
+      $('#dUsd').textContent = $('#dGbp').textContent = fmtDay(d.fx.date); }
+    if (d.gold) { R.gold = d.gold.usd_per_g; $('#rGold').textContent = '$' + R.gold.toFixed(2) + ' / g';
+      const t = new Date(d.gold.at); $('#dGold').textContent = t.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) + ', ' + t.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
+    if (d.errors && d.errors.length) toast('Some rates could not be loaded: ' + d.errors.join(', '));
+  } catch (e) { toast('Rates unavailable right now'); }
+  b.classList.remove('spin');
+}
+$('#refresh').onclick = async () => { await Promise.all([loadRates(true), loadAll()]); show(); toast('Updated'); };
+$('#bell').onclick = e => {
+  e.stopPropagation(); const p = $('#pop'), open = p.hidden;
+  const a = alerts(); p.innerHTML = a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="muted">No notifications.</p>';
+  p.hidden = !open; $('#bell').setAttribute('aria-expanded', open);
+};
+document.addEventListener('click', e => { if (!e.target.closest('#pop')) { $('#pop').hidden = true; $('#bell').setAttribute('aria-expanded', 'false'); } });
+
+/* ---------- auth ---------- */
+const screens = id => ['loginScreen','noAccess','appScreen','resetScreen'].forEach(s => $('#' + s).hidden = s !== id);
+let signup = false;
+$('#lMode').onclick = () => { signup = !signup; $('#lBtn').textContent = signup ? 'Create password' : 'Sign in';
+  $('#lMode').textContent = signup ? 'Already have a password? Sign in' : 'First time here? Create your password';
+  $('#loginTitle').textContent = signup ? 'Management · create your password' : 'Management · sign in';
+  $('#lPass').autocomplete = signup ? 'new-password' : 'current-password'; $('#lErr').textContent = ''; };
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault(); $('#lErr').textContent = ''; $('#lBtn').disabled = true;
+  const email = $('#lEmail').value.trim().toLowerCase(), password = $('#lPass').value;
+  try {
+    if (signup) {
+      const {data, error} = await sb.auth.signUp({email, password, options: {emailRedirectTo: location.origin}});
+      if (error) throw error;
+      if (!data.session) { $('#lErr').style.color = 'var(--green)'; $('#lErr').textContent = 'Check your inbox and click the confirmation link, then come back here and sign in.'; $('#lMode').click(); $('#lErr').style.color = ''; }
+    } else {
+      const {error} = await sb.auth.signInWithPassword({email, password});
+      if (error) throw error;
+    }
+  } catch (err) { $('#lErr').textContent = err.message; }
+  $('#lBtn').disabled = false;
+};
+$('#lForgot').onclick = async () => {
+  const email = $('#lEmail').value.trim().toLowerCase();
+  if (!email) { $('#lErr').textContent = 'Type your email above first, then click "Forgot password?" again.'; $('#lEmail').focus(); return; }
+  const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin});
+  $('#lErr').style.color = error ? '' : 'var(--green)';
+  $('#lErr').textContent = error ? error.message : 'We sent a reset link to ' + email + '. Open it on this device to choose a new password.';
+};
+$('#resetForm').onsubmit = async e => {
+  e.preventDefault(); $('#rErr').textContent = ''; $('#rBtn').disabled = true;
+  const {data, error} = await sb.auth.updateUser({password: $('#rPass').value});
+  $('#rBtn').disabled = false;
+  if (error) { $('#rErr').textContent = error.message; return; }
+  recovering = false; history.replaceState(null, '', location.pathname); toast('Password saved'); boot(data.user ? (await sb.auth.getSession()).data.session : null);
+};
+const signOut = async () => { await sb.auth.signOut(); };
+$('#out').onclick = signOut; $('#naOut').onclick = signOut;
+
+let booted = false;
+async function boot(session) {
+  if (!session) { booted = false; return screens('loginScreen'); }
+  if (recovering) return screens('resetScreen');
+  if (booted) return; booted = true;
+  ME.email = (session.user.email || '').toLowerCase();
+  const {data: ok} = await sb.rpc('is_staff');
+  if (!ok) { $('#naEmail').textContent = ME.email; booted = false; return screens('noAccess'); }
+  screens('appScreen');
+  await Promise.all([loadAll(), loadRates(false)]);
+  ME.owner = !!(S.staff.find(s => s.email === ME.email) || {}).is_owner;
+  show();
+}
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') recovering = true; setTimeout(() => boot(session), 0); });
+setInterval(() => { if (!$('#appScreen').hidden) loadRates(false).then(() => { if (location.hash.slice(1) === 'dashboard' || !location.hash) show(); }); }, 10 * 60 * 1000);
+}
