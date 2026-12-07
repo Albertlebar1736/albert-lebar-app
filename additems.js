@@ -10,7 +10,8 @@ if (!form || !window.supabase) return;
 const db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
 const METALS = ['24k', '22k', '18k', '14k', '9k', 'Platinum', 'Silver'];
 const COLOURS = ['Yellow', 'White', 'Rose', 'Two-tone'];
-const STATUSES = ['In stock', 'Reserved', 'Sold', 'On memo', 'In workshop'];
+const STATUSES = ['Available', 'Reserved', 'On approval', 'Sold', 'In workshop'];  /* same names as the Stock page (Dec 7) */
+const ST_OLD = {'In stock': 'Available', 'On memo': 'On approval'};
 const PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const ROWS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h12M19 16v6M16 19h6"/></svg>';
 const BAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M17 5v14M20 5v14"/></svg>';
@@ -76,7 +77,7 @@ async function drawList(note, bad) {
   const total = list.reduce((a, r) => a + (Number(r.qty) || 0), 0);
   sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items added yet. Use "Add items" at the top.'}</span></div>
     ${list.length ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th>Qty</th><th>Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th>Ct</th><th>Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody>
-    ${list.map(r => `<tr><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${esc(r.qty)}</td><td class="n">${esc(r.gram)}</td><td>${esc(r.metal)}</td><td>${esc(r.size)}</td><td>${esc(r.colour)}</td><td class="n">${esc(r.ct)}</td><td class="n">${esc(r.pcs)}</td><td>${esc(r.status)}</td><td>${esc(cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td>${esc(r.note)}</td>
+    ${list.map(r => `<tr data-pid="${r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${esc(r.qty)}</td><td class="n">${esc(r.gram)}</td><td>${esc(r.metal)}</td><td>${esc(r.size)}</td><td>${esc(r.colour)}</td><td class="n">${esc(r.ct)}</td><td class="n">${esc(r.pcs)}</td><td>${esc(ST_OLD[r.status] || r.status)}</td><td>${esc(cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td>${esc(r.note)}</td>
       <td><div style="display:flex;gap:6px">${r.code ? `<button type="button" class="btn sm" data-bar="${r.id}" title="Print a barcode label for this code">${BAR}<span>Barcode</span></button>` : ''}<button type="button" class="btn sm danger" data-del="${r.id}" data-q="${Number(r.qty) || 0}">Remove</button></div></td></tr>`).join('')}</tbody></table></div>` : ''}
     <p class="msg muted${bad ? ' bad' : ''}" style="margin:0">${esc(note || '')}</p>`;
   sec.querySelectorAll('[data-bar]').forEach(b => b.onclick = async () => {
