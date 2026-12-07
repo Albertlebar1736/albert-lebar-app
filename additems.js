@@ -109,9 +109,9 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
   s.src = JB; s.integrity = JB_SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no;
   document.head.appendChild(s);
 });
-/* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. */
-const SIZES = [[50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
-const getSize = () => { try { const v = JSON.parse(localStorage.getItem('al_label_size')); if (v && v.w > 0 && v.h > 0) return v; } catch (e) {} return {w: 50, h: 25}; };
+/* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. Albert's stickers: 44 x 11 (default). */
+const SIZES = [[44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
+const getSize = () => { try { const v = JSON.parse(localStorage.getItem('al_label_size')); if (v && v.w > 0 && v.h > 0) return v; } catch (e) {} return {w: 44, h: 11}; };
 const keepSize = v => { try { localStorage.setItem('al_label_size', JSON.stringify(v)); } catch (e) {} };
 function labelParts(code, info, w, h) {
   const small = h < 18, pad = Math.min(2.5, w * 0.05);
