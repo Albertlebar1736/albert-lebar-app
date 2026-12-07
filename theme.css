@@ -39,3 +39,10 @@ header{position:sticky;top:0;z-index:40}
 /* Only one primary per screen: these extra ones look secondary */
 .card h2 .btn.pri,#ctWa.btn.pri,#waGo.btn.pri{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:400}
 .card h2 .btn.pri:hover,#ctWa.btn.pri:hover,#waGo.btn.pri:hover{background:var(--panel);border-color:var(--line)}
+/* Page headers (Albert, Dec 7): logo lined up with the page content; all 10 tabs fit at ~1280; Inventory on phones: title first */
+header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+@media(max-width:1400px){.tab{padding:0 13px;gap:7px}}
+@media(max-width:600px){
+ #view>.phead:has(.invbar){flex-direction:column;align-items:stretch}
+ .phead .pacts:has(.invbar){margin-left:0!important;width:100%}
+}
