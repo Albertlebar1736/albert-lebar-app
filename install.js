@@ -79,10 +79,10 @@ if (!form) return;
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const cleanEpc = v => String(v || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
 const fmtEpc = e => e.replace(/(.{4})/g, '$1 ').trim();
-const day = s => s ? new Date(s).toLocaleDateString('he-IL', {day:'2-digit', month:'2-digit', year:'numeric'}) : '';
+const day = s => s ? new Date(s).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) : '';
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-.rfid{direction:rtl;text-align:right;grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);display:grid;gap:10px}
+.rfid{direction:ltr;text-align:left;grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);display:grid;gap:10px}
 .rfid .rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rfid .rh b{font:600 13px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .rfid .rh .btn{width:auto;min-height:40px}
@@ -111,24 +111,24 @@ const download = (name, text) => {
 
 async function render(box, item, note, bad) {
   const {data: tags, error} = await db.from('rfid_tags').select('*').eq('item_id', item.id).order('encoded_at');
-  if (error) { box.innerHTML = `<div class="rh"><b>RFID</b></div><p class="msg bad">לא הצלחתי לטעון את התגיות: ${h(error.message)}</p>`; return; }
+  if (error) { box.innerHTML = `<div class="rh"><b>RFID</b></div><p class="msg bad">Could not load the tags: ${h(error.message)}</p>`; return; }
   const act = tags.filter(t => t.status === 'Active'), old = tags.filter(t => t.status !== 'Active');
-  box.innerHTML = `<div class="rh"><b>RFID</b><span class="muted">${act.length ? (act.length > 1 ? act.length + ' תגיות פעילות' : 'תגית פעילה אחת') : 'עדיין אין תגית'}</span>
-    <input id="rfLink" placeholder="סרוק או הקלד קוד של תגית מוכנה" autocomplete="off" spellcheck="false"><button type="button" class="btn sm" data-rf="link">קשר תגית</button><button type="button" class="btn sm" data-rf="new">+ תגית חדשה</button></div>
-    ${act.length ? `<div class="tl">${act.map(t => `<div class="tr"><code>${fmtEpc(t.epc)}</code><span class="muted">${t.piece_no ? 'יחידה ' + t.piece_no + ' · ' : ''}${day(t.encoded_at)}</span>
-      <button type="button" class="btn sm" data-rf="copy" data-epc="${t.epc}">העתק</button>
-      <button type="button" class="btn sm" data-rf="zpl" data-epc="${t.epc}" title="קובץ תווית למדפסת ה-RFID">קובץ למדפסת</button>
-      <button type="button" class="btn sm danger" data-rf="retire" data-epc="${t.epc}">הסר</button></div>`).join('')}</div>` : ''}
-    ${old.length ? `<p class="muted" style="margin:0">תגיות שהוסרו: ${old.map(t => `<code>${fmtEpc(t.epc)}</code> (${t.status === 'Lost' ? 'אבדה' : 'הוסרה'})`).join(', ')}</p>` : ''}
+  box.innerHTML = `<div class="rh"><b>RFID</b><span class="muted">${act.length ? (act.length > 1 ? act.length + ' active tags' : '1 active tag') : 'No tag yet'}</span>
+    <input id="rfLink" placeholder="Scan or type the code of a ready tag" autocomplete="off" spellcheck="false"><button type="button" class="btn sm" data-rf="link">Link tag</button><button type="button" class="btn sm" data-rf="new">+ New tag</button></div>
+    ${act.length ? `<div class="tl">${act.map(t => `<div class="tr"><code>${fmtEpc(t.epc)}</code><span class="muted">${t.piece_no ? 'Piece ' + t.piece_no + ' · ' : ''}${day(t.encoded_at)}</span>
+      <button type="button" class="btn sm" data-rf="copy" data-epc="${t.epc}">Copy</button>
+      <button type="button" class="btn sm" data-rf="zpl" data-epc="${t.epc}" title="Label file for the RFID printer">Printer file</button>
+      <button type="button" class="btn sm danger" data-rf="retire" data-epc="${t.epc}">Remove</button></div>`).join('')}</div>` : ''}
+    ${old.length ? `<p class="muted" style="margin:0">Removed tags: ${old.map(t => `<code>${fmtEpc(t.epc)}</code> (${t.status === 'Lost' ? 'lost' : 'removed'})`).join(', ')}</p>` : ''}
     <p class="msg${bad ? ' bad' : ''}">${h(note || '')}</p>`;
   const say = (m, b) => { const p = box.querySelector('.msg'); p.textContent = m; p.classList.toggle('bad', !!b); };
   const link = async () => {
     const epc = cleanEpc(box.querySelector('#rfLink').value);
-    if (epc.length !== 24) return say('לקוד תגית יש 24 תווים (0-9, A-F). בקוד הזה יש ' + epc.length + '.', 1);
+    if (epc.length !== 24) return say('A tag code has 24 characters (0-9, A-F). This one has ' + epc.length + '.', 1);
     const {data: ex} = await db.from('rfid_tags').select('item_id,status').eq('epc', epc).maybeSingle();
-    if (ex) return say(ex.item_id === item.id ? 'התגית הזו כבר מקושרת לפריט הזה.' : 'התגית הזו כבר מקושרת לפריט אחר.', 1);
+    if (ex) return say(ex.item_id === item.id ? 'This tag is already linked to this piece.' : 'This tag is already linked to another piece.', 1);
     const {error} = await db.from('rfid_tags').insert({epc, item_id: item.id, piece_no: act.length + 1, tag_type: 'Pre-encoded'});
-    render(box, item, error ? error.message : 'התגית קושרה.', !!error);
+    render(box, item, error ? error.message : 'Tag linked.', !!error);
   };
   box.querySelector('#rfLink').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); link(); } });
   box.querySelectorAll('[data-rf]').forEach(b => b.onclick = async () => {
@@ -136,15 +136,15 @@ async function render(box, item, note, bad) {
     if (k === 'new') {
       b.disabled = true;
       const {data, error} = await db.rpc('rfid_issue_tag', {p_item_id: item.id, p_piece_no: act.length + 1, p_tag_type: 'UHF on-metal'});
-      return render(box, item, error ? error.message : 'נוצרה תגית חדשה: ' + fmtEpc(data) + '. שלח את "קובץ למדפסת" למדפסת ה-RFID כדי לכתוב אותה על תגית.', !!error);
+      return render(box, item, error ? error.message : 'New tag created: ' + fmtEpc(data) + '. Send the "Printer file" to the RFID printer to write it onto a tag.', !!error);
     }
     if (k === 'link') return link();
-    if (k === 'copy') { try { await navigator.clipboard.writeText(epc); say('הקוד הועתק.'); } catch (e) { say(epc); } return; }
+    if (k === 'copy') { try { await navigator.clipboard.writeText(epc); say('Code copied.'); } catch (e) { say(epc); } return; }
     if (k === 'zpl') return download(`${String(item.sku).replace(/[^\w-]/g, '_')}_${epc.slice(-6)}.zpl`, zpl({epc}, item));
     if (k === 'retire') {
-      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'לחץ שוב להסרה'; return; }
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to remove'; return; }
       const {error} = await db.from('rfid_tags').update({status: 'Retired', retired_at: new Date().toISOString()}).eq('epc', epc);
-      return render(box, item, error ? error.message : 'התגית הוסרה מהפריט.', !!error);
+      return render(box, item, error ? error.message : 'Tag removed from this piece.', !!error);
     }
   });
 }
@@ -158,10 +158,10 @@ async function attach() {
   box.className = 'rfid';
   const nameLbl = (form.querySelector('#f_name') || {}).closest ? form.querySelector('#f_name').closest('label') : null;
   if (nameLbl) nameLbl.after(box); else skuEl.closest('label').after(box);
-  if (/^New /.test(title.textContent)) { box.innerHTML = '<div class="rh"><b>RFID</b></div><p class="muted" style="margin:0">קודם שמור את הפריט, ואז פתח אותו שוב כדי להוסיף תגית RFID.</p>'; return; }
-  box.innerHTML = '<div class="rh"><b>RFID</b><span class="muted">טוען…</span></div>';
+  if (/^New /.test(title.textContent)) { box.innerHTML = '<div class="rh"><b>RFID</b></div><p class="muted" style="margin:0">Save the product first, then open it again to add an RFID tag.</p>'; return; }
+  box.innerHTML = '<div class="rh"><b>RFID</b><span class="muted">Loading…</span></div>';
   const {data: item, error} = await db.from('items').select('id,sku,name').eq('sku', skuEl.value.trim()).is('deleted_at', null).maybeSingle();
-  if (error || !item) { box.innerHTML = '<div class="rh"><b>RFID</b></div><p class="msg bad">לא מצאתי את הפריט.</p>'; return; }
+  if (error || !item) { box.innerHTML = '<div class="rh"><b>RFID</b></div><p class="msg bad">Could not find this product.</p>'; return; }
   render(box, item);
 }
 new MutationObserver(() => { if (/product/i.test((form.querySelector('h2') || {}).textContent || '')) attach(); }).observe(form, {childList: true});

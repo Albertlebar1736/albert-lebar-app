@@ -49,6 +49,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 body.ro [data-add],body.ro [data-bin],body.ro [data-img],body.ro [data-adj],body.ro [data-restore],body.ro [data-purge],body.ro #tf,body.ro [data-tdel]{display:none!important}
 body.ro #dlgForm button[value="save"],body.ro #dlgForm #fDel{display:none!important}
 body.no-rfid .rfid{display:none!important}
+.tsubs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.tsub{min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:500 14px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.tsub span{color:var(--mute);font-size:12px;margin-left:4px}
+.tsub.on{background:var(--ink);color:#fff;border-color:var(--ink)}.tsub.on span{color:#ddd}
+.tsp{font-style:normal;font-size:12px;font-weight:600;color:var(--gold);background:var(--goldbg);border-radius:6px;padding:2px 8px;margin-right:6px}
 .f img.pv{max-width:140px;max-height:140px;object-fit:contain;display:block;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
 </style>`);
 
@@ -91,6 +96,7 @@ const E = {
  todos: {name:'task', order:'created_at', desc:1, fields:[{k:'text',l:'Task',req:1,w:1}]}
 };
 const S = {}; Object.keys(E).forEach(k => S[k] = []);
+let TSUB = '';
 let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
@@ -292,9 +298,13 @@ const V = {
   return head('Changes', 'Every change to this app: what changed, when it went live and who approved it.') + '<div id="chg" style="margin-top:18px"><p class="muted">Loading…</p></div>';
  },
  todo() {
+  const subs = [...new Set(S.todos.map(t => t.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (TSUB && !subs.includes(TSUB)) TSUB = '';
+  const list = S.todos.filter(t => !TSUB || t.subject === TSUB);
   return head('To Do List', 'Shared tasks for the shop and workshop.') +
-  `<form class="bar" id="tf" style="margin-top:18px"><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
-  <ul class="todo-l">${S.todos.length ? S.todos.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><input type="checkbox" data-td="${t.id}"${t.done ? ' checked' : ''} aria-label="Done"><span>${esc(t.text)}</span><button class="btn sm x" data-tdel="${t.id}" aria-label="Delete task">×</button></li>`).join('') : '<li class="muted">Nothing to do.</li>'}</ul>`;
+  `<form class="bar" id="tf" style="margin-top:18px"><input id="ts" list="tsl" placeholder="Subject" aria-label="Subject" autocomplete="off" style="flex:0 1 200px"><datalist id="tsl">${subs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
+  ${subs.length ? `<div class="tsubs" role="tablist" aria-label="Subject">${['', ...subs].map(x => `<button type="button" role="tab" class="tsub${x === TSUB ? ' on' : ''}" aria-selected="${x === TSUB}" data-tsub="${esc(x)}">${x ? esc(x) + ` <span>${S.todos.filter(t => t.subject === x && !t.done).length}</span>` : 'All'}</button>`).join('')}</div>` : ''}
+  <ul class="todo-l">${list.length ? list.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><input type="checkbox" data-td="${t.id}"${t.done ? ' checked' : ''} aria-label="Done"><span>${t.subject && !TSUB ? `<em class="tsp">${esc(t.subject)}</em> ` : ''}${esc(t.text)}</span><button class="btn sm x" data-tdel="${t.id}" aria-label="Delete task">×</button></li>`).join('') : '<li class="muted">Nothing to do.</li>'}</ul>`;
  }
 };
 
@@ -350,7 +360,8 @@ const after = {
  },
  todo() {
   $('#tf').onsubmit = async e => { e.preventDefault(); const v = $('#tn').value.trim(); if (!v) return;
-   const {error} = await sb.from('todos').insert({text: v}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').focus(); };
+   const sj = $('#ts').value.trim() || TSUB || null;
+   const {error} = await sb.from('todos').insert({text: v, subject: sj}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').focus(); };
  }
 };
 
@@ -374,7 +385,7 @@ function show() {
   const k = location.hash.slice(1), key = V[k] && allowed(k) ? k : 'dashboard';
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.k === (key === 'deleted' ? 'inventory' : key); t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
-  const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
+  const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq','ts'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
   $('#view').innerHTML = V[key]();
   Object.entries(vals).forEach(([id, v]) => { const el = $('#' + id); if (el) el.value = v; });
   after[key] && after[key]();
@@ -416,6 +427,8 @@ $('#view').addEventListener('click', async e => {
     const {error} = await sb.from('items').delete().eq('id', +pg.dataset.purge); if (error) return toast(error.message); await load('items'); toast('Deleted forever'); return show(); }
   const td = e.target.closest('[data-td]');
   if (td) { await sb.from('todos').update({done: td.checked}).eq('id', +td.dataset.td); await load('todos'); return show(); }
+  const tsb = e.target.closest('[data-tsub]');
+  if (tsb) { TSUB = tsb.dataset.tsub; return show(); }
   const tdel = e.target.closest('[data-tdel]');
   if (tdel) { await sb.from('todos').delete().eq('id', +tdel.dataset.tdel); await load('todos'); return show(); }
   const row = e.target.closest('tr.row');
