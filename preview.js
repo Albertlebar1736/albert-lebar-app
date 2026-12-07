@@ -24,8 +24,12 @@ let db = null;
 const catOf = async skus => {
   try {
     if (!db && window.supabase) db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
-    const {data} = await db.from('items').select('sku,catalogue').in('sku', skus).is('deleted_at', null);
-    const m = {}; (data || []).forEach(r => { m[r.sku] = r.catalogue || 'Lebar'; }); return m;
+    const m = {};
+    for (let k = 0; k < skus.length; k += 200) {
+      const {data} = await db.from('items').select('sku,catalogue').in('sku', skus.slice(k, k + 200)).is('deleted_at', null);
+      (data || []).forEach(r => { m[r.sku] = r.catalogue || 'Lebar'; });
+    }
+    return m;
   } catch (e) { return {}; }
 };
 async function buildFilter(grid) {
