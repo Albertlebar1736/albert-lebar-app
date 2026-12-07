@@ -32,3 +32,10 @@ header{position:sticky;top:0;z-index:40}
 @media(max-width:600px){#dlgForm:has(#f_sku)>*:not(label:has(#f_sku)):not(label:has(#f_name)){grid-column:1/-1}}
 #f_sku[readonly]{background:var(--panel);color:var(--mute);cursor:not-allowed}
 #f_sku[readonly]:focus-visible{outline:none}
+/* One primary button style, same as "+ New Product" (Albert, Dec 7) */
+.btn.pri,#dlgForm .tb.sv{background:#141414;border:1px solid #141414;color:#fff;font:600 15px/1.2 Inter,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:8px}
+.btn.pri:hover,#dlgForm .tb.sv:hover{background:#2A2A2A;border-color:#2A2A2A}
+.btn.pri:disabled,#dlgForm .tb.sv:disabled{opacity:.4;cursor:not-allowed}
+/* Only one primary per screen: these extra ones look secondary */
+.card h2 .btn.pri,#ctWa.btn.pri,#waGo.btn.pri{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:400}
+.card h2 .btn.pri:hover,#ctWa.btn.pri:hover,#waGo.btn.pri:hover{background:var(--panel);border-color:var(--line)}
