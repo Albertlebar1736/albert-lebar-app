@@ -3,7 +3,7 @@
    Add items opens a table: Date, Code, Qty, Gram, Metal Type, Size, Colour, Ct, Pcs., Status, Customer, Date, Note.
    "+" adds a row, Scan adds a row with the scanned Code, Save keeps the rows in table item_pieces
    and adds their Qty to the design's Quantity. The saved rows are listed under "Items" in Edit product.
-   Each saved row with a Code has "Barcode": prints the Code as a Code 128 label (label printer, 50 x 25 mm). */
+   Each saved row with a Code has "Barcode": prints the Code as a Code 128 label; the sticker size is chosen in the print window. */
 (() => {
 const form = document.getElementById('dlgForm');
 if (!form || !window.supabase) return;
@@ -109,29 +109,88 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
   s.src = JB; s.integrity = JB_SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no;
   document.head.appendChild(s);
 });
+/* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. */
+const SIZES = [[50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
+const getSize = () => { try { const v = JSON.parse(localStorage.getItem('al_label_size')); if (v && v.w > 0 && v.h > 0) return v; } catch (e) {} return {w: 50, h: 25}; };
+const keepSize = v => { try { localStorage.setItem('al_label_size', JSON.stringify(v)); } catch (e) {} };
+function labelParts(code, info, w, h) {
+  const small = h < 18, pad = Math.min(2.5, w * 0.05);
+  const codePt = Math.max(5, Math.min(10, h * 0.32)), infoPt = Math.max(5, Math.min(8, h * 0.28));
+  const css = `.l{width:${w}mm;height:${h}mm;box-sizing:border-box;padding:${small ? 0.8 : 1.5}mm ${pad}mm;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,sans-serif;overflow:hidden;background:#fff;color:#000}
+    .l .t{font-size:${infoPt}pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:1.1}
+    .l svg{width:100%;flex:1;min-height:0;display:block}
+    .l .c{font-size:${codePt}pt;font-weight:bold;text-align:center;letter-spacing:.3px;white-space:nowrap;overflow:hidden;line-height:1.1}`;
+  return {css, body: svg => `<div class="l">${small ? '' : `<div class="t">${esc(info)}</div>`}${svg}<div class="c">${esc(code)}</div></div>`};
+}
+let lblDlg;
 async function printLabel(r, it) {
   const code = String((r && r.code) || '').trim();
   if (!code) return 'This row has no Code.';
   if (!/^[\x20-\x7E]+$/.test(code)) return 'A barcode can only use English letters, numbers and simple symbols. Change the Code and try again.';
   try { await loadJB(); } catch (e) { return 'Could not load the barcode maker. Check the internet and try again.'; }
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  try { JsBarcode(svg, code, {format: 'CODE128', displayValue: false, margin: 0, height: 60, width: 2}); }
+  const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  try { JsBarcode(svgEl, code, {format: 'CODE128', displayValue: false, margin: 0, height: 60, width: 2}); }
   catch (e) { return 'This Code cannot be made into a barcode.'; }
-  svg.setAttribute('preserveAspectRatio', 'none');
+  svgEl.setAttribute('preserveAspectRatio', 'none');
+  const svg = svgEl.outerHTML;
   const info = [it.sku, r.metal, r.gram != null ? r.gram + 'g' : '', r.size ? 'Size ' + r.size : ''].filter(Boolean).join(' · ');
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(code)}</title><style>
-    @page{size:50mm 25mm;margin:0}
-    html,body{margin:0;padding:0}
-    .l{width:50mm;height:25mm;box-sizing:border-box;padding:1.5mm 2.5mm;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,sans-serif;overflow:hidden}
-    .t{font-size:7pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-    svg{width:100%;height:12mm;display:block}
-    .c{font-size:8pt;font-weight:bold;text-align:center;letter-spacing:.5px;white-space:nowrap;overflow:hidden}
-  </style></head><body><div class="l"><div class="t">${esc(info)}</div>${svg.outerHTML}<div class="c">${esc(code)}</div></div></body></html>`;
-  const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-  document.body.appendChild(f);
-  f.srcdoc = html;
-  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+  if (!lblDlg) {
+    lblDlg = document.createElement('dialog'); lblDlg.id = 'lblDlg';
+    document.body.appendChild(lblDlg);
+    document.head.insertAdjacentHTML('beforeend', `<style>
+      #lblDlg{border:0;border-radius:14px;padding:0;width:min(460px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+      #lblDlg::backdrop{background:rgba(20,20,20,.45)}
+      #lblDlg .ld{padding:18px;display:grid;gap:12px}
+      #lblDlg h3{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}#lblDlg h3 .x{margin-left:auto}
+      #lblDlg label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+      #lblDlg select,#lblDlg input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px;color:var(--ink)}
+      #lblDlg .cu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      #lblDlg .pv{background:var(--panel);border-radius:10px;padding:14px;display:grid;place-items:center;overflow:hidden;min-height:120px}
+      #lblDlg .pv .wrap2{box-shadow:0 1px 4px rgba(0,0,0,.25)}
+      #lblDlg .hint{font-size:12px;color:var(--mute);margin:0}
+      #lblDlg .acts{display:flex;justify-content:flex-end;gap:10px}
+    </style>`);
+  }
+  const cur = getSize();
+  const isPreset = SIZES.some(([w, h]) => w === cur.w && h === cur.h);
+  lblDlg.innerHTML = `<div class="ld"><h3>Print barcode <small class="muted">${esc(code)}</small><button type="button" class="btn sm x" data-x aria-label="Close">✕</button></h3>
+    <label>Sticker size<select data-size>${SIZES.map(([w, h]) => `<option value="${w}x${h}"${w === cur.w && h === cur.h ? ' selected' : ''}>${w} × ${h} mm</option>`).join('')}<option value="custom"${isPreset ? '' : ' selected'}>Other size…</option></select></label>
+    <div class="cu"${isPreset ? ' hidden' : ''}><label>Width (mm)<input data-w type="number" min="15" max="104" step="1" inputmode="numeric" value="${cur.w}"></label><label>Height (mm)<input data-h type="number" min="8" max="150" step="1" inputmode="numeric" value="${cur.h}"></label></div>
+    <div class="pv"><div class="wrap2"></div></div>
+    <p class="hint">Set the same size once in the Zebra driver (Printing Preferences → Page Setup). In the print window: Margins None, Scale 100%.</p>
+    <div class="acts"><button type="button" class="btn" data-x2>Cancel</button><button type="button" class="btn pri" data-print>Print</button></div></div>`;
+  const sel = lblDlg.querySelector('[data-size]'), cu = lblDlg.querySelector('.cu'), wi = lblDlg.querySelector('[data-w]'), hi = lblDlg.querySelector('[data-h]');
+  const size = () => {
+    if (sel.value !== 'custom') { const [w, h] = sel.value.split('x').map(Number); return {w, h}; }
+    const w = Math.round(Number(wi.value)), h = Math.round(Number(hi.value));
+    return (w >= 15 && w <= 104 && h >= 8 && h <= 150) ? {w, h} : null;
+  };
+  const draw = () => {
+    cu.hidden = sel.value !== 'custom';
+    const z = size(), box = lblDlg.querySelector('.wrap2'), pb = lblDlg.querySelector('[data-print]');
+    if (!z) { box.innerHTML = '<p class="hint">Width 15–104 mm, height 8–150 mm.</p>'; pb.disabled = true; return; }
+    pb.disabled = false;
+    const k = labelParts(code, info, z.w, z.h);
+    const sc = Math.min(2.2, 380 / (z.w * 3.78), 220 / (z.h * 3.78));
+    box.style.cssText = `width:${z.w * 3.78 * sc}px;height:${z.h * 3.78 * sc}px`;
+    box.innerHTML = `<style>${k.css}</style><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>`;
+  };
+  sel.onchange = draw; wi.oninput = draw; hi.oninput = draw;
+  lblDlg.querySelectorAll('[data-x],[data-x2]').forEach(b => b.onclick = () => lblDlg.close());
+  lblDlg.querySelector('[data-print]').onclick = () => {
+    const z = size(); if (!z) return;
+    keepSize(z);
+    const k = labelParts(code, info, z.w, z.h);
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(code)}</title><style>@page{size:${z.w}mm ${z.h}mm;margin:0}html,body{margin:0;padding:0}${k.css}</style></head><body>${k.body(svg)}</body></html>`;
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    f.srcdoc = html;
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+    lblDlg.close();
+  };
+  draw();
+  lblDlg.showModal();
   return '';
 }
 
