@@ -23,3 +23,12 @@ header{position:sticky;top:0;z-index:40}
 @media(max-width:600px){
  header{top:calc(-1 * var(--al-top-h, 0px))}
 }
+/* Product window: SKU narrow next to Name; locked in Edit product (Albert, Dec 7) */
+#dlgForm:has(#f_sku){grid-template-columns:repeat(6,minmax(0,1fr))}
+#dlgForm:has(#f_sku)>*{grid-column:span 3}
+#dlgForm:has(#f_sku)>label:has(#f_sku){grid-column:span 2}
+#dlgForm:has(#f_sku)>label:has(#f_name){grid-column:span 4}
+#dlgForm:has(#f_sku)>:is(h2,.w,.rfid,.dact,.err){grid-column:1/-1}
+@media(max-width:600px){#dlgForm:has(#f_sku)>*:not(label:has(#f_sku)):not(label:has(#f_name)){grid-column:1/-1}}
+#f_sku[readonly]{background:var(--panel);color:var(--mute);cursor:not-allowed}
+#f_sku[readonly]:focus-visible{outline:none}

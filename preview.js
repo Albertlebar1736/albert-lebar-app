@@ -84,3 +84,11 @@ const BOOK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke
 const swap = () => { const b = form.querySelector('#mkCat'); if (b && !b.dataset.book) { b.dataset.book = '1'; b.innerHTML = BOOK; } };
 new MutationObserver(swap).observe(form, {childList: true, subtree: true});
 })();
+
+/* ---------- Edit product: SKU is locked (Albert, Dec 7). New product: SKU is typed once. ---------- */
+(() => {
+const form = document.getElementById('dlgForm');
+if (!form) return;
+const lock = () => { const h = form.querySelector('h2'), s = form.querySelector('#f_sku'); if (h && s && /^Edit /.test(h.textContent) && !s.readOnly) { s.readOnly = true; s.title = 'The SKU cannot be changed'; } };
+new MutationObserver(lock).observe(form, {childList: true});
+})();
