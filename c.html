@@ -51,6 +51,12 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 .tf button{min-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
 .tf button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .card[hidden]{display:none}
+.fb{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:0 0 24px}
+.fb button{min-height:44px;padding:0 22px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
+.fb button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fb select{min-height:44px;min-width:160px;padding:0 36px 0 16px;border:1px solid var(--line);border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23141414' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;-webkit-appearance:none;appearance:none;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
+.fb select.set{border-color:var(--ink)}
+.fe{text-align:center;color:var(--mute);font-size:19px;padding:40px 20px;grid-column:1/-1}
 /* Order request (Albert, Dec 6) */
 .obtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #141414;border-radius:4px;background:#fff;color:#141414;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
 .obtn:hover{background:#141414;color:#fff}
@@ -127,15 +133,17 @@ const show = d => {
   if (d.customer_name) document.getElementById('for').textContent = 'Exclusively Selected for ' + d.customer_name;
   document.title = 'Albert Lebar · ' + (d.customer_name ? 'Catalogue for ' + d.customer_name : 'Your Catalogue');
   if (!d.items || !d.items.length) return fail('No pieces in this catalogue yet.');
-  const types = [...new Set(d.items.map(i => i.title).filter(Boolean))];
+  const uniq = k => [...new Set(d.items.map(i => i[k]).filter(Boolean).map(String))];
   const plural = t => /s$/i.test(t) ? t : t + 's';
-  main.innerHTML = (types.length > 1 ? `<div class="tf" role="group" aria-label="Show">${['All', ...types].map((t, n) => `<button type="button" data-tf="${n ? h(t) : ''}"${n ? '' : ' class="on"'}>${n ? h(plural(t)) : 'All'}</button>`).join('')}</div>` : '') + `<div class="grid">${d.items.map(i => `<article class="card" data-tt="${h(i.title || '')}">
+  const opt = (id, label, vals, show) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${vals.map(v => `<option value="${h(v)}">${h(show ? show(v) : v)}</option>`).join('')}</select>`;
+  const sizes = uniq('size').sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><button type="button" id="fAll" class="on">All</button>${opt('fCat', 'Catalogue', uniq('catalogue'))}${opt('fDesc', 'Description', uniq('title'), plural)}${opt('fSize', 'Size', sizes)}</div>` + `<div class="grid">${d.items.map(i => `<article class="card" data-tt="${h(i.title || '')}" data-cat="${h(i.catalogue || '')}" data-sz="${h(i.size || '')}">
       <div class="ph"${i.photo ? ` data-z="${h(i.photo)}"` : ''}>${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>
       <div class="tx"><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
       ${[i.metal, i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="det">${h(x)}</div>`).join('')}
       ${d.show_prices && i.price ? `<div class="price">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="ask">Price on request</div>'}
       ${/^ring/i.test(i.title || '') ? `<button type="button" class="obtn" data-o="${h(i.sku)}">Order this ring</button>` : ''}
-      </div></article>`).join('')}</div>`;
+      </div></article>`).join('')}<p class="fe" hidden>No pieces match. Press All to see everything.</p></div>`;
   CUR = d;
 };
 const login = (msg) => {
@@ -242,9 +250,18 @@ const thanks = (req, id) => {
   od.scrollTop = 0;
 };
 main.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(b.dataset.o); });
-main.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; const t = b.dataset.tf;
-  main.querySelectorAll('[data-tf]').forEach(x => x.classList.toggle('on', x === b));
-  main.querySelectorAll('.card').forEach(c => { c.hidden = !!t && c.dataset.tt !== t; }); });
+/* Filter: All, Catalogue, Description, Size (Albert, Dec 6) */
+const filt = () => {
+  const v = id => (main.querySelector('#' + id) || {}).value || '';
+  const c = v('fCat'), t = v('fDesc'), z = v('fSize');
+  let n = 0;
+  main.querySelectorAll('.card').forEach(el => { el.hidden = (c && el.dataset.cat !== c) || (t && el.dataset.tt !== t) || (z && el.dataset.sz !== z); if (!el.hidden) n++; });
+  main.querySelectorAll('.fb select').forEach(x => x.classList.toggle('set', !!x.value));
+  const all = main.querySelector('#fAll'); if (all) all.classList.toggle('on', !c && !t && !z);
+  const fe = main.querySelector('.fe'); if (fe) fe.hidden = n > 0;
+};
+main.addEventListener('change', e => { if (e.target.closest('.fb select')) filt(); });
+main.addEventListener('click', e => { if (!e.target.closest('#fAll')) return; main.querySelectorAll('.fb select').forEach(x => x.value = ''); filt(); });
 
 })();
 </script>
