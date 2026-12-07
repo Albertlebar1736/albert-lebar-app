@@ -14,7 +14,7 @@ a.btn[href="#deleted"]{display:none}
 .phead>div:has(.sendapps){display:flex;align-items:center;gap:28px;flex-wrap:wrap}
 .sendapps{display:flex;gap:16px;flex-wrap:wrap}.sendapps .btn{min-height:52px;padding:0 24px;font-size:16px}
 /* Frozen top band (Albert, Dec 5): header + tabs + breadcrumb + page title stay on screen while content scrolls.
-   Offsets are measured by freeze.js. Phone: only the tabs row stays. */
+   Offsets are measured by freeze.js. Phone too (Dec 7), compact version at the end of this file. */
 header{position:sticky;top:0;z-index:40}
 #view>.kick,#view>.crumb,#view>.phead{position:sticky;z-index:35}
 #view>.phead{clip-path:inset(0 -100vmax -12px);box-shadow:0 0 0 100vmax var(--band),0 8px 10px -8px rgba(0,0,0,.12)}
