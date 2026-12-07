@@ -1,5 +1,5 @@
 /* "Add items" inside a design (Albert, Dec 7).
-   Edit product of a saved design (e.g. 009) gets, in its first row, "Scan" and "Add items".
+   Edit product of a saved design (e.g. 009) gets "Add items" in its first row (Scan button there removed, Dec 7).
    Add items opens a table: Date, Code, Qty, Gram, Metal Type, Size, Colour, Ct, Pcs., Status, Customer, Date, Note.
    "+" adds a row, Scan adds a row with the scanned Code, Save keeps the rows in table item_pieces
    and adds their Qty to the design's Quantity. The saved rows are listed under "Items" in Edit product. */
@@ -24,10 +24,11 @@ const loadCustomers = async () => {
 };
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-#dlgForm:has(#f_sku):has(.topAct)>label:has(#f_name){grid-column:span 2}
-#dlgForm:has(#f_sku)>.topAct{grid-column:span 2!important;display:flex;align-items:flex-end;gap:8px}
-#dlgForm .topAct .btn{flex:1 1 auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;font-size:13px;min-width:0}
-@media(max-width:600px){#dlgForm:has(#f_sku)>label:has(#f_sku){grid-column:span 2}#dlgForm:has(#f_sku):has(.topAct)>label:has(#f_name){grid-column:span 2}#dlgForm:has(#f_sku)>.topAct{grid-column:span 2!important}#dlgForm .topAct .btn span{display:none}#dlgForm .topAct .btn{padding:0}}
+#dlgForm:has(#f_sku):has(.topAct)>label:has(#f_name){grid-column:span 3}
+#dlgForm:has(#f_sku)>.topAct{grid-column:span 1!important;display:flex;align-items:flex-end}
+#dlgForm .topAct .btn{flex:1 1 auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;font-size:13px;min-width:0;white-space:nowrap}
+#dlgForm .topAct .btn svg{display:none}
+@media(max-width:600px){#dlgForm:has(#f_sku)>label:has(#f_sku){grid-column:span 2}#dlgForm .topAct .btn span{display:none}#dlgForm .topAct .btn svg{display:block}#dlgForm .topAct .btn{padding:0}}
 #dlgForm:has(#f_sku)>.pcs{grid-column:1/-1!important}
 #dlgForm .pcs{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
 #dlgForm .pcs .ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -71,7 +72,7 @@ async function drawList(note, bad) {
   const cn = id => (cus.find(c => c.id === id) || {}).name || '';
   const list = rows || [];
   const total = list.reduce((a, r) => a + (Number(r.qty) || 0), 0);
-  sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items added yet. Use "Add items" or "Scan" at the top.'}</span></div>
+  sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items added yet. Use "Add items" at the top.'}</span></div>
     ${list.length ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th>Qty</th><th>Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th>Ct</th><th>Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody>
     ${list.map(r => `<tr><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${esc(r.qty)}</td><td class="n">${esc(r.gram)}</td><td>${esc(r.metal)}</td><td>${esc(r.size)}</td><td>${esc(r.colour)}</td><td class="n">${esc(r.ct)}</td><td class="n">${esc(r.pcs)}</td><td>${esc(r.status)}</td><td>${esc(cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td>${esc(r.note)}</td>
       <td><button type="button" class="btn sm danger" data-del="${r.id}" data-q="${Number(r.qty) || 0}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -177,9 +178,7 @@ const attach = () => {
     const nameLbl = form.querySelector('#f_name') && form.querySelector('#f_name').closest('label');
     if (!nameLbl) return;
     const wrap = document.createElement('div'); wrap.className = 'topAct';
-    wrap.innerHTML = `<button type="button" class="btn" data-tscan aria-label="Scan" title="Scan a code into a new Add items row">${window.alScanIcon || ''}<span>Scan</span></button>
-      <button type="button" class="btn" data-tadd aria-label="Add items" title="Add items to this design">${ROWS}<span>Add items</span></button>`;
-    wrap.querySelector('[data-tscan]').onclick = () => window.alScan && window.alScan(c => openAdd(c), 'Scan the code for a new row');
+    wrap.innerHTML = `<button type="button" class="btn" data-tadd aria-label="Add items" title="Add items to this design">${ROWS}<span>Add items</span></button>`;
     wrap.querySelector('[data-tadd]').onclick = () => openAdd();
     nameLbl.after(wrap);
   }
