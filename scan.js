@@ -26,6 +26,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #scanDlg .msg{font-size:13px;min-height:1em;margin:0}
 #scanDlg .msg.bad{color:var(--red)}
 .rfid .bcl{display:grid;gap:6px}
+#dlgForm:has(#f_sku):has(.scanTop)>label:has(#f_name){grid-column:span 3}
+#dlgForm:has(#f_sku)>.scanTop{grid-column:span 1!important;display:flex;align-items:flex-end}
+#dlgForm .scanTop .btn{width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+@media(max-width:600px){#dlgForm .scanTop .btn span{display:none}#dlgForm .scanTop .btn{padding:0}}
 .rfid .bcl>b{font-size:12px;letter-spacing:.12em}
 </style>`);
 
@@ -184,16 +188,25 @@ function addPiece(box, raw, say) {
   return addCode(box, text.slice(0, 64), say);
 }
 
+/* Scan sits in the first row of Edit product, next to Name (Albert, Dec 7). Only for a saved product. */
 const addButton = () => {
   const box = form.querySelector('.rfid');
-  const link = box && box.querySelector('[data-rf="link"]');
-  if (!link || box.querySelector('[data-scan]')) return;
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn sm'; b.dataset.scan = '1'; b.title = 'Scan a barcode or RFID tag code to add a new piece';
-  b.innerHTML = ICON + '<span>Scan</span>';
-  b.onclick = () => openScan(box);
-  link.before(b);
-  showCodes(box);
+  const ready = box && box.querySelector('[data-rf="link"]');
+  const top = form.querySelector('.scanTop');
+  if (!ready) { if (top && !box) top.remove(); return; }
+  if (!top) {
+    const nameLbl = form.querySelector('#f_name') && form.querySelector('#f_name').closest('label');
+    if (!nameLbl) return;
+    const wrap = document.createElement('div'); wrap.className = 'scanTop';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn'; b.dataset.scan = '1'; b.title = 'Scan a barcode or RFID tag code to add a new piece';
+    b.setAttribute('aria-label', 'Scan');
+    b.innerHTML = ICON + '<span>Scan</span>';
+    b.onclick = () => { const bx = form.querySelector('.rfid'); if (bx) openScan(bx); };
+    wrap.appendChild(b); nameLbl.after(wrap);
+  }
+  const m = box.querySelector('.msg');
+  if (m && m.dataset.codes !== '1') { m.dataset.codes = '1'; showCodes(box); }
 };
 new MutationObserver(addButton).observe(form, {childList: true, subtree: true});
 })();
