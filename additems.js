@@ -2,7 +2,8 @@
    Edit product of a saved design (e.g. 009) gets "Add items" in its first row (Scan button there removed, Dec 7).
    Add items opens a table: Date, Code, Qty, Gram, Metal Type, Size, Colour, Ct, Pcs., Status, Customer, Date, Note.
    "+" adds a row, Scan adds a row with the scanned Code, Save keeps the rows in table item_pieces
-   and adds their Qty to the design's Quantity. The saved rows are listed under "Items" in Edit product. */
+   and adds their Qty to the design's Quantity. The saved rows are listed under "Items" in Edit product.
+   Each saved row with a Code has "Barcode": prints the Code as a Code 128 label (label printer, 50 x 25 mm). */
 (() => {
 const form = document.getElementById('dlgForm');
 if (!form || !window.supabase) return;
@@ -12,6 +13,7 @@ const COLOURS = ['Yellow', 'White', 'Rose', 'Two-tone'];
 const STATUSES = ['In stock', 'Reserved', 'Sold', 'On memo', 'In workshop'];
 const PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const ROWS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h12M19 16v6M16 19h6"/></svg>';
+const BAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M17 5v14M20 5v14"/></svg>';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const day = d => d ? new Date(d + (String(d).length === 10 ? 'T00:00' : '')).toLocaleDateString('en-GB', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -75,8 +77,13 @@ async function drawList(note, bad) {
   sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items added yet. Use "Add items" at the top.'}</span></div>
     ${list.length ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th>Qty</th><th>Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th>Ct</th><th>Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody>
     ${list.map(r => `<tr><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${esc(r.qty)}</td><td class="n">${esc(r.gram)}</td><td>${esc(r.metal)}</td><td>${esc(r.size)}</td><td>${esc(r.colour)}</td><td class="n">${esc(r.ct)}</td><td class="n">${esc(r.pcs)}</td><td>${esc(r.status)}</td><td>${esc(cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td>${esc(r.note)}</td>
-      <td><button type="button" class="btn sm danger" data-del="${r.id}" data-q="${Number(r.qty) || 0}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+      <td><div style="display:flex;gap:6px">${r.code ? `<button type="button" class="btn sm" data-bar="${r.id}" title="Print a barcode label for this code">${BAR}<span>Barcode</span></button>` : ''}<button type="button" class="btn sm danger" data-del="${r.id}" data-q="${Number(r.qty) || 0}">Remove</button></div></td></tr>`).join('')}</tbody></table></div>` : ''}
     <p class="msg muted${bad ? ' bad' : ''}" style="margin:0">${esc(note || '')}</p>`;
+  sec.querySelectorAll('[data-bar]').forEach(b => b.onclick = async () => {
+    const r = list.find(x => String(x.id) === b.dataset.bar);
+    const err = await printLabel(r, it);
+    const m = sec.querySelector('.msg'); m.textContent = err || ''; m.classList.toggle('bad', !!err);
+  });
   sec.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to remove'; return; }
     const {error} = await db.from('item_pieces').update({deleted_at: new Date().toISOString()}).eq('id', b.dataset.del);
@@ -92,6 +99,40 @@ async function setQty(delta) {
   if (error) return {error};
   const qf = form.querySelector('#f_qty'); if (qf) qf.value = q;
   return {q};
+}
+
+/* ---------- Barcode label (Code 128) ---------- */
+const JB = 'https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/barcodes/JsBarcode.code128.min.js';
+const JB_SRI = 'sha384-o7RBfsldq10L9VzJFYcPjRFQNr2IZxeGO/g/Y/LHV8whCrJRRrCDloQ5A2pBTgEs';
+const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement('script');
+  s.src = JB; s.integrity = JB_SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no;
+  document.head.appendChild(s);
+});
+async function printLabel(r, it) {
+  const code = String((r && r.code) || '').trim();
+  if (!code) return 'This row has no Code.';
+  if (!/^[\x20-\x7E]+$/.test(code)) return 'A barcode can only use English letters, numbers and simple symbols. Change the Code and try again.';
+  try { await loadJB(); } catch (e) { return 'Could not load the barcode maker. Check the internet and try again.'; }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  try { JsBarcode(svg, code, {format: 'CODE128', displayValue: false, margin: 0, height: 60, width: 2}); }
+  catch (e) { return 'This Code cannot be made into a barcode.'; }
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const info = [it.sku, r.metal, r.gram != null ? r.gram + 'g' : '', r.size ? 'Size ' + r.size : ''].filter(Boolean).join(' · ');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(code)}</title><style>
+    @page{size:50mm 25mm;margin:0}
+    html,body{margin:0;padding:0}
+    .l{width:50mm;height:25mm;box-sizing:border-box;padding:1.5mm 2.5mm;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,sans-serif;overflow:hidden}
+    .t{font-size:7pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+    svg{width:100%;height:12mm;display:block}
+    .c{font-size:8pt;font-weight:bold;text-align:center;letter-spacing:.5px;white-space:nowrap;overflow:hidden}
+  </style></head><body><div class="l"><div class="t">${esc(info)}</div>${svg.outerHTML}<div class="c">${esc(code)}</div></div></body></html>`;
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  f.srcdoc = html;
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+  return '';
 }
 
 /* ---------- "Add items" window ---------- */
