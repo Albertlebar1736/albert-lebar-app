@@ -1,5 +1,7 @@
 /* "Scan" button in Edit product > RFID (Albert, Dec 7).
-   Scanning a tag barcode adds a new piece: the code is linked as the next piece's tag and Quantity goes up by 1.
+   Scanning a code adds a new piece and raises Quantity by 1:
+   - an RFID tag code (24 characters 0-9, A-F) is linked as the next piece's tag, as before;
+   - any other barcode is kept in table item_codes as the next piece's code and listed under "Barcodes".
    Works with the phone/tablet camera and with a USB/Bluetooth scanner (which types the code + Enter). */
 (() => {
 const form = document.getElementById('dlgForm');
@@ -23,6 +25,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #scanDlg input{min-height:44px;font:15px ui-monospace,monospace;padding:0 12px}
 #scanDlg .msg{font-size:13px;min-height:1em;margin:0}
 #scanDlg .msg.bad{color:var(--red)}
+.rfid .bcl{display:grid;gap:6px}
+.rfid .bcl>b{font-size:12px;letter-spacing:.12em}
 </style>`);
 
 let dlg, stream, timer, zxCtl;
@@ -94,28 +98,54 @@ function openScan(box) {
   startCamera(onCode, say);
 }
 
-/* Link the scanned code as the next piece (same check as "Link tag") and raise Quantity by 1. */
-function addPiece(box, raw, say) {
+const curItem = async () => {
+  const sku = ((form.querySelector('#f_sku') || {}).value || '').trim();
+  const {data, error} = await db.from('items').select('id,sku,qty').eq('sku', sku).is('deleted_at', null).maybeSingle();
+  return error ? null : data;
+};
+const bumpQty = async it => {
+  const q = (Number(it.qty) || 0) + 1;
+  const {error} = await db.from('items').update({qty: q}).eq('id', it.id);
+  if (error) return {error};
+  const qf = form.querySelector('#f_qty'); if (qf) qf.value = q;
+  return {q};
+};
+const day = d => d ? new Date(d).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}) : '';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+/* "Barcodes" list inside the RFID box (codes that are not RFID tags). */
+async function showCodes(box, note) {
+  const it = await curItem(); if (!it || !box.isConnected) return;
+  const {data: rows} = await db.from('item_codes').select('*').eq('item_id', it.id).eq('status', 'Active').order('added_at');
+  box.querySelector('.bcl')?.remove();
+  if (!rows || !rows.length) { if (note) box.querySelector('.msg').textContent = note; return; }
+  const div = document.createElement('div'); div.className = 'bcl';
+  div.innerHTML = `<b>BARCODES <span class="muted" style="letter-spacing:0;font-weight:400">${rows.length} ${rows.length > 1 ? 'pieces' : 'piece'}</span></b><div class="tl">${rows.map(r => `<div class="tr"><code>${esc(r.code)}</code><span class="muted">${r.piece_no ? 'Piece ' + r.piece_no + ' · ' : ''}${day(r.added_at)}</span>
+    <button type="button" class="btn sm danger" data-bc="${r.id}">Remove</button></div>`).join('')}</div>`;
+  const msg = box.querySelector('.msg'); msg.before(div);
+  if (note) { msg.textContent = note; msg.classList.remove('bad'); }
+  div.querySelectorAll('[data-bc]').forEach(b => b.onclick = async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to remove'; return; }
+    const {error} = await db.from('item_codes').update({status: 'Removed', removed_at: new Date().toISOString()}).eq('id', b.dataset.bc);
+    showCodes(box, error ? error.message : 'Barcode removed from this piece. Quantity was not changed.');
+  });
+}
+
+/* RFID tag code: link it the same way as "Link tag", then raise Quantity by 1. */
+function addTag(box, code, say) {
   return new Promise(resolve => {
-    const code = String(raw || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
-    if (code.length !== 24) { say('This barcode is not a tag code (a tag code has 24 characters 0-9, A-F). Scan again.', 1); return resolve(false); }
     const field = box.querySelector('#rfLink'), btn = box.querySelector('[data-rf="link"]');
     if (!field || !btn) { say('Please wait a moment and try again.', 1); return resolve(false); }
-    say('Adding…');
     const watch = new MutationObserver(async () => {
       const m = box.querySelector('.msg');
       if (!m || !m.textContent) return;
       watch.disconnect();
       if (m.textContent !== 'Tag linked.') { say(m.textContent, 1); return resolve(false); }
-      const sku = (form.querySelector('#f_sku') || {}).value || '';
-      const {data: it, error} = await db.from('items').select('id,qty').eq('sku', sku.trim()).is('deleted_at', null).maybeSingle();
-      if (error || !it) { say('Tag linked, but Quantity could not be updated.', 1); return resolve(false); }
-      const q = (Number(it.qty) || 0) + 1;
-      const {error: e2} = await db.from('items').update({qty: q}).eq('id', it.id);
-      if (e2) { say('Tag linked, but Quantity could not be updated: ' + e2.message, 1); return resolve(false); }
-      const qf = form.querySelector('#f_qty'); if (qf) qf.value = q;
-      m.textContent = 'New piece added. Quantity is now ' + q + '.';
-      say('New piece added. Quantity is now ' + q + '.');
+      const it = await curItem();
+      const r = it ? await bumpQty(it) : {error: {message: 'product not found'}};
+      if (r.error) { say('Tag linked, but Quantity could not be updated: ' + r.error.message, 1); return resolve(false); }
+      m.textContent = 'New piece added. Quantity is now ' + r.q + '.';
+      say('New piece added. Quantity is now ' + r.q + '.');
       resolve(true);
     });
     watch.observe(box, {childList: true, subtree: true, characterData: true});
@@ -123,15 +153,47 @@ function addPiece(box, raw, say) {
   });
 }
 
+/* Any other barcode: keep it in item_codes as the next piece, then raise Quantity by 1. */
+async function addCode(box, code, say) {
+  const it = await curItem();
+  if (!it) { say('Could not find this product. Close the window and open it again.', 1); return false; }
+  const {data: other} = await db.from('item_codes').select('item_id').eq('code', code).eq('status', 'Active').neq('item_id', it.id).limit(1);
+  if (other && other.length) {
+    const {data: o} = await db.from('items').select('sku').eq('id', other[0].item_id).maybeSingle();
+    say('This barcode is already on another item' + (o ? ' (SKU ' + o.sku + ')' : '') + '. Nothing was added.', 1); return false;
+  }
+  const [{count: tags}, {count: codes}] = await Promise.all([
+    db.from('rfid_tags').select('epc', {count: 'exact', head: true}).eq('item_id', it.id).eq('status', 'Active'),
+    db.from('item_codes').select('id', {count: 'exact', head: true}).eq('item_id', it.id).eq('status', 'Active')]);
+  const piece = (tags || 0) + (codes || 0) + 1;
+  const {error} = await db.from('item_codes').insert({code, item_id: it.id, piece_no: piece});
+  if (error) { say('Could not save the barcode: ' + error.message, 1); return false; }
+  const r = await bumpQty(it);
+  if (r.error) { say('Barcode saved, but Quantity could not be updated: ' + r.error.message, 1); showCodes(box); return false; }
+  const note = 'New piece added (Piece ' + piece + '). Quantity is now ' + r.q + '.';
+  say(note); showCodes(box, note);
+  return true;
+}
+
+function addPiece(box, raw, say) {
+  const text = String(raw || '').trim();
+  if (!text) return Promise.resolve(false);
+  const hex = text.replace(/[\s-]/g, '').toUpperCase();
+  say('Adding…');
+  if (/^[0-9A-F]{24}$/.test(hex)) return addTag(box, hex, say);
+  return addCode(box, text.slice(0, 64), say);
+}
+
 const addButton = () => {
   const box = form.querySelector('.rfid');
   const link = box && box.querySelector('[data-rf="link"]');
   if (!link || box.querySelector('[data-scan]')) return;
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn sm'; b.dataset.scan = '1'; b.title = 'Scan a tag barcode to add a new piece';
+  b.type = 'button'; b.className = 'btn sm'; b.dataset.scan = '1'; b.title = 'Scan a barcode or RFID tag code to add a new piece';
   b.innerHTML = ICON + '<span>Scan</span>';
   b.onclick = () => openScan(box);
   link.before(b);
+  showCodes(box);
 };
 new MutationObserver(addButton).observe(form, {childList: true, subtree: true});
 })();
