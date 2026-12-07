@@ -84,7 +84,7 @@ const render = async g => {
   if (my !== token || !g.isConnected) return;
   if (!items.length) { g.innerHTML = shell('<p class="ms">No pieces are marked “Show in catalogue” yet.</p>'); return; }
   g.innerHTML = shell(`<div class="fb"><label class="q">Search by code or description<input type="search" data-f="q" autocomplete="off" value="${h(F.q)}"></label>
-   <label>Brand<select data-f="k">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'All brands')}</select></label>
+   <label>Internal reference<select data-f="k">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'All')}</select></label>
    <label>Type<select data-f="c">${opts(uniq(items.map(i => i.category)), 'All types')}</select></label>
    <label>Customer type<select data-f="a">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'All customer types')}</select></label>
    <label>Size<select data-f="z">${opts(uniq(items.map(i => i.size && String(i.size)), true), 'All sizes')}</select></label></div><div class="res"></div>`);

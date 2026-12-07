@@ -48,7 +48,7 @@ async function buildFilter(grid) {
   cards.forEach(c => { c.dataset.cat = cat[c.dataset.sku] || ''; });
   const uniq = k => [...new Set(cards.map(c => c.dataset[k]).filter(Boolean))];
   const opt = (k, label, vals, show) => `<select data-k="${k}" aria-label="${label}"><option value="">${label}</option>${vals.map(v => `<option value="${esc(v)}">${esc(show ? show(v) : v)}</option>`).join('')}</select>`;
-  bar.innerHTML = `<button type="button" class="on" data-all>All</button>${opt('cat', 'Catalogue', uniq('cat'))}${opt('tt', 'Description', uniq('tt'), plural)}${opt('sz', 'Size', uniq('sz').sort((a, b) => a.localeCompare(b, undefined, {numeric: true})))}`;
+  bar.innerHTML = `<button type="button" class="on" data-all>All</button>${opt('cat', 'Internal reference', uniq('cat'))}${opt('tt', 'Description', uniq('tt'), plural)}${opt('sz', 'Size', uniq('sz').sort((a, b) => a.localeCompare(b, undefined, {numeric: true})))}`;
   const fe = document.createElement('p'); fe.className = 'fe'; fe.hidden = true; fe.textContent = 'No pieces match. Press All to see everything.'; grid.appendChild(fe);
   const sels = [...bar.querySelectorAll('select')];
   const run = () => {

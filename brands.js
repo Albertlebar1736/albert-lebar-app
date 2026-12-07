@@ -1,4 +1,5 @@
-/* ---------- Brands (catalogues): every brand in the inventory appears in every list ---------- */
+/* ---------- Brands (catalogues): every brand in the inventory appears in every list ----------
+   Dec 7 (Albert): team screens call this field "Internal reference"; customers never see it. */
 (() => {
 if (!window.supabase) return;
 const db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
@@ -23,7 +24,19 @@ const fill = sel => {
   const have = new Set([...sel.options].map(o => o.value || o.textContent));
   BRANDS.forEach(b => { if (!have.has(b)) { const o = document.createElement('option'); o.textContent = b; sel.appendChild(o); } });
 };
-const fillAll = () => { fill(document.getElementById('fk')); fill(document.getElementById('ctK')); };
+const LBL = 'Internal reference';
+document.head.insertAdjacentHTML('beforeend', '<style>@media(max-width:600px){#view .phead .pacts .invbar .fl:has(#fk){white-space:normal;line-height:1.15}}</style>');
+const relabel = () => {
+  const fk = document.getElementById('fk');                       // Inventory filter
+  const s1 = fk && fk.closest('label') && fk.closest('label').querySelector('span');
+  if (s1 && s1.textContent !== LBL) s1.textContent = LBL;
+  const ck = document.getElementById('ctK');                      // customer catalogue picker
+  if (ck && ck.getAttribute('aria-label') !== LBL) { ck.setAttribute('aria-label', LBL); if (ck.options[0]) ck.options[0].textContent = LBL + ': all'; }
+  const fc = document.getElementById('f_catalogue');              // Edit / New product field
+  const s2 = fc && fc.closest('label') && fc.closest('label').querySelector('span');
+  if (s2 && s2.textContent.replace(/\s*\*$/, '') !== LBL) s2.textContent = s2.textContent.replace(/^Catalogue/, LBL);
+};
+const fillAll = () => { fill(document.getElementById('fk')); fill(document.getElementById('ctK')); relabel(); };
 const run = () => { fillAll(); load().then(fillAll); };
 const view = document.getElementById('view');
 if (view) new MutationObserver(run).observe(view, {childList: true});
@@ -35,7 +48,7 @@ if (form) new MutationObserver(async () => {
   const sel = form.querySelector('#f_catalogue');
   if (!sel || sel.dataset.brands) return;
   sel.dataset.brands = '1';
-  fill(sel);
+  fill(sel); relabel();
   const sku = ((form.querySelector('#f_sku') || {}).value || '').trim();
   const isEdit = /^edit/i.test(((form.querySelector('h2') || {}).textContent || '').trim());
   const save = form.querySelector('button[value="save"]');

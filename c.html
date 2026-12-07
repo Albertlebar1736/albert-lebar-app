@@ -27,6 +27,7 @@ main{max-width:1180px;margin:0 auto;padding:24px 20px 72px}
 .ph .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .tx{padding:18px 22px 24px;border-top:1px solid var(--line);text-align:center}
 .tx h2{font-weight:600;font-size:26px;line-height:1.2;margin:0}
+.mk{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#9a7b2f;margin:0 0 6px}
 .code{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:4px}
 .det{font-size:17px;color:#3a3a3a;margin-top:10px}
 .price{font-weight:500;font-size:21px;margin-top:12px;color:var(--gold)}
@@ -131,7 +132,7 @@ const KEY = 'alcat_' + token;
 const store = {get: () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
   set: v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
   del: () => { try { localStorage.removeItem(KEY); } catch (e) {} }};
-const call = (phone, pin) => fetch(SB_URL + '/rest/v1/rpc/get_catalogue', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: phone, p_pin: pin})}).then(r => r.json());
+const call = (phone, pin) => fetch(SB_URL + '/rest/v1/rpc/get_catalogue_v2', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: phone, p_pin: pin})}).then(r => r.json());
 let cred = null;
 const ping = () => { if (cred && document.visibilityState === 'visible') fetch(SB_URL + '/rest/v1/rpc/catalogue_ping', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin})}).catch(() => {}); };
 setInterval(ping, 45000);
@@ -145,9 +146,9 @@ const show = d => {
   const plural = t => /s$/i.test(t) ? t : t + 's';
   const opt = (id, label, vals, show) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${vals.map(v => `<option value="${h(v)}">${h(show ? show(v) : v)}</option>`).join('')}</select>`;
   const sizes = uniq('size').sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
-  main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><button type="button" id="fAll" class="on">All</button>${opt('fCat', 'Catalogue', uniq('catalogue'))}${opt('fDesc', 'Description', uniq('title'), plural)}${opt('fSize', 'Size', sizes)}</div>` + `<div class="grid">${d.items.map(i => `<article class="card" data-tt="${h(i.title || '')}" data-cat="${h(i.catalogue || '')}" data-sz="${h(i.size || '')}">
+  main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><button type="button" id="fAll" class="on">All</button>${opt('fDesc', 'Description', uniq('title'), plural)}${opt('fSize', 'Size', sizes)}</div>` + `<div class="grid">${d.items.map(i => `<article class="card" data-tt="${h(i.title || '')}" data-sz="${h(i.size || '')}">
       <div class="ph"${i.photo ? ` data-z="${h(i.photo)}"` : ''}>${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>${i.photos && i.photos.length ? `<div class="thm" data-thm="${h(i.sku)}"></div>` : ''}
-      <div class="tx"><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
+      <div class="tx"><p class="mk">Albert Lebar</p><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
       ${[i.metal, i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="det">${h(x)}</div>`).join('')}
       ${d.show_prices && i.price ? `<div class="price">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="ask">Price on request</div>'}
       ${/^ring/i.test(i.title || '') ? `<button type="button" class="obtn" data-o="${h(i.sku)}">Order this ring</button>` : ''}
@@ -285,14 +286,14 @@ const thanks = (req, id) => {
   od.scrollTop = 0;
 };
 main.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(b.dataset.o); });
-/* Filter: All, Catalogue, Description, Size (Albert, Dec 6) */
+/* Filter: All, Description, Size (Albert, Dec 6; Dec 7: Description and Size only) */
 const filt = () => {
   const v = id => (main.querySelector('#' + id) || {}).value || '';
-  const c = v('fCat'), t = v('fDesc'), z = v('fSize');
+  const t = v('fDesc'), z = v('fSize');
   let n = 0;
-  main.querySelectorAll('.card').forEach(el => { el.hidden = (c && el.dataset.cat !== c) || (t && el.dataset.tt !== t) || (z && el.dataset.sz !== z); if (!el.hidden) n++; });
+  main.querySelectorAll('.card').forEach(el => { el.hidden = (t && el.dataset.tt !== t) || (z && el.dataset.sz !== z); if (!el.hidden) n++; });
   main.querySelectorAll('.fb select').forEach(x => x.classList.toggle('set', !!x.value));
-  const all = main.querySelector('#fAll'); if (all) all.classList.toggle('on', !c && !t && !z);
+  const all = main.querySelector('#fAll'); if (all) all.classList.toggle('on', !t && !z);
   const fe = main.querySelector('.fe'); if (fe) fe.hidden = n > 0;
 };
 main.addEventListener('change', e => { if (e.target.closest('.fb select')) filt(); });
