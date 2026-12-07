@@ -1,5 +1,5 @@
 /* Frozen top band (Albert, Dec 5). Measures the header and stacks the breadcrumb and page title right under it.
-   Styles are in theme.css. On phones (600px and narrower) only the tabs row stays on screen. */
+   Styles are in theme.css. Dec 7: phones keep the whole band on screen too, same as desktop. */
 (() => {
   const header = document.querySelector('#appScreen > header');
   const view = document.getElementById('view');
@@ -13,7 +13,6 @@
     root.setProperty('--al-top-h', (top ? top.offsetHeight : 0) + 'px');
     let y = header.offsetHeight;
     parts().forEach(el => {
-      if (phone.matches) { el.style.top = ''; return; }
       el.style.top = y + 'px';
       y += el.offsetHeight;
     });

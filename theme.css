@@ -16,13 +16,8 @@ a.btn[href="#deleted"]{display:none}
 /* Frozen top band (Albert, Dec 5): header + tabs + breadcrumb + page title stay on screen while content scrolls.
    Offsets are measured by freeze.js. Phone: only the tabs row stays. */
 header{position:sticky;top:0;z-index:40}
-@media(min-width:601px){
- #view>.kick,#view>.crumb,#view>.phead{position:sticky;z-index:35}
- #view>.phead{clip-path:inset(0 -100vmax -12px);box-shadow:0 0 0 100vmax var(--band),0 8px 10px -8px rgba(0,0,0,.12)}
-}
-@media(max-width:600px){
- header{top:calc(-1 * var(--al-top-h, 0px))}
-}
+#view>.kick,#view>.crumb,#view>.phead{position:sticky;z-index:35}
+#view>.phead{clip-path:inset(0 -100vmax -12px);box-shadow:0 0 0 100vmax var(--band),0 8px 10px -8px rgba(0,0,0,.12)}
 /* Product window: SKU narrow next to Name; locked in Edit product (Albert, Dec 7) */
 #dlgForm:has(#f_sku){grid-template-columns:repeat(6,minmax(0,1fr))}
 #dlgForm:has(#f_sku)>*{grid-column:span 3}
@@ -46,3 +41,30 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
  #view>.phead:has(.invbar){flex-direction:column;align-items:stretch}
  .phead .pacts:has(.invbar){margin-left:0!important;width:100%}
 }
+/* Phone (Albert, Dec 7): whole top band stays on screen, so it is made compact to leave room for the content */
+@media(max-width:600px){
+ header .wrap.top{padding-top:10px;padding-bottom:8px;gap:8px 10px}
+ header .brand{gap:10px}header .brand svg{width:34px;height:34px}header .wm{font-size:18px}
+ header .acts{gap:6px}header .acts .btn{min-height:36px;min-width:36px;padding:0 8px}
+ header .rates{gap:14px;flex-wrap:nowrap}header .rate.g{padding-left:14px}
+ header .rate small{font-size:11px}header .rate b{font-size:15px}header .rate small[id]{display:none}
+ #tabs .tab{min-height:40px}
+ #view>.kick,#view>.crumb{padding:6px 0 4px;font-size:12px}
+ #view>.phead{padding-bottom:12px;gap:8px}
+ #view>.phead h1{font-size:30px;line-height:1.1;margin:0}
+ #view>.phead p{font-size:13px;margin:2px 0 0}
+ #view .phead .pacts .invbar{gap:6px 8px}
+ #view .phead .pacts .invbar .fl{font-size:11px;gap:2px}
+ #view .phead .pacts .invbar :is(input,select){min-height:36px;padding-top:4px;padding-bottom:4px}
+ #view .phead .pacts .invbar .ib .btn{min-height:40px}
+ #view>.phead .btn{min-height:40px}
+}
+@media(max-width:600px){
+ #view .phead .pacts .invbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #view .phead .pacts .invbar .sq{grid-column:1/4}.phead .pacts .invbar .ib{grid-column:4/5}
+ #view .phead .pacts .invbar .ib .btn{padding:0 6px;font-size:13px;width:100%}
+ #view .phead .pacts .invbar .ib{margin-left:0}
+ #view .phead .pacts .invbar .fl:not(.sq) select{padding-left:6px;padding-right:2px;font-size:13px}
+ #view .phead .pacts .invbar .fl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:600px){#view>.phead .sendapps{flex-wrap:nowrap;gap:8px}#view>.phead .sendapps .btn{min-height:40px;padding:0 12px;font-size:14px}#view>.phead>div:has(.sendapps){gap:10px}}
