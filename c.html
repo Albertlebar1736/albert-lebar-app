@@ -52,6 +52,12 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 .tf button{min-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
 .tf button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .card[hidden]{display:none}
+/* More photos per piece (Albert, Dec 7) */
+.thm{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 12px 0;background:#fff}
+.thm:empty{display:none}
+.thm button{width:46px;height:46px;padding:2px;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:pointer}
+.thm button.on{border-color:var(--ink)}
+.thm img{width:100%;height:100%;object-fit:contain;display:block}
 .fb{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:0 0 24px}
 .fb button{min-height:44px;padding:0 22px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
 .fb button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -140,14 +146,41 @@ const show = d => {
   const opt = (id, label, vals, show) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${vals.map(v => `<option value="${h(v)}">${h(show ? show(v) : v)}</option>`).join('')}</select>`;
   const sizes = uniq('size').sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
   main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><button type="button" id="fAll" class="on">All</button>${opt('fCat', 'Catalogue', uniq('catalogue'))}${opt('fDesc', 'Description', uniq('title'), plural)}${opt('fSize', 'Size', sizes)}</div>` + `<div class="grid">${d.items.map(i => `<article class="card" data-tt="${h(i.title || '')}" data-cat="${h(i.catalogue || '')}" data-sz="${h(i.size || '')}">
-      <div class="ph"${i.photo ? ` data-z="${h(i.photo)}"` : ''}>${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>
+      <div class="ph"${i.photo ? ` data-z="${h(i.photo)}"` : ''}>${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>${i.photos && i.photos.length ? `<div class="thm" data-thm="${h(i.sku)}"></div>` : ''}
       <div class="tx"><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
       ${[i.metal, i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="det">${h(x)}</div>`).join('')}
       ${d.show_prices && i.price ? `<div class="price">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="ask">Price on request</div>'}
       ${/^ring/i.test(i.title || '') ? `<button type="button" class="obtn" data-o="${h(i.sku)}">Order this ring</button>` : ''}
       </div></article>`).join('')}<p class="fe" hidden>No pieces match. Press All to see everything.</p></div>`;
   CUR = d;
+  thumbs(d.items);
 };
+/* More photos per piece: sign the extra photos and show them as small thumbnails under the main photo */
+const thumbs = async items => {
+  const extra = items.filter(i => i.photos && i.photos.length);
+  if (!extra.length) return;
+  const paths = [...new Set([].concat(...extra.map(i => i.photos)))], url = {};
+  try {
+    for (let k = 0; k < paths.length; k += 200) {
+      const r = await fetch(SB_URL + '/storage/v1/object/sign/item-photos', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({expiresIn: 60 * 60 * 6, paths: paths.slice(k, k + 200)})});
+      const d = await r.json();
+      (Array.isArray(d) ? d : []).forEach(x => { if (x.signedURL && x.path) url[x.path] = SB_URL + '/storage/v1' + x.signedURL; });
+    }
+  } catch (e) { return; }
+  extra.forEach(i => {
+    const box = main.querySelector(`[data-thm="${CSS.escape(i.sku)}"]`); if (!box) return;
+    const list = [i.photo, ...i.photos.map(p => url[p])].filter(Boolean);
+    if (!i.photo && list[0]) { const ph = box.previousElementSibling; ph.dataset.z = list[0]; ph.innerHTML = `<img src="${h(list[0])}" alt="">`; }
+    if (list.length < 2) { box.remove(); return; }
+    box.innerHTML = list.map((u, n) => `<button type="button" data-tu="${h(u)}"${n ? '' : ' class="on"'} aria-label="Photo ${n + 1}"><img src="${h(u)}" alt="" loading="lazy"></button>`).join('');
+  });
+};
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-tu]'); if (!b) return;
+  const box = b.parentElement, ph = box.previousElementSibling, u = b.dataset.tu;
+  box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  ph.dataset.z = u; ph.innerHTML = `<img src="${h(u)}" alt="">`;
+});
 const login = (msg) => {
   main.innerHTML = `<form class="login" id="lf" autocomplete="on">
     <h2>Your private catalogue</h2>

@@ -92,3 +92,49 @@ if (!form) return;
 const lock = () => { const h = form.querySelector('h2'), s = form.querySelector('#f_sku'); if (h && s && /^Edit /.test(h.textContent) && !s.readOnly) { s.readOnly = true; s.title = 'The SKU cannot be changed'; } };
 new MutationObserver(lock).observe(form, {childList: true});
 })();
+
+/* ---------- More photos per piece in the in-app previews (Catalogue tab + customer preview), same as c.html (Albert, Dec 7) ---------- */
+(() => {
+if (!window.supabase) return;
+const db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+document.head.insertAdjacentHTML('beforeend', `<style>
+.thm{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 12px 0;background:#fff}
+.thm button{width:46px;height:46px;padding:2px;border:1px solid #e7e2d6;border-radius:4px;background:#fff;cursor:pointer}
+.thm button.on{border-color:#141414}
+.thm img{width:100%;height:100%;object-fit:contain;display:block}
+</style>`);
+const SETS = [['#pvDlg .pvcard', '.pvph', '.pvcode'], ['.cpv .cd', '.ph', '.cdz']];
+let busy = false;
+const run = async () => {
+  if (busy) { later(); return; } busy = true;
+  try {
+    const cards = [];
+    SETS.forEach(([c, ph, code]) => document.querySelectorAll(c).forEach(el => { if (!el.dataset.thm) { const p = el.querySelector(ph), k = el.querySelector(code); if (p && k) { el.dataset.thm = '1'; cards.push({el, p, sku: k.textContent.trim()}); } } }));
+    if (!cards.length) return;
+    const skus = [...new Set(cards.map(c => c.sku))], photos = {};
+    for (let k = 0; k < skus.length; k += 200) {
+      const {data} = await db.from('items').select('sku,photos').in('sku', skus.slice(k, k + 200)).is('deleted_at', null);
+      (data || []).forEach(r => { if (r.photos && r.photos.length) photos[r.sku] = r.photos; });
+    }
+    const paths = [...new Set([].concat(...Object.values(photos)))], url = {};
+    if (!paths.length) return;
+    const {data} = await db.storage.from('item-photos').createSignedUrls(paths, 60 * 60 * 6);
+    (data || []).forEach(d => { if (d.signedUrl) url[d.path] = d.signedUrl; });
+    cards.forEach(({el, p, sku}) => {
+      if (!photos[sku]) return;
+      const img = p.querySelector('img'), list = [img ? img.src : null, ...photos[sku].map(x => url[x])].filter(Boolean);
+      if (!img && list[0]) p.innerHTML = `<img src="${h(list[0])}" alt="">`;
+      if (list.length < 2) return;
+      const box = document.createElement('div'); box.className = 'thm';
+      box.innerHTML = list.map((u, n) => `<button type="button" data-tu="${h(u)}"${n ? '' : ' class="on"'} aria-label="Photo ${n + 1}"><img src="${h(u)}" alt="" loading="lazy"></button>`).join('');
+      box.onclick = e => { const b = e.target.closest('[data-tu]'); if (!b) return; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); p.innerHTML = `<img src="${h(b.dataset.tu)}" alt="">`; };
+      p.after(box);
+    });
+  } finally { busy = false; }
+};
+let t = null;
+const later = () => { clearTimeout(t); t = setTimeout(run, 300); };
+const obs = new MutationObserver(later);
+['pvDlg', 'view'].forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el, {childList: true, subtree: true}); });
+})();
