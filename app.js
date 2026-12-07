@@ -97,6 +97,7 @@ const E = {
 };
 const S = {}; Object.keys(E).forEach(k => S[k] = []);
 let TSUB = '';
+const TSUB_FIX = ['Improve web', 'Question'];
 let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
@@ -301,8 +302,9 @@ const V = {
   const subs = [...new Set(S.todos.map(t => t.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   if (TSUB && !subs.includes(TSUB)) TSUB = '';
   const list = S.todos.filter(t => !TSUB || t.subject === TSUB);
+  const opts = [...TSUB_FIX, ...subs.filter(x => !TSUB_FIX.includes(x))];
   return head('To Do List', 'Shared tasks for the shop and workshop.') +
-  `<form class="bar" id="tf" style="margin-top:18px"><select id="ts" aria-label="Subject" style="flex:0 1 200px"><option value="">No subject</option>${subs.map(x => `<option value="${esc(x)}"${x === TSUB ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__new">+ New subject…</option></select><input id="tsn" placeholder="New subject" aria-label="New subject" autocomplete="off" hidden style="flex:0 1 200px"><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
+  `<form class="bar" id="tf" style="margin-top:18px"><select id="ts" aria-label="Subject" style="flex:0 1 200px"><option value="">Select</option>${opts.map(x => `<option value="${esc(x)}"${x === TSUB ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__new">+ New Subject</option></select><input id="tsn" placeholder="Type the new subject" aria-label="New subject" autocomplete="off" hidden style="flex:0 1 200px"><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
   ${subs.length ? `<div class="tsubs" role="tablist" aria-label="Subject">${['', ...subs].map(x => `<button type="button" role="tab" class="tsub${x === TSUB ? ' on' : ''}" aria-selected="${x === TSUB}" data-tsub="${esc(x)}">${x ? esc(x) + ` <span>${S.todos.filter(t => t.subject === x && !t.done).length}</span>` : 'All'}</button>`).join('')}</div>` : ''}
   <ul class="todo-l">${list.length ? list.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><input type="checkbox" data-td="${t.id}"${t.done ? ' checked' : ''} aria-label="Done"><span>${t.subject && !TSUB ? `<em class="tsp">${esc(t.subject)}</em> ` : ''}${esc(t.text)}</span><button class="btn sm x" data-tdel="${t.id}" aria-label="Delete task">×</button></li>`).join('') : '<li class="muted">Nothing to do.</li>'}</ul>`;
  }
@@ -360,12 +362,14 @@ const after = {
  },
  todo() {
   const ts = $('#ts'), tsn = $('#tsn');
-  const tog = () => { tsn.hidden = ts.value !== '__new'; };
+  const tog = () => { const nw = ts.value === '__new'; tsn.hidden = !nw; ts.hidden = nw; };
   ts.onchange = () => { tog(); if (!tsn.hidden) tsn.focus(); }; tog();
+  tsn.onblur = () => { if (!tsn.value.trim()) { ts.value = ''; tog(); } };
+  tsn.onkeydown = e => { if (e.key === 'Escape') { tsn.value = ''; ts.value = ''; tog(); ts.focus(); } };
   $('#tf').onsubmit = async e => { e.preventDefault(); const v = $('#tn').value.trim(); if (!v) return;
    const sj = ts.value === '__new' ? tsn.value.trim() : ts.value;
    if (ts.value === '__new' && !sj) { toast('Type the new subject first'); return tsn.focus(); }
-   const {error} = await sb.from('todos').insert({text: v, subject: sj || null}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').value = ''; $('#ts').value = sj || ''; $('#tsn').value = ''; $('#tsn').hidden = true; $('#tn').focus(); };
+   const {error} = await sb.from('todos').insert({text: v, subject: sj || null}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').value = ''; $('#ts').value = sj || ''; $('#tsn').value = ''; $('#tsn').hidden = true; $('#ts').hidden = false; $('#tn').focus(); };
  }
 };
 
@@ -432,7 +436,7 @@ $('#view').addEventListener('click', async e => {
   const td = e.target.closest('[data-td]');
   if (td) { await sb.from('todos').update({done: td.checked}).eq('id', +td.dataset.td); await load('todos'); return show(); }
   const tsb = e.target.closest('[data-tsub]');
-  if (tsb) { TSUB = tsb.dataset.tsub; show(); const ts = $('#ts'); if (ts) { ts.value = TSUB; $('#tsn').hidden = true; } return; }
+  if (tsb) { TSUB = tsb.dataset.tsub; show(); const ts = $('#ts'); if (ts) { ts.value = TSUB; ts.hidden = false; $('#tsn').hidden = true; } return; }
   const tdel = e.target.closest('[data-tdel]');
   if (tdel) { await sb.from('todos').delete().eq('id', +tdel.dataset.tdel); await load('todos'); return show(); }
   const row = e.target.closest('tr.row');
