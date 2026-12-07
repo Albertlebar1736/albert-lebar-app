@@ -98,6 +98,7 @@ const E = {
 const S = {}; Object.keys(E).forEach(k => S[k] = []);
 let TSUB = '';
 const TSUB_FIX = ['Improve web', 'Question'];
+const TPAGES = ['Dashboard','Inventory','Stock','Catalogue','Orders','Customers','Supplier','Team','Changes','To Do List','Customer catalogue'];
 let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
@@ -304,9 +305,9 @@ const V = {
   const list = S.todos.filter(t => !TSUB || t.subject === TSUB);
   const opts = [...TSUB_FIX, ...subs.filter(x => !TSUB_FIX.includes(x))];
   return head('To Do List', 'Shared tasks for the shop and workshop.') +
-  `<form class="bar" id="tf" style="margin-top:18px"><select id="ts" aria-label="Subject" style="flex:0 1 200px"><option value="">Select</option>${opts.map(x => `<option value="${esc(x)}"${x === TSUB ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__new">+ New Subject</option></select><input id="tsn" placeholder="Type the new subject" aria-label="New subject" autocomplete="off" hidden style="flex:0 1 200px"><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
+  `<form class="bar" id="tf" style="margin-top:18px"><select id="ts" aria-label="Subject" style="flex:0 1 200px"><option value="">Select</option>${opts.map(x => `<option value="${esc(x)}"${x === TSUB ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__new">+ New Subject</option></select><input id="tsn" placeholder="Type the new subject" aria-label="New subject" autocomplete="off" hidden style="flex:0 1 200px"><select id="tp" aria-label="Page" hidden style="flex:0 1 200px"><option value="">Select page</option>${TPAGES.map(x => `<option>${x}</option>`).join('')}</select><input id="tn" placeholder="Add a task and press Enter" aria-label="New task" autocomplete="off"><button class="btn pri">Add</button></form>
   ${subs.length ? `<div class="tsubs" role="tablist" aria-label="Subject">${['', ...subs].map(x => `<button type="button" role="tab" class="tsub${x === TSUB ? ' on' : ''}" aria-selected="${x === TSUB}" data-tsub="${esc(x)}">${x ? esc(x) + ` <span>${S.todos.filter(t => t.subject === x && !t.done).length}</span>` : 'All'}</button>`).join('')}</div>` : ''}
-  <ul class="todo-l">${list.length ? list.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><input type="checkbox" data-td="${t.id}"${t.done ? ' checked' : ''} aria-label="Done"><span>${t.subject && !TSUB ? `<em class="tsp">${esc(t.subject)}</em> ` : ''}${esc(t.text)}</span><button class="btn sm x" data-tdel="${t.id}" aria-label="Delete task">×</button></li>`).join('') : '<li class="muted">Nothing to do.</li>'}</ul>`;
+  <ul class="todo-l">${list.length ? list.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><input type="checkbox" data-td="${t.id}"${t.done ? ' checked' : ''} aria-label="Done"><span>${t.subject && !TSUB ? `<em class="tsp">${esc(t.subject)}${t.page ? ' · ' + esc(t.page) : ''}</em> ` : (TSUB && t.page ? `<em class="tsp">${esc(t.page)}</em> ` : '')}${esc(t.text)}</span><button class="btn sm x" data-tdel="${t.id}" aria-label="Delete task">×</button></li>`).join('') : '<li class="muted">Nothing to do.</li>'}</ul>`;
  }
 };
 
@@ -361,15 +362,17 @@ const after = {
   el.innerHTML = data.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Live since</th><th>Change</th><th>Approved by</th><th>Version</th></tr></thead><tbody>${data.map(c => `<tr><td data-l="Live since">${when(c.created_at)}</td><td data-l="Change"><b>${esc(c.title)}</b>${c.details ? `<div class="muted">${esc(c.details)}</div>` : ''}</td><td data-l="Approved by">${esc(c.approved_by || '—')}</td><td data-l="Version" class="muted">${esc(c.version || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No changes recorded yet.</div>';
  },
  todo() {
-  const ts = $('#ts'), tsn = $('#tsn');
-  const tog = () => { const nw = ts.value === '__new'; tsn.hidden = !nw; ts.hidden = nw; };
+  const ts = $('#ts'), tsn = $('#tsn'), tp = $('#tp');
+  const tog = () => { const nw = ts.value === '__new'; tsn.hidden = !nw; ts.hidden = nw; tp.hidden = ts.value !== 'Improve web'; };
   ts.onchange = () => { tog(); if (!tsn.hidden) tsn.focus(); }; tog();
   tsn.onblur = () => { if (!tsn.value.trim()) { ts.value = ''; tog(); } };
   tsn.onkeydown = e => { if (e.key === 'Escape') { tsn.value = ''; ts.value = ''; tog(); ts.focus(); } };
   $('#tf').onsubmit = async e => { e.preventDefault(); const v = $('#tn').value.trim(); if (!v) return;
    const sj = ts.value === '__new' ? tsn.value.trim() : ts.value;
    if (ts.value === '__new' && !sj) { toast('Type the new subject first'); return tsn.focus(); }
-   const {error} = await sb.from('todos').insert({text: v, subject: sj || null}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').value = ''; $('#ts').value = sj || ''; $('#tsn').value = ''; $('#tsn').hidden = true; $('#ts').hidden = false; $('#tn').focus(); };
+   const pg = sj === 'Improve web' ? tp.value : '';
+   if (sj === 'Improve web' && !pg) { toast('Choose the page first'); return tp.focus(); }
+   const {error} = await sb.from('todos').insert({text: v, subject: sj || null, page: pg || null}); if (error) return toast(error.message); await load('todos'); show(); $('#tn').value = ''; $('#ts').value = sj || ''; $('#tsn').value = ''; $('#tsn').hidden = true; $('#ts').hidden = false; $('#tp').value = ''; $('#tp').hidden = sj !== 'Improve web'; $('#tn').focus(); };
  }
 };
 
@@ -393,7 +396,7 @@ function show() {
   const k = location.hash.slice(1), key = V[k] && allowed(k) ? k : 'dashboard';
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.k === (key === 'deleted' ? 'inventory' : key); t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
-  const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq','ts','tsn'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
+  const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq','ts','tsn','tp'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
   $('#view').innerHTML = V[key]();
   Object.entries(vals).forEach(([id, v]) => { const el = $('#' + id); if (el) el.value = v; });
   after[key] && after[key]();
@@ -436,7 +439,7 @@ $('#view').addEventListener('click', async e => {
   const td = e.target.closest('[data-td]');
   if (td) { await sb.from('todos').update({done: td.checked}).eq('id', +td.dataset.td); await load('todos'); return show(); }
   const tsb = e.target.closest('[data-tsub]');
-  if (tsb) { TSUB = tsb.dataset.tsub; show(); const ts = $('#ts'); if (ts) { ts.value = TSUB; ts.hidden = false; $('#tsn').hidden = true; } return; }
+  if (tsb) { TSUB = tsb.dataset.tsub; show(); const ts = $('#ts'); if (ts) { ts.value = TSUB; ts.hidden = false; $('#tsn').hidden = true; $('#tp').hidden = TSUB !== 'Improve web'; } return; }
   const tdel = e.target.closest('[data-tdel]');
   if (tdel) { await sb.from('todos').delete().eq('id', +tdel.dataset.tdel); await load('todos'); return show(); }
   const row = e.target.closest('tr.row');
