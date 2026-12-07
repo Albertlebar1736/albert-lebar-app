@@ -111,7 +111,7 @@ function rowsHtml() {
     <td><span class="pill ${RF_CLASS[r.rf]}">${r.rf}</span></td>
     <td style="white-space:nowrap">${when(r.last_scan_at)}</td></tr>`).join('');
   return (list.length ? `<div class="scroll"><table class="stk-t"><thead><tr><th>Piece</th><th>Code</th><th>Size</th><th>Gold</th><th class="n">Weight (g)</th><th class="n">Diamonds (ct)</th><th>Location</th><th>Status</th><th>RFID</th><th>Last scan</th></tr></thead><tbody>${body}</tbody></table></div>`
-    : `<div class="empty">${all.length ? 'No pieces match the search or filters.' : 'No pieces yet. Use "+ Add piece", or "Add items" inside a design.'}</div>`)
+    : `<div class="empty">${all.length ? 'No pieces match the search or filters.' : 'No pieces yet. Use "+ Add Item", or "Add items" inside a design.'}</div>`)
     + `<p class="stk-foot">Showing ${list.length} of ${all.length} ${all.length === 1 ? 'piece' : 'pieces'}</p>`;
 }
 
@@ -125,7 +125,7 @@ function pageHtml() {
   const f = P.f;
   return `<p class="crumb"><a href="#dashboard">Dashboard</a><span>/</span>Stock</p>
   <div class="phead"><div><h1>Stock</h1><p class="sub">Physical pieces in the store, tagged and tracked by RFID.</p></div>
-    <div class="pacts"><button type="button" class="btn stk-btn2" id="stkScan">${SCAN}<span>Scan RFID</span></button><button type="button" class="btn pri" id="stkAdd">+ Add piece</button></div></div>
+    <div class="pacts"><button type="button" class="btn stk-btn2" id="stkScan">${SCAN}<span>Scan RFID</span></button><button type="button" class="btn pri" id="stkAdd">+ Add Item</button></div></div>
   <div class="stk-sum">
     ${k('Pieces in stock', sum(inStock, q))}
     ${k('Available', sum(inStock.filter(r => r.st === 'Available'), q))}
@@ -164,7 +164,7 @@ function openPiece(r) { openDesign(r.item_id); markPiece(r); }
 function addPiece() {
   let d = document.getElementById('stkDlg');
   if (!d) { d = document.createElement('dialog'); d.id = 'stkDlg'; document.body.appendChild(d); }
-  d.innerHTML = `<div class="sd"><h3>Add piece<button type="button" class="btn sm x" data-x aria-label="Close">✕</button></h3>
+  d.innerHTML = `<div class="sd"><h3>Add Item<button type="button" class="btn sm x" data-x aria-label="Close">✕</button></h3>
     <label>Design (SKU or name)<input id="stkDes" list="stkDesL" autocomplete="off" placeholder="e.g. 009"><datalist id="stkDesL"></datalist></label>
     <p class="err" hidden></p>
     <div class="acts"><button type="button" class="btn" data-x2>Cancel</button><button type="button" class="btn pri" data-go>Continue</button></div></div>`;
