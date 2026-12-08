@@ -21,6 +21,9 @@ dialog.tmdlg{width:min(900px,96vw)!important;max-width:96vw!important;background
 #dlgForm .tm{grid-column:1/-1;display:grid;gap:14px 28px;grid-template-columns:1fr 1fr;color:#0F2A3A}
 #dlgForm .tm *{box-sizing:border-box}
 .tm .thead{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding-right:56px;margin-bottom:6px}
+/* Dec 8: the top part (photo, title, status, close) stays in place while the window scrolls */
+dialog.tmdlg .tm .thead{position:sticky;top:0;z-index:6;background:#F2F8FC;margin:-22px -22px 6px;padding:18px 84px 16px 22px;box-shadow:0 8px 10px -8px rgba(15,42,58,.14)}
+dialog.tmdlg #dlgForm .tm .thead>.fx{position:absolute;top:14px;right:14px;margin:0}
 .tm .av{position:relative;flex:none;width:96px;height:96px;border-radius:50%;background:#e2eef6;display:flex;align-items:center;justify-content:center;overflow:visible}
 .tm .av img.ph{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .tm .avb{position:absolute;right:-4px;bottom:-2px;width:44px;height:44px;padding:5px;border:0;background:none;cursor:pointer;border-radius:50%}
@@ -133,6 +136,7 @@ const build = async () => {
   const $ = s => form.querySelector(s);
   const close = () => dlg && dlg.close();
   $('.fx').onclick = close; $('#tmCancel').onclick = close;
+  { const th = $('.thead'), fx = $('.fx'); if (th && fx && fx.parentNode !== th) th.appendChild(fx); }   // the close button stays with the fixed top part
   const ccShow = () => { const k = $('#tmCcSel').value; $('#tmCc .ccv').innerHTML = flag(k) + '+' + k; };
   $('#tmCcSel').onchange = ccShow; ccShow();
   const waUrl = () => { let d = $('#tmPhone').value.replace(/\D/g, ''); if (!d) return '#'; d = d.replace(/^0+/, ''); return 'https://wa.me/' + $('#tmCcSel').value + d; };
