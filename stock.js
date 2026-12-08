@@ -18,12 +18,27 @@ const P = {rows: null, busy: false, err: '', f: {q: '', st: '', loc: '', size: '
 document.head.insertAdjacentHTML('beforeend', `<style>
 .stk-btn2{background:#fff!important;border:1px solid #2F5D3A!important;color:#2F5D3A!important;font:600 15px/1.2 Inter,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:8px}
 .stk-btn2:hover{background:#eef5ef!important}
-.stk-sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:0 0 22px}
-.stk-sum .kpi b{font-size:clamp(20px,2.2vw,28px)}
-.stk-sum .kpi b.red{color:var(--red)}
-.stk-sum .kpi b.sm{font-size:clamp(15px,1.4vw,18px);white-space:normal}
-@media(max-width:1100px){.stk-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.stk-sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stk-sum .kpi{padding:12px 14px}}
+ /* Dec 8: fixed layout. Title row (title left, buttons right), subtitle on its own line, summary boxes on their own row in the mint band */
+#view>.phead.stk-ph{display:block!important}
+#view>.phead.stk-ph .stk-tr{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+#view>.phead.stk-ph .stk-tr h1{margin:0}
+#view>.phead.stk-ph .stk-tr .pacts{margin-left:auto;flex-wrap:nowrap}
+#view>.phead.stk-ph .sub{display:block;margin:8px 0 0;white-space:normal}
+#view>.phead.stk-ph+#stkRoot{margin-top:0!important}
+#view #stkRoot>.stk-band{background:var(--band,#f5fff7);box-shadow:0 0 0 100vmax var(--band,#f5fff7);clip-path:inset(0 -100vmax);padding:16px 0 28px;margin:0 0 28px}
+#view .stk-sum{display:grid!important;grid-template-columns:repeat(6,minmax(160px,1fr));gap:14px;margin:0;width:100%}
+#view .stk-sum .kpi{min-width:0;padding:14px 16px;background:#fff}
+#view .stk-sum .kpi small{display:block;font-size:13px;line-height:1.3;color:var(--mute);white-space:normal}
+#view .stk-sum .kpi b{display:block;font:600 38px/1.1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums tabular-nums;margin-top:4px;white-space:nowrap}
+#view .stk-sum .kpi b.red{color:var(--red)}
+#view .stk-sum .kpi b.sm{font-size:26px;line-height:1.15;white-space:normal}
+@media(max-width:1199px){#view .stk-sum{grid-template-columns:repeat(3,minmax(160px,1fr))}}
+@media(max-width:600px){#view .stk-sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#view .stk-sum .kpi{padding:12px 14px}
+ #view>.phead.stk-ph .stk-tr{flex-wrap:nowrap}#view>.phead.stk-ph .stk-tr .pacts{gap:8px}
+ #view>.phead.stk-ph .stk-tr .pacts .btn{min-height:40px;padding:0 12px;font-size:14px}#view>.phead.stk-ph .stk-tr .pacts .btn svg{width:16px;height:16px}}
+@media(max-width:360px){#view>.phead.stk-ph .stk-tr .pacts .stk-btn2 svg{display:none}}
+#view .stk-t td.none{text-align:left;color:var(--mute);padding:28px 12px;cursor:default;white-space:normal}
+#view .stk-t td.none span{position:sticky;left:12px;display:inline-block;max-width:calc(100vw - 90px)}
 .stk-bar{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:16px;align-items:end;margin-bottom:16px}
 .stk-bar .fl{margin:0}
 @media(max-width:899px){.stk-bar{grid-template-columns:1fr 1fr;gap:12px}.stk-bar .sq{grid-column:1/-1}}
@@ -63,8 +78,12 @@ async function signPaths(paths) {
 }
 async function loadPieces() {
   if (P.busy) return; P.busy = true;
+  try { await loadPieces2(); } catch (e) { P.err = e.message || String(e); P.rows = P.rows || []; }
+  P.busy = false; draw();
+}
+async function loadPieces2() {
   const {data, error} = await db.from('item_pieces').select('*').is('deleted_at', null).order('created_at');
-  if (error) { P.err = error.message; P.rows = []; P.busy = false; return draw(); }
+  if (error) { P.err = error.message; P.rows = []; return; }
   const epcs = [...new Set(data.map(r => r.rfid_epc).filter(Boolean))];
   const ids = [...new Set(data.map(r => r.item_id))];
   const [tagRes, desRes] = await Promise.all([
@@ -80,9 +99,8 @@ async function loadPieces() {
     return {...r, it, shown: r.code || `${it.sku || '?'}-${n[r.item_id]}`, st: STATUS_NAME[r.status] || r.status || 'Available', rf,
       gold: [r.colour || it.color, r.metal || it.karat].filter(Boolean).join(' ')};
   });
-  P.err = ''; P.busy = false;
+  P.err = '';
   await signPaths(P.rows.map(r => r.it.photo_path)).catch(() => {});
-  draw();
 }
 const onStock = () => location.hash.slice(1) === 'stock';
 
@@ -110,8 +128,8 @@ function rowsHtml() {
     <td><span class="pill ${ST_CLASS[r.st] || ''}">${h(r.st)}</span></td>
     <td><span class="pill ${RF_CLASS[r.rf]}">${r.rf}</span></td>
     <td style="white-space:nowrap">${when(r.last_scan_at)}</td></tr>`).join('');
-  return (list.length ? `<div class="scroll"><table class="stk-t"><thead><tr><th>Piece</th><th>Code</th><th>Size</th><th>Gold</th><th class="n">Weight (g)</th><th class="n">Diamonds (ct)</th><th>Location</th><th>Status</th><th>RFID</th><th>Last scan</th></tr></thead><tbody>${body}</tbody></table></div>`
-    : `<div class="empty">${all.length ? 'No pieces match the search or filters.' : 'No pieces yet. Use "+ Add Item", or "Add items" inside a design.'}</div>`)
+  const none = `<tr><td class="none" colspan="10"><span>${all.length ? 'No pieces match the search or filters.' : 'No pieces yet. Use "+ Add Item", or "Add items" inside a design.'}</span></td></tr>`;
+  return `<div class="scroll"><table class="stk-t"><thead><tr><th>Piece</th><th>Code</th><th>Size</th><th>Gold</th><th class="n">Weight (g)</th><th class="n">Diamonds (ct)</th><th>Location</th><th>Status</th><th>RFID</th><th>Last scan</th></tr></thead><tbody>${list.length ? body : none}</tbody></table></div>`
     + `<p class="stk-foot">Showing ${list.length} of ${all.length} ${all.length === 1 ? 'piece' : 'pieces'}</p>`;
 }
 
@@ -124,16 +142,17 @@ function pageHtml() {
   const uniq = fn => [...new Set(all.map(fn).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'en', {numeric: true}));
   const f = P.f;
   return `<p class="crumb"><a href="#dashboard">Dashboard</a><span>/</span>Stock</p>
-  <div class="phead"><div><h1>Stock</h1><p class="sub">Physical pieces in the store, tagged and tracked by RFID.</p></div>
+  <div class="phead stk-ph"><div class="stk-tr"><h1>Stock</h1>
     <div class="pacts"><button type="button" class="btn stk-btn2" id="stkScan">${SCAN}<span>Scan RFID</span></button><button type="button" class="btn pri" id="stkAdd">+ Add Item</button></div></div>
-  <div class="stk-sum">
+    <p class="sub">Physical pieces in the store, tagged and tracked by RFID.</p></div>
+  <div class="stk-band"><div class="stk-sum">
     ${k('Pieces in stock', sum(inStock, q))}
     ${k('Available', sum(inStock.filter(r => r.st === 'Available'), q))}
     ${k('Reserved / with customer', sum(inStock.filter(r => r.st === 'Reserved' || r.st === 'On approval'), q))}
     ${k('Missing RFID tag', inStock.filter(r => r.rf === 'Missing').length, 'red')}
     ${k('Total gold weight (g)', n2(sum(inStock, r => (Number(r.gram) || 0) * q(r))).toLocaleString('en-US'))}
     ${k('Last full scan', when(last), 'sm')}
-  </div>
+  </div></div>
   <div class="stk-bar">
     <label class="fl sq"><span>Search by code, design or RFID tag</span><input id="stkQ" type="search" autocomplete="off" value="${h(f.q)}"></label>
     <label class="fl"><span>Status</span><select id="stkSt">${opts('All', ['Available', 'Reserved', 'On approval', 'Sold', ...uniq(r => r.st).filter(s => !['Available', 'Reserved', 'On approval', 'Sold'].includes(s))], f.st)}</select></label>
@@ -230,9 +249,10 @@ function apply() {
 }
 function draw() {
   const root = document.getElementById('stkRoot'); if (!root) return;
+  if (root.parentNode !== view) { root.remove(); return apply(); }
   const keep = document.activeElement && document.activeElement.id, pos = keep === 'stkQ' ? document.activeElement.selectionStart : null;
   /* The page title parts must be direct children of #view so the frozen top band (freeze.js) keeps working */
-  view.querySelectorAll(':scope>.crumb,:scope>.phead,:scope>.stk-top').forEach(e => e.remove());
+  [...view.children].filter(e => e.matches('.crumb,.phead,.kick,.stk-top')).forEach(e => e.remove());
   const tmp = document.createElement('div'); tmp.innerHTML = pageHtml();
   const crumb = tmp.querySelector('.crumb'), phead = tmp.querySelector('.phead');
   view.insertBefore(crumb, root); view.insertBefore(phead, root);
