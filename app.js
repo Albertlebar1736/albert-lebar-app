@@ -125,7 +125,7 @@ const TPAGES = ['Dashboard','Inventory','Stock','Catalogue','Orders','Customers'
 let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
-const SEE_OF = {inventory:'Inventory', stock:'Inventory', deleted:'Inventory', supplier:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
+const SEE_OF = {dashboard:'Dashboard', inventory:'Inventory', stock:'Inventory', deleted:'Inventory', supplier:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
 const allowed = k => k === 'changes' ? ME.admin : (!ME.sees || !SEE_OF[k] || ME.sees.includes(SEE_OF[k]));
 let R = {usd:null, gbp:null, gold:null};
 
@@ -425,7 +425,8 @@ const drawTabs = () => $('#tabs').innerHTML = TABS.filter(([k]) => allowed(k)).m
 drawTabs();
 
 function show() {
-  const k = location.hash.slice(1), key = V[k] && allowed(k) ? k : 'dashboard';
+  /* a page the person may not see opens their first allowed page instead (Dec 8: Dashboard is a Can see box too) */
+  const k = location.hash.slice(1), key = V[k] && allowed(k) ? k : (TABS.find(([t]) => allowed(t)) || ['todo'])[0];
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.k === (key === 'deleted' ? 'inventory' : key); t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
   const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq','ts','tsn','tp'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
@@ -547,7 +548,7 @@ $('#out').onclick = signOut; $('#naOut').onclick = signOut;
 
 function previewBar(p) {
   const perm = p.is_owner || p.permission === 'Admin' ? 'Admin' : (p.permission || (p.view_only ? 'View only' : 'Edit'));
-  const sees = p.is_owner || perm === 'Admin' ? 'everything' : (Array.isArray(p.can_see) && p.can_see.length ? p.can_see.join(', ') : 'nothing ticked (Dashboard and To Do List only)');
+  const sees = p.is_owner || perm === 'Admin' ? 'everything' : (Array.isArray(p.can_see) && p.can_see.length ? p.can_see.join(', ') : 'nothing ticked (To Do List only)');
   const bar = document.createElement('div'); bar.id = 'pvBar'; bar.setAttribute('role', 'status');
   bar.innerHTML = `<span>You are viewing the app as <b>${esc(p.name || p.email)}</b> · ${esc(perm)} · Can see: ${esc(sees)}. Nothing can be changed in this mode.</span><button type="button" id="pvExit">Exit preview</button>`;
   document.querySelector('#appScreen > header').prepend(bar);
@@ -572,7 +573,7 @@ async function boot(session) {
   const u = who || me;
   if (who) ME.admin = ME.owner = !!(who.is_owner || who.permission === 'Admin');
   ME.ro = !ME.admin && !!u.view_only;
-  /* Dec 8: nothing ticked under "Can see" = Dashboard and To Do List only (before, it meant everything) */
+  /* Dec 8: nothing ticked under "Can see" = To Do List only; the Dashboard has its own box */
   ME.sees = ME.admin ? null : (Array.isArray(u.can_see) ? u.can_see : []);
   if (who) { PV = who; Object.keys(E).forEach(t => { S[t] = pvKeep(t, S[t]); }); S.deletedItems = pvKeep('items', S.deletedItems || []); previewBar(who); }
   document.body.classList.toggle('adm', ME.admin);

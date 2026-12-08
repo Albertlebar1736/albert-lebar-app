@@ -7,7 +7,7 @@ const db = window.supabase.createClient(TU, TK);
 const form = document.getElementById('dlgForm');
 if (!form) return;
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const SEES = ['Inventory', 'Customers', 'Catalogue', 'RFID scan', 'Team'];
+const SEES = ['Dashboard', 'Inventory', 'Customers', 'Catalogue', 'RFID scan', 'Team'];
 const PERMS = ['Admin', 'Edit', 'View only'];
 const ICON = {
   user: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#a07c3a" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>',
