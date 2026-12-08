@@ -13,7 +13,11 @@ const ST_CLASS = {'Available': 'ok', 'Reserved': 'amber', 'On approval': 'blue',
 const RF_CLASS = {'Tagged': 'ok', 'Missing': 'red', 'Removed': 'grey'};
 const RING = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="12" cy="14" r="6.5"/><path d="M9.5 5.5 12 3l2.5 2.5L12 7.5z"/></svg>';
 const SCAN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>';
-const P = {rows: null, busy: false, err: '', f: {q: '', st: '', loc: '', size: '', rf: ''}};
+const P = {rows: null, busy: false, err: '', f: {q: '', st: '', brand: '', color: '', gold: '', rf: ''}, page: 0, per: 50};
+try { const n = +localStorage.getItem('al_stk_per'); if ([25, 50, 100].includes(n)) P.per = n; } catch (e) {}
+const TABS = ['Available', 'Reserved', 'On approval', 'Sold'];
+const DOT = {yellow: '#e3c26b', white: '#e4e4df', rose: '#e6ad98'};
+const DOTS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>';
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .stk-btn2{background:#fff!important;border:1px solid #2F5D3A!important;color:#2F5D3A!important;font:600 15px/1.2 Inter,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:8px}
@@ -66,6 +70,62 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #stkDlg .acts{display:flex;justify-content:flex-end;gap:10px}
 #stkDlg .err{margin:0;font-size:13px}
 tr.stk-hit td{background:var(--goldbg)!important}
+/* Dec 8: list section per "Stock list section" design: status tabs, one slim filter row, new columns, ⋮ menu, rows per page */
+.stk-tabs{display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto;scrollbar-width:none}
+.stk-tabs::-webkit-scrollbar{display:none}
+.stk-tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font:500 14px Inter,system-ui,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
+.stk-tab:hover{color:var(--ink)}
+.stk-tab.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.stk-tab i{font-style:normal;font-size:12px;font-weight:600;min-width:22px;padding:1px 7px;border-radius:99px;background:#eef0ee;color:#5d6b5a;text-align:center}
+.stk-tab.mr{margin-left:auto;color:#b3261e}.stk-tab.mr i{background:#fdeaea;color:#b3261e}.stk-tab.mr.on{border-bottom-color:#b3261e}
+.stk-tab:focus-visible,.stk-mn:focus-visible,.stk-menu button:focus-visible,.stk-pg button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.stk-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.stk-f .sq{flex:1 1 320px;position:relative}
+.stk-f .sq svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.stk-f input,.stk-f select{min-height:42px;border:1px solid var(--line);border-radius:8px;background:#fff;font:400 14px Inter,system-ui,sans-serif;color:var(--ink)}
+.stk-f input{width:100%;padding:0 12px 0 38px}
+.stk-f select{padding:0 30px 0 12px;min-width:132px}
+.stk-f .btn{min-height:42px;padding:0 16px;font-size:14px;background:#fff;border:1px solid #2F5D3A;color:#2F5D3A;font-weight:600}
+.stk-f .btn:hover{background:#eef5ef}
+#stkList.card{padding:0;overflow:hidden}
+.stk-t{min-width:980px}
+.stk-t th{color:var(--mute);font-size:12px;padding:12px 14px;background:#fbfcfa}
+.stk-t td{padding:10px 14px}
+.stk-t td.n{font-variant-numeric:tabular-nums}
+.stk-t .dash{color:#c3c8c1}
+.stk-pc{min-width:260px}
+.stk-pc .muted{display:block;font-size:12.5px;margin-top:1px}
+.stk-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.stk-t .pill.gold{font-weight:500}
+.stk-t td.mn{width:48px;text-align:right;padding-right:8px}
+.stk-mn{width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center}
+.stk-mn:hover,.stk-mn[aria-expanded="true"]{background:var(--panel);color:var(--ink)}
+.stk-menu{position:fixed;z-index:60;min-width:160px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;display:grid}
+.stk-menu button{min-height:40px;border:0;background:none;text-align:left;padding:0 12px;border-radius:6px;font:400 14px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.stk-menu button:hover{background:var(--panel)}
+.stk-menu button.del{color:#b3261e}
+body.ro .stk-menu .ed-only{display:none}
+.stk-ft{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.stk-ft b{color:var(--ink);font-weight:600}
+.stk-pg{display:flex;align-items:center;gap:10px}
+.stk-pg select{min-height:34px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 6px;font-size:13px;color:var(--ink)}
+.stk-pg button{width:34px;height:34px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:16px;color:var(--ink)}
+.stk-pg button:disabled{opacity:.35;cursor:default}
+@media(max-width:700px){
+ .stk-tab.mr{margin-left:0}
+ .stk-f .sq{flex-basis:100%}.stk-f select{flex:1 1 calc(33% - 10px);min-width:0;padding:0 20px 0 8px;font-size:13px;background-position:right 4px center}.stk-f .btn{flex:1 1 100%;justify-content:center}
+ #stkList.card{background:none;border:0;overflow:visible}
+ .stk-t{min-width:0}.stk-t thead{display:none}.stk-t,.stk-t tbody{display:block}
+ .stk-t tr.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:#fff;position:relative}
+ .stk-t tr.row td{display:block;border:0;padding:0;white-space:normal;text-align:left}
+ .stk-t tr.row td.stk-pcell{grid-column:1/-1;padding-right:40px}
+ .stk-t tr.row td.mn{position:absolute;top:8px;right:6px;width:auto;padding:0}
+ .stk-t tr.row td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
+ .stk-t tr.row td.st{grid-column:span 2}
+ .stk-t td.none{display:block}
+ .stk-ft{background:#fff;border:1px solid var(--line);border-radius:12px}
+ .stk-t tr.row:hover td{background:none}
+}
 </style>`);
 
 const PH = {};
@@ -88,7 +148,7 @@ async function loadPieces2() {
   const ids = [...new Set(data.map(r => r.item_id))];
   const [tagRes, desRes] = await Promise.all([
     epcs.length ? db.from('rfid_tags').select('epc,status').in('epc', epcs) : {data: []},
-    ids.length ? db.from('items').select('id,sku,name,karat,color,photo_path').in('id', ids) : {data: []}]);
+    ids.length ? db.from('items').select('id,sku,name,karat,color,photo_path,catalogue').in('id', ids) : {data: []}]);
   const tags = tagRes.data || [], des = desRes.data || [];
   const n = {};
   P.rows = data.map(r => {
@@ -96,7 +156,7 @@ async function loadPieces2() {
     n[r.item_id] = (n[r.item_id] || 0) + 1;
     const tag = tags.find(t => t.epc === r.rfid_epc);
     const rf = !r.rfid_epc ? 'Missing' : (tag && tag.status === 'Active' ? 'Tagged' : 'Removed');
-    return {...r, it, shown: r.code || `${it.sku || '?'}-${n[r.item_id]}`, st: STATUS_NAME[r.status] || r.status || 'Available', rf,
+    return {...r, it, shown: r.code || `${it.sku || '?'}-${n[r.item_id]}`, st: STATUS_NAME[r.status] || r.status || '', rf,
       gold: [r.colour || it.color, r.metal || it.karat].filter(Boolean).join(' ')};
   });
   P.err = '';
@@ -109,28 +169,45 @@ const n2 = v => Math.round(v * 100) / 100;
 const fmtNum = v => (v == null || v === '') ? '—' : h(v);
 const opts = (label, list, v) => `<option value="">${label}</option>` + list.map(o => `<option${o === v ? ' selected' : ''}>${h(o)}</option>`).join('');
 
-function filtered() {
+const colorOf = r => r.colour || r.it.color || '';
+const goldOf = r => r.metal || r.it.karat || '';
+const brandOf = r => r.it.catalogue || '';
+const dash = '<span class="dash">—</span>';
+const val = v => (v == null || v === '') ? dash : h(v);
+/* search and the three dropdowns; the tabs are counted on top of these */
+function base() {
   const f = P.f, q = f.q.trim().toLowerCase();
   return (P.rows || []).filter(r =>
     (!q || [r.shown, r.code, r.it.sku, r.it.name, r.rfid_epc].some(x => String(x || '').toLowerCase().includes(q))) &&
-    (!f.st || r.st === f.st) && (!f.loc || r.location === f.loc) && (!f.size || r.size === f.size) && (!f.rf || r.rf === f.rf));
+    (!f.brand || brandOf(r) === f.brand) && (!f.color || colorOf(r) === f.color) && (!f.gold || goldOf(r) === f.gold));
+}
+const tabOk = (r, f) => f.rf ? r.rf === 'Missing' : (!f.st || r.st === f.st);
+function filtered() { return base().filter(r => tabOk(r, P.f)); }
+function tabsHtml() {
+  const b = base(), f = P.f, c = fn => b.filter(fn).length;
+  const t = (k, label, n, cls) => { const on = k === 'rf' ? !!f.rf : !f.rf && f.st === k; return `<button type="button" class="stk-tab${cls ? ' ' + cls : ''}${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-tab="${h(k)}">${label} <i>${n}</i></button>`; };
+  return `<div class="stk-tabs" role="tablist" aria-label="Status">${t('', 'All', b.length)}${TABS.map(s => t(s, s, c(r => r.st === s))).join('')}${t('rf', 'Missing RFID', c(r => r.rf === 'Missing'), 'mr')}</div>`;
 }
 function rowsHtml() {
   const list = filtered(), all = P.rows || [];
-  const body = list.map(r => `<tr class="row" tabindex="0" data-pid="${r.id}" data-edit="${r.item_id}">
-    <td><div class="stk-pc"><span class="im">${r.it.photo_path && PH[r.it.photo_path] ? `<img src="${h(PH[r.it.photo_path])}" alt="" loading="lazy">` : RING}</span><span><b>${h(r.it.name || 'Unknown design')}</b><span class="muted">${h(r.it.sku || '')}${r.qty > 1 ? ' · ' + r.qty + ' pcs' : ''}</span></span></div></td>
-    <td><span class="stk-code">${h(r.shown)}</span></td>
-    <td>${fmtNum(r.size)}</td>
-    <td>${h(r.gold) || '—'}</td>
-    <td class="n">${fmtNum(r.gram)}</td>
-    <td class="n">${fmtNum(r.ct)}</td>
-    <td>${fmtNum(r.location)}</td>
-    <td><span class="pill ${ST_CLASS[r.st] || ''}">${h(r.st)}</span></td>
-    <td><span class="pill ${RF_CLASS[r.rf]}">${r.rf}</span></td>
-    <td style="white-space:nowrap">${when(r.last_scan_at)}</td></tr>`).join('');
-  const none = `<tr><td class="none" colspan="10"><span>${all.length ? 'No pieces match the search or filters.' : 'No pieces yet. Use "+ Add Item", or "Add items" inside a design.'}</span></td></tr>`;
-  return `<div class="scroll"><table class="stk-t"><thead><tr><th>Piece</th><th>Code</th><th>Size</th><th>Gold</th><th class="n">Weight (g)</th><th class="n">Diamonds (ct)</th><th>Location</th><th>Status</th><th>RFID</th><th>Last scan</th></tr></thead><tbody>${list.length ? body : none}</tbody></table></div>`
-    + `<p class="stk-foot">Showing ${list.length} of ${all.length} ${all.length === 1 ? 'piece' : 'pieces'}</p>`;
+  const pages = Math.max(1, Math.ceil(list.length / P.per));
+  if (P.page >= pages) P.page = pages - 1;
+  const from = P.page * P.per, shown = list.slice(from, from + P.per);
+  const body = shown.map(r => { const col = colorOf(r), dot = DOT[String(col).toLowerCase().split(/[\s-]/)[0]]; return `<tr class="row" tabindex="0" data-pid="${r.id}" data-edit="${r.item_id}">
+    <td class="stk-pcell"><div class="stk-pc"><span class="im">${r.it.photo_path && PH[r.it.photo_path] ? `<img src="${h(PH[r.it.photo_path])}" alt="" loading="lazy">` : RING}</span><span><b>${h(r.it.name || 'Unknown design')}</b><span class="muted">Design ${h(r.it.sku || '?')}${goldOf(r) ? ' · ' + h(goldOf(r)) : ''}</span></span></div></td>
+    <td data-l="Code"><span class="stk-code">${h(r.shown)}</span></td>
+    <td class="n" data-l="Gram">${val(r.gram)}</td>
+    <td data-l="Color">${col ? `<span class="stk-dot" style="background:${dot || (/two/i.test(col) ? 'linear-gradient(90deg,#e3c26b 50%,#e4e4df 50%)' : '#d8d8d8')}"></span>${h(col)}` : dash}</td>
+    <td data-l="Brand">${brandOf(r) ? `<span class="pill gold">${h(brandOf(r))}</span>` : dash}</td>
+    <td class="n" data-l="Ct">${val(r.ct)}</td>
+    <td class="n" data-l="Pcs">${val(r.pcs)}</td>
+    <td class="st" data-l="Status">${r.st ? `<span class="pill ${ST_CLASS[r.st] || 'grey'}">${h(r.st)}</span>` : '<span class="pill grey">No status</span>'}</td>
+    <td class="mn"><button type="button" class="stk-mn" data-mn="${r.id}" aria-label="More for ${h(r.shown)}" aria-haspopup="menu" aria-expanded="false">${DOTS}</button></td></tr>`; }).join('');
+  const none = `<tr><td class="none" colspan="9"><span>${all.length ? 'No pieces match the search or filters.' : 'No pieces yet. Use "+ Add Item", or "Add items" inside a design.'}</span></td></tr>`;
+  const grams = n2(list.reduce((a, r) => a + (Number(r.gram) || 0) * (Number(r.qty) || 1), 0));
+  return `<div class="scroll"><table class="stk-t"><thead><tr><th>Piece</th><th>Code</th><th class="n">Gram</th><th>Color</th><th>Brand</th><th class="n">Ct</th><th class="n">Pcs</th><th>Status</th><th><span class="sr" style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>${shown.length ? body : none}</tbody></table></div>
+  <div class="stk-ft"><span><b>${list.length}</b> ${list.length === 1 ? 'piece' : 'pieces'} · <b>${grams.toLocaleString('en-US')}</b> g gold</span>
+   <span class="stk-pg"><label>Rows per page <select id="stkPer">${[25, 50, 100].map(n => `<option${n === P.per ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${pages > 1 ? `<span>${from + 1}–${Math.min(list.length, from + P.per)} of ${list.length}</span><button type="button" data-pg="-1" aria-label="Previous page"${P.page ? '' : ' disabled'}>‹</button><button type="button" data-pg="1" aria-label="Next page"${P.page < pages - 1 ? '' : ' disabled'}>›</button>` : ''}</span></div>`;
 }
 
 function pageHtml() {
@@ -153,12 +230,13 @@ function pageHtml() {
     ${k('Total gold weight (g)', n2(sum(inStock, r => (Number(r.gram) || 0) * q(r))).toLocaleString('en-US'))}
     ${k('Last full scan', when(last), 'sm')}
   </div></div>
-  <div class="stk-bar">
-    <label class="fl sq"><span>Search by code, design or RFID tag</span><input id="stkQ" type="search" autocomplete="off" value="${h(f.q)}"></label>
-    <label class="fl"><span>Status</span><select id="stkSt">${opts('All', ['Available', 'Reserved', 'On approval', 'Sold', ...uniq(r => r.st).filter(s => !['Available', 'Reserved', 'On approval', 'Sold'].includes(s))], f.st)}</select></label>
-    <label class="fl"><span>Location</span><select id="stkLoc">${opts('All', uniq(r => r.location), f.loc)}</select></label>
-    <label class="fl"><span>Size</span><select id="stkSize">${opts('All', uniq(r => r.size), f.size)}</select></label>
-    <label class="fl"><span>RFID</span><select id="stkRf">${opts('All', ['Tagged', 'Missing', 'Removed'], f.rf)}</select></label>
+  <div id="stkTabs">${ready ? tabsHtml() : ''}</div>
+  <div class="stk-f">
+    <label class="sq"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="stkQ" type="search" autocomplete="off" placeholder="Search by code, design or RFID tag" aria-label="Search by code, design or RFID tag" value="${h(f.q)}"></label>
+    <select id="stkBr" aria-label="Brand">${opts('Brand: All', uniq(brandOf), f.brand)}</select>
+    <select id="stkCo" aria-label="Color">${opts('Color: All', uniq(colorOf), f.color)}</select>
+    <select id="stkGo" aria-label="Gold">${opts('Gold: All', uniq(goldOf), f.gold)}</select>
+    <button type="button" class="btn" id="stkFind">${SCAN}<span>Scan to find</span></button>
   </div>
   ${P.err ? `<p class="err">Could not load pieces: ${h(P.err)}</p>` : ''}
   <div class="card" id="stkList">${ready ? rowsHtml() : '<p class="muted">Loading pieces…</p>'}</div>`;
@@ -220,15 +298,52 @@ function scanRfid() {
   }, 'Scan an RFID tag or barcode');
 }
 
+let menu = null;
+const closeMenu = () => { if (!menu) return; const b = document.querySelector(`[data-mn="${menu.dataset.pid}"]`); if (b) b.setAttribute('aria-expanded', 'false'); menu.remove(); menu = null; };
+/* Opens the design in Edit product and presses a button on this piece's row under ITEMS (Barcode or Remove) */
+function pressInDesign(r, sel, then) {
+  openPiece(r);
+  let tries = 0;
+  const t = setInterval(() => { const b = document.querySelector(`#dlgForm .pcs tr[data-pid="${r.id}"] ${sel}`); if (b) { clearInterval(t); b.click(); then && then(); } else if (++tries > 40) clearInterval(t); }, 150);
+}
+function openMenu(btn) {
+  const same = menu && menu.dataset.pid === btn.dataset.mn; closeMenu(); if (same) return;
+  const r = P.rows.find(x => String(x.id) === btn.dataset.mn); if (!r) return;
+  menu = document.createElement('div'); menu.className = 'stk-menu'; menu.setAttribute('role', 'menu'); menu.dataset.pid = r.id;
+  menu.innerHTML = `<button type="button" role="menuitem" data-act="edit">Edit</button><button type="button" role="menuitem" class="ed-only" data-act="print">Print tag</button><button type="button" role="menuitem" class="ed-only del" data-act="del">Delete</button>`;
+  document.body.appendChild(menu);
+  const b = btn.getBoundingClientRect(), w = menu.offsetWidth, hgt = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + 'px';
+  menu.style.top = (b.bottom + hgt + 8 > innerHeight ? b.top - hgt - 4 : b.bottom + 4) + 'px';
+  btn.setAttribute('aria-expanded', 'true'); menu.querySelector('button').focus();
+  menu.onclick = e => {
+    const a = e.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act; closeMenu();
+    if (act === 'edit') return openPiece(r);
+    if (act === 'print') { if (!r.code) return say('This piece has no Code yet. Add a Code in its design to print a tag.'); return pressInDesign(r, '[data-bar]'); }
+    if (act === 'del') pressInDesign(r, '[data-del]', () => say('Press "Click again to remove" on the marked row to delete this piece.'));
+  };
+  menu.onkeydown = e => { if (e.key === 'Escape') { closeMenu(); btn.focus(); } };
+}
+document.addEventListener('click', e => { if (menu && !e.target.closest('.stk-menu,[data-mn]')) closeMenu(); });
+window.addEventListener('scroll', closeMenu, true);
+
 function wire() {
-  const list = document.getElementById('stkList');
-  const redraw = () => { if (P.rows) list.innerHTML = rowsHtml(); };
-  [['stkQ', 'q', 'input'], ['stkSt', 'st', 'change'], ['stkLoc', 'loc', 'change'], ['stkSize', 'size', 'change'], ['stkRf', 'rf', 'change']].forEach(([id, key, ev]) => {
-    const el = document.getElementById(id); if (el) el.addEventListener(ev, () => { P.f[key] = el.value; redraw(); });
+  const list = document.getElementById('stkList'), tabs = document.getElementById('stkTabs');
+  const redraw = () => { if (!P.rows) return; closeMenu(); list.innerHTML = rowsHtml(); tabs.innerHTML = tabsHtml(); };
+  [['stkQ', 'q', 'input'], ['stkBr', 'brand', 'change'], ['stkCo', 'color', 'change'], ['stkGo', 'gold', 'change']].forEach(([id, key, ev]) => {
+    const el = document.getElementById(id); if (el) el.addEventListener(ev, () => { P.f[key] = el.value; P.page = 0; redraw(); });
   });
-  list.addEventListener('click', e => { const tr = e.target.closest('tr[data-pid]'); if (tr) { const r = P.rows.find(x => String(x.id) === tr.dataset.pid); if (r) markPiece(r); } });
-  list.addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-pid]'); if (tr) tr.click(); } });
+  tabs.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; const k = t.dataset.tab; P.f.rf = k === 'rf' ? '1' : ''; P.f.st = k === 'rf' ? '' : k; P.page = 0; redraw(); const n = tabs.querySelector('.on'); if (n) n.focus(); });
+  list.addEventListener('change', e => { if (e.target.id === 'stkPer') { P.per = +e.target.value; P.page = 0; try { localStorage.setItem('al_stk_per', P.per); } catch (x) {} redraw(); } });
+  list.addEventListener('click', e => {
+    const mn = e.target.closest('[data-mn]'); if (mn) { e.stopPropagation(); return openMenu(mn); }
+    const pg = e.target.closest('[data-pg]'); if (pg) { e.stopPropagation(); P.page += +pg.dataset.pg; redraw(); return list.scrollIntoView({block: 'start'}); }
+    if (e.target.closest('.stk-ft')) return e.stopPropagation();
+    const tr = e.target.closest('tr[data-pid]'); if (tr) { const r = P.rows.find(x => String(x.id) === tr.dataset.pid); if (r) markPiece(r); }
+  });
+  list.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('button,select')) { const tr = e.target.closest('tr[data-pid]'); if (tr) tr.click(); } });
   document.getElementById('stkScan').onclick = scanRfid;
+  document.getElementById('stkFind').onclick = scanRfid;
   document.getElementById('stkAdd').onclick = addPiece;
 }
 /* Replace the app's Stock page with this one; keep the app's Raw materials and Movements cards below. */
