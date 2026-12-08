@@ -1,7 +1,7 @@
 /* Colours of the management app. Change here only. */
 /* Albert, Dec 5: light green #f5fff7 only for the top band (header, tabs, page title); content area white */
 :root{--bg:#fff;--band:#f5fff7;--card:#fff;--panel:#e7f2e2;--line:#d8e8d1;--mute:#5d6b5a}
-header{background:var(--band)}
+#appScreen>header{background:var(--band)}
 main{padding-top:0}
 .kick,.crumb,.phead{background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
 .kick,.crumb{margin:0;padding:12px 0 14px}
@@ -15,7 +15,7 @@ a.btn[href="#deleted"]{display:none}
 .sendapps{display:flex;gap:16px;flex-wrap:wrap}.sendapps .btn{min-height:52px;padding:0 24px;font-size:16px}
 /* Frozen top band (Albert, Dec 5): header + tabs + breadcrumb + page title stay on screen while content scrolls.
    Offsets are measured by freeze.js. Phone too (Dec 7), compact version at the end of this file. */
-header{position:sticky;top:0;z-index:40}
+#appScreen>header{position:sticky;top:0;z-index:40}
 #view>.kick,#view>.crumb,#view>.phead{position:sticky;z-index:35}
 #view>.phead{clip-path:inset(0 -100vmax -12px);box-shadow:0 0 0 100vmax var(--band),0 8px 10px -8px rgba(0,0,0,.12)}
 /* Product window: SKU narrow next to Name; locked in Edit product (Albert, Dec 7) */
