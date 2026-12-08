@@ -14,6 +14,7 @@ const ICON = {
   cam: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.3"/></svg>',
   mail: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c0392b" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
   wa: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1f8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.6c0 3.2 2.9 6.3 6.3 6.4l1.2-1.4-2-1-1 .8c-1-.4-2.4-1.8-2.8-2.8l.8-1-1-2z" fill="#1f8a3e" stroke="none"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   g: '<svg viewBox="0 0 48 48" width="22" height="22"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>'
 };
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -23,7 +24,6 @@ dialog.tmdlg{width:min(900px,96vw)!important;max-width:96vw!important;background
 .tm .thead{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding-right:56px;margin-bottom:6px}
 /* Dec 8: the top part (photo, title, status, close) stays in place while the window scrolls */
 dialog.tmdlg .tm .thead{position:sticky;top:0;z-index:6;background:#F2F8FC;margin:-22px -22px 6px;padding:18px 84px 16px 22px;box-shadow:0 8px 10px -8px rgba(15,42,58,.14)}
-dialog.tmdlg #dlgForm .tm .thead>.fx{position:absolute;top:14px;right:14px;margin:0}
 .tm .av{position:relative;flex:none;width:96px;height:96px;border-radius:50%;background:#e2eef6;display:flex;align-items:center;justify-content:center;overflow:visible}
 .tm .av img.ph{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .tm .avb{position:absolute;right:-4px;bottom:-2px;width:44px;height:44px;padding:5px;border:0;background:none;cursor:pointer;border-radius:50%}
@@ -40,6 +40,14 @@ dialog.tmdlg #dlgForm .tm .thead>.fx{position:absolute;top:14px;right:14px;margi
 .tm textarea{padding:14px 16px;min-height:52px;height:52px;resize:vertical}
 .tm input:focus,.tm textarea:focus{outline:none;border-color:#9a7b2f;box-shadow:0 0 0 1px #9a7b2f}
 .tm input[readonly]{background:#f7fbfd}
+.tm input::placeholder,.tm textarea::placeholder{color:#a3b1bc;opacity:1}
+/* Dec 8: "View as" button (Admins only) next to the close button */
+dialog.tmdlg .tm .thead{padding-right:22px}
+.tm .tacts{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:10px;flex:none}
+dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
+.tm .tva{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:1.5px solid #2F5D3A;border-radius:12px;background:#fff;color:#2F5D3A;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tm .tva:hover{background:#eef5ef}
+.tm .tva svg{flex:none}
 .tm .w3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 28px}
 .tm .phr{display:flex;gap:10px}
 .tm .cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
@@ -69,7 +77,7 @@ dialog.tmdlg #dlgForm .tm .thead>.fx{position:absolute;top:14px;right:14px;margi
 .tm .tb:disabled{opacity:.6;cursor:default}
 .tm .terr{grid-column:1/-1;margin:0;color:#b3261e;font-size:14px;min-height:0}
 dialog.tmdlg #dlgForm .fx{background:#fff;border-color:#d3e3ee;width:56px;height:56px;color:#0F2A3A}
-@media(max-width:700px){#dlgForm .tm{grid-template-columns:minmax(0,1fr)}.tm .w3{grid-template-columns:minmax(0,1fr)}.tm .thead{gap:14px}.tm .thead{padding-right:48px}.tm .thead h2{font-size:24px}dialog.tmdlg #dlgForm .fx{width:44px;height:44px}.tm .av{width:76px;height:76px}.tm .tact .sp{display:none}.tm .tb{padding:0 16px}}
+@media(max-width:700px){#dlgForm .tm{grid-template-columns:minmax(0,1fr)}.tm .w3{grid-template-columns:minmax(0,1fr)}.tm .thead{gap:14px}.tm .thead{padding-right:48px}.tm .thead h2{font-size:24px}dialog.tmdlg .tm .thead{flex-wrap:wrap}.tm .tacts{order:-1;width:100%;justify-content:flex-end}.tm .thead>div:not(.av):not(.tacts){flex:1 1 0;min-width:0}.tm .tva{min-height:44px;padding:0 14px;font-size:15px}dialog.tmdlg #dlgForm .fx{width:44px;height:44px}.tm .av{width:76px;height:76px}.tm .tact .sp{display:none}.tm .tb{padding:0 16px}}
 </style>`);
 const ago = t => { if (!t) return 'Never signed in'; const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000));
   return 'Last sign-in ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day ago' : ' days ago')); };
@@ -98,6 +106,7 @@ const build = async () => {
     try { const {data} = await db.from('staff').select('*').eq('email', email).maybeSingle(); if (data) r = data; } catch (e) {}
     try { const {data} = await db.rpc('staff_sign_ins'); const x = (data || []).find(z => z.email === email); last = x && x.last_sign_in_at; } catch (e) {}
   }
+  let iAmAdmin = false; try { const {data} = await db.rpc('is_owner'); iAmAdmin = !!data; } catch (e) {}
   const owner = !!r.is_owner;
   const perm = owner ? 'Admin' : (r.permission || (r.view_only ? 'View only' : (isNew ? 'View only' : 'Edit')));
   const sees = Array.isArray(r.can_see) ? r.can_see : SEES;
@@ -113,10 +122,10 @@ const build = async () => {
  <p class="sec">Personal details</p>
  <label class="fld"><span>Full name *</span><input type="text" id="tmName" required value="${h(r.name)}"></label>
  <label class="fld"><span>Job title *</span><input type="text" id="tmRole" required value="${h(r.role === 'Staff' && isNew ? '' : r.role)}"></label>
- <div class="fld"><span>Phone *</span><div class="phr"><label class="cc" id="tmCc"><span class="ccv"></span><select id="tmCcSel" aria-label="Country code">${ccList().map(o => `<option value="${o.k}"${o.k === cc ? ' selected' : ''}>${h(o.n)} (+${o.k})</option>`).join('')}</select></label><input type="tel" inputmode="tel" id="tmPhone" required placeholder="[Phone]" aria-label="Phone" value="${h(r.phone)}"></div></div>
+ <div class="fld"><span>Phone *</span><div class="phr"><label class="cc" id="tmCc"><span class="ccv"></span><select id="tmCcSel" aria-label="Country code">${ccList().map(o => `<option value="${o.k}"${o.k === cc ? ' selected' : ''}>${h(o.n)} (+${o.k})</option>`).join('')}</select></label><input type="tel" inputmode="tel" id="tmPhone" required placeholder="Phone number" aria-label="Phone" value="${h(r.phone)}"></div></div>
  <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label>
- <label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="[City]" value="${h(r.city)}"></label>
- <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="[Name · Phone]" value="${h(r.emergency_contact)}"></label>
+ <label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="City" value="${h(r.city)}"></label>
+ <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="Name and phone" value="${h(r.emergency_contact)}"></label>
  <p class="sec">Work</p>
  <div class="w3"><label class="fld"><span>Start date</span><input type="date" id="tmStart" value="${h(r.start_date)}"></label>
   <div class="fld"><span>Employment</span><div class="seg" id="tmEmp">${['Full time', 'Part time'].map(x => `<button type="button" data-v="${x}"${(r.employment || '') === x ? ' class="on"' : ''}>${x}</button>`).join('')}</div></div>
@@ -126,7 +135,7 @@ const build = async () => {
  <div class="fld"><span>Sign-in</span><div class="sgn" id="tmSgn">${ICON.g}<span>Google · ${h(r.email || 'email above')}</span></div></div>
  <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>`).join('')}</div></div>
  <label class="fld"><span>Notes on access</span><textarea id="tmAcc" rows="1">${h(r.access)}</textarea></label>
- <label class="fld"><span>Notes</span><textarea id="tmNotes" rows="1" placeholder="[Anything else]">${h(r.notes)}</textarea></label>
+ <label class="fld"><span>Notes</span><textarea id="tmNotes" rows="1" placeholder="Anything else">${h(r.notes)}</textarea></label>
  <p class="terr" id="tmErr"></p>
  <div class="tact">${isNew || owner ? '' : `<button type="button" class="tb rm" id="tmRm">Remove</button><button type="button" class="tb" id="tmAct">${active ? 'Deactivate' : 'Activate'}</button>`}<span class="sp"></span>
   <a class="tb ic" id="tmMail" aria-label="Send email in Gmail" title="Send email in Gmail" target="_blank" rel="noopener" href="${r.email ? h(gm(r.email, r.name)) : '#'}">${ICON.mail}</a><a class="tb ic" id="tmWa" aria-label="WhatsApp" title="WhatsApp" target="_blank" rel="noopener" href="#">${ICON.wa}</a>
@@ -136,7 +145,17 @@ const build = async () => {
   const $ = s => form.querySelector(s);
   const close = () => dlg && dlg.close();
   $('.fx').onclick = close; $('#tmCancel').onclick = close;
-  { const th = $('.thead'), fx = $('.fx'); if (th && fx && fx.parentNode !== th) th.appendChild(fx); }   // the close button stays with the fixed top part
+  { const th = $('.thead'), fx = $('.fx');   // the close button (and View as) stay with the fixed top part
+    const ta = document.createElement('div'); ta.className = 'tacts';
+    if (iAmAdmin && !isNew && !owner && email) {
+      const va = document.createElement('button'); va.type = 'button'; va.className = 'tva'; va.id = 'tmView';
+      const nm = (r.name || email).trim();
+      va.innerHTML = `${ICON.eye}<span>View as ${h(nm.split(/\s+/)[0])}</span>`; va.setAttribute('aria-label', 'View the app as ' + nm);
+      va.onclick = () => { try { sessionStorage.setItem('al_viewas', email); } catch (e) {} close(); location.hash = '#dashboard'; location.reload(); };
+      ta.appendChild(va);
+    }
+    if (fx) ta.appendChild(fx);
+    if (th) th.appendChild(ta); }
   const ccShow = () => { const k = $('#tmCcSel').value; $('#tmCc .ccv').innerHTML = flag(k) + '+' + k; };
   $('#tmCcSel').onchange = ccShow; ccShow();
   const waUrl = () => { let d = $('#tmPhone').value.replace(/\D/g, ''); if (!d) return '#'; d = d.replace(/^0+/, ''); return 'https://wa.me/' + $('#tmCcSel').value + d; };
@@ -185,6 +204,8 @@ const build = async () => {
     const p = (form.querySelector('#tmPerm .on') || {}).dataset;
     const pm = owner ? 'Admin' : (p && p.v) || 'View only';
     const emp = (form.querySelector('#tmEmp .on') || {}).dataset;
+    const nb = v => (/^\[.*\]$/.test(v) ? '' : v);   // design placeholders such as [City] are never saved
+    ['#tmCity', '#tmEmg', '#tmNotes', '#tmPhone', '#tmDays', '#tmAcc'].forEach(k => { $(k).value = nb($(k).value.trim()); });
     const rec = {name: $('#tmName').value.trim(), role: $('#tmRole').value.trim() || 'Staff', phone: $('#tmPhone').value.trim() || null, phone_cc: $('#tmCcSel').value,
       city: $('#tmCity').value.trim() || null, emergency_contact: $('#tmEmg').value.trim() || null, start_date: $('#tmStart').value || null,
       employment: emp ? emp.v : null, working_days: $('#tmDays').value.trim() || null, access: $('#tmAcc').value.trim() || null, notes: $('#tmNotes').value.trim() || null};

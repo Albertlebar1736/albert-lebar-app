@@ -3,6 +3,21 @@
 const SB_URL = 'https://fwzholwhnxgzjnrtidhv.supabase.co';
 const SB_KEY = 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-';
 let recovering = /type=recovery/.test(location.hash);
+/* "View as" preview (Albert, Dec 8): an Admin sees the app as one team member. Nothing can be saved, changed or deleted:
+   every write to the database or to photo storage is stopped here, before any Supabase client is made. */
+const VA_KEY = 'al_viewas';
+const viewAs = () => { try { return (sessionStorage.getItem(VA_KEY) || '').toLowerCase(); } catch (e) { return ''; } };
+if (viewAs()) {
+  const f0 = window.fetch.bind(window);
+  const READ_RPC = /\/rest\/v1\/rpc\/(is_staff|is_owner|can_write|staff_sign_ins|staff_directory)(\?|$)/;
+  window.fetch = (input, init) => {
+    const url = String((input && input.url) || input), m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    const write = m !== 'GET' && m !== 'HEAD' && ((/\/rest\/v1\//.test(url) && !READ_RPC.test(url)) || (/\/storage\/v1\/object\//.test(url) && !/\/storage\/v1\/object\/sign\//.test(url)));
+    if (!write) return f0(input, init);
+    const t = document.getElementById('toast'); if (t) { t.textContent = 'Preview mode: nothing is saved.'; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
+    return Promise.resolve(new Response(JSON.stringify({message: 'Preview mode: nothing is saved.', code: 'preview'}), {status: 403, headers: {'content-type': 'application/json'}}));
+  };
+}
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const $ = s => document.querySelector(s);
@@ -49,6 +64,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 body.ro [data-add],body.ro [data-bin],body.ro [data-img],body.ro [data-adj],body.ro [data-restore],body.ro [data-purge],body.ro #tf,body.ro [data-tdel]{display:none!important}
 body.ro #dlgForm button[value="save"],body.ro #dlgForm #fDel{display:none!important}
 body.no-rfid .rfid{display:none!important}
+body.ro #stkAdd,body.ro #td_add,body.ro [data-tx],body.ro [data-tadd],body.ro .tb.rm,body.ro #tmAct,body.ro #tmSave{display:none!important}
+body.ro [data-tk]{pointer-events:none;opacity:.55}
+body:not(.adm) .onl-edit{display:none!important}
+#pvBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;padding:10px max(3vw,16px);background:#f0a63a;color:#241400;font-size:14px;line-height:1.4}
+#pvBar b{font-weight:700}
+#pvBar button{flex:none;min-height:40px;padding:0 18px;border:0;border-radius:8px;background:#141414;color:#fff;font-weight:600;cursor:pointer}
+#pvBar button:hover{background:#333}
+@media(max-width:600px){#pvBar{font-size:13px;padding:8px 14px;gap:8px}#pvBar button{min-height:36px;width:100%}}
 .tsubs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
 .tsub{min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:500 14px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer}
 .tsub span{color:var(--mute);font-size:12px;margin-left:4px}
@@ -102,7 +125,7 @@ const TPAGES = ['Dashboard','Inventory','Stock','Catalogue','Orders','Customers'
 let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
-const SEE_OF = {inventory:'Inventory', stock:'Inventory', deleted:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
+const SEE_OF = {inventory:'Inventory', stock:'Inventory', deleted:'Inventory', supplier:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
 const allowed = k => k === 'changes' ? ME.admin : (!ME.sees || !SEE_OF[k] || ME.sees.includes(SEE_OF[k]));
 let R = {usd:null, gbp:null, gold:null};
 
@@ -118,12 +141,21 @@ async function signPhotos(paths) {
   return true;
 }
 
+/* "View as" preview: keep only the data that person can read on the server (same areas as the database rules) */
+let PV = null;
+const PV_AREAS = {items: ['Inventory', 'Catalogue'], materials: ['Inventory'], stock_moves: ['Inventory'], suppliers: ['Inventory'], customers: ['Customers'], orders: ['Customers']};
+const pvSees = a => !PV || PV.is_owner || PV.permission === 'Admin' || (Array.isArray(PV.can_see) && PV.can_see.includes(a));
+const pvKeep = (t, rows) => {
+  if (!PV || !Array.isArray(rows)) return rows;
+  if (t === 'staff') return pvSees('Team') ? rows : rows.filter(r => r.email === PV.email);
+  const need = PV_AREAS[t]; return !need || need.some(pvSees) ? rows : [];
+};
 async function load(t) {
   const c = E[t];
   const {data, error} = await sb.from(t).select('*').order(c.order, {ascending: !c.desc, nullsFirst: false});
   if (error) { toast('Could not load ' + t + ': ' + error.message); return; }
-  if (t === 'items') { S.deletedItems = data.filter(i => i.deleted_at); S[t] = data.filter(i => !i.deleted_at); }
-  else S[t] = data;
+  if (t === 'items') { S.deletedItems = pvKeep(t, data.filter(i => i.deleted_at)); S[t] = pvKeep(t, data.filter(i => !i.deleted_at)); }
+  else S[t] = pvKeep(t, data);
 }
 const loadAll = () => Promise.all(Object.keys(E).map(load));
 
@@ -513,6 +545,15 @@ $('#resetForm').onsubmit = async e => {
 const signOut = async () => { await sb.auth.signOut(); };
 $('#out').onclick = signOut; $('#naOut').onclick = signOut;
 
+function previewBar(p) {
+  const perm = p.is_owner || p.permission === 'Admin' ? 'Admin' : (p.permission || (p.view_only ? 'View only' : 'Edit'));
+  const sees = p.is_owner || perm === 'Admin' ? 'everything' : (Array.isArray(p.can_see) && p.can_see.length ? p.can_see.join(', ') : 'nothing ticked (Dashboard and To Do List only)');
+  const bar = document.createElement('div'); bar.id = 'pvBar'; bar.setAttribute('role', 'status');
+  bar.innerHTML = `<span>You are viewing the app as <b>${esc(p.name || p.email)}</b> · ${esc(perm)} · Can see: ${esc(sees)}. Nothing can be changed in this mode.</span><button type="button" id="pvExit">Exit preview</button>`;
+  document.querySelector('#appScreen > header').prepend(bar);
+  document.body.classList.add('pv');
+  $('#pvExit').onclick = () => { try { sessionStorage.removeItem(VA_KEY); } catch (e) {} location.hash = '#team'; location.reload(); };
+}
 let booted = false;
 async function boot(session) {
   if (!session) { booted = false; return screens('loginScreen'); }
@@ -525,8 +566,16 @@ async function boot(session) {
   await Promise.all([loadAll(), loadRates(false)]);
   const me = S.staff.find(s => s.email === ME.email) || {};
   ME.admin = ME.owner = !!(me.is_owner || me.permission === 'Admin');
-  ME.ro = !ME.admin && !!me.view_only;
-  ME.sees = ME.admin ? null : (Array.isArray(me.can_see) ? me.can_see : null);
+  /* "View as": only an Admin can use it; the app then follows that person's settings */
+  const va = viewAs(), who = ME.admin && va ? S.staff.find(s => s.email === va) : null;
+  if (va && !who) { try { sessionStorage.removeItem(VA_KEY); } catch (e) {} if (ME.admin || va) { location.reload(); return; } }
+  const u = who || me;
+  if (who) ME.admin = ME.owner = !!(who.is_owner || who.permission === 'Admin');
+  ME.ro = !ME.admin && !!u.view_only;
+  /* Dec 8: nothing ticked under "Can see" = Dashboard and To Do List only (before, it meant everything) */
+  ME.sees = ME.admin ? null : (Array.isArray(u.can_see) ? u.can_see : []);
+  if (who) { PV = who; Object.keys(E).forEach(t => { S[t] = pvKeep(t, S[t]); }); S.deletedItems = pvKeep('items', S.deletedItems || []); previewBar(who); }
+  document.body.classList.toggle('adm', ME.admin);
   document.body.classList.toggle('ro', ME.ro);
   document.body.classList.toggle('no-rfid', !!ME.sees && !ME.sees.includes('RFID scan'));
   drawTabs();

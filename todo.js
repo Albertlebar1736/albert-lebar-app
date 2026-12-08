@@ -81,10 +81,13 @@ button.chip.lnk:hover{border-color:#2F5D3A}
 async function load() {
   if (T.busy) return; T.busy = true;
   try {
-    const [{data: u}, tr, sr] = await Promise.all([db.auth.getUser(), db.from('todos').select('*').order('created_at', {ascending: false}),
-      db.from('staff').select('name,email,active,is_owner').order('is_owner', {ascending: false}).order('name')]);
+    const [{data: u}, tr, sd] = await Promise.all([db.auth.getUser(), db.from('todos').select('*').order('created_at', {ascending: false}),
+      db.rpc('staff_directory')]);
     if (tr.error) throw tr.error;
-    T.me = ((u && u.user && u.user.email) || '').toLowerCase();
+    /* names of the whole team come from staff_directory(); older setups fall back to the staff table */
+    const sr = sd.error ? await db.from('staff').select('name,email,active,is_owner').order('is_owner', {ascending: false}).order('name') : sd;
+    let va = ''; try { va = (sessionStorage.getItem('al_viewas') || '').toLowerCase(); } catch (e) {}   // "View as" preview: "My tasks" are that person's
+    T.me = va || ((u && u.user && u.user.email) || '').toLowerCase();
     T.staff = (sr.data || []).filter(s => s.active || s.is_owner).map((s, i) => ({...s, color: COLORS[i % COLORS.length]}));
     T.rows = tr.data || [];
     await loadLinks(T.rows);

@@ -49,6 +49,7 @@ let lastPing = 0, used = Date.now();
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { used = Date.now(); }, {passive: true, capture: true}));
 async function ping(force) {
   if (document.hidden) return;
+  try { if (sessionStorage.getItem('al_viewas')) return; } catch (e) {}   // an Admin's "View as" preview does not count as activity
   if (!force && Date.now() - used > 2 * 60 * 1000) return;   // nobody has touched the app for 2 minutes
   if (!force && Date.now() - lastPing < 55 * 1000) return;
   const {data: {session}} = await db.auth.getSession();
