@@ -190,37 +190,92 @@ const nowL = () => dtL(Date.now());
 const CAT_ICO = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c0-1.1.9-2 2-2h14v4.5H6A2 2 0 0 1 4 18.5z"/><path d="M6.5 16V3.5h9l3 3V16"/><path d="M15.5 3.5v3h3"/><path d="M9 8.5h6.5M9 11h6.5M9 13.5h4"/></svg>';
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-#catDlg{width:min(1100px,96vw);max-height:92vh;padding:0;border:0;border-radius:14px}
-#catDlg .cw{display:flex;flex-direction:column;max-height:92vh}
-#catDlg .ch{position:relative;padding:20px 24px 12px;border-bottom:1px solid var(--line)}
-#catDlg .cx{position:absolute;top:12px;right:14px;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--card);font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#catDlg{width:min(1440px,97vw);height:92vh;max-height:92vh;padding:0;border:0;border-radius:14px;background:#fff;overflow:hidden}
+/* Dec 8 (Albert): two sides. Left: choose pieces. Right: send (stays in view while the pieces scroll). */
+#catDlg .cw{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+#catDlg .ch{display:flex;align-items:center;gap:14px;padding:14px 18px 14px 24px;border-bottom:1px solid var(--line);background:#fff}
+#catDlg .ch h2{margin:0;font:500 30px/1.15 'Cormorant Garamond',Georgia,serif;min-width:0}
+#catDlg .ctag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:var(--goldbg);color:var(--gold);font:500 13px Inter,system-ui,sans-serif;white-space:nowrap}
+#catDlg .ctag b{font-weight:700;letter-spacing:.14em}
+#catDlg .cx{margin-left:auto;flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--card);font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 #catDlg .cx:hover{background:var(--panel)}
-#catDlg .ch h2{margin:0 0 12px}
-#catDlg .cf{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-#catDlg .cf input[type=search],#catDlg .cf select{flex:0 1 auto;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:14px;background:var(--card)}
-#catDlg .cf input[type=search]{flex:1 1 220px}
-#catDlg .ccount{font-size:13px;color:var(--mute);margin:0 0 10px}
-#catDlg .cf .btn{width:auto;min-height:40px}
-#catDlg .cb{overflow:auto;padding:16px 24px;flex:1}
-#catDlg .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-#catDlg .ci{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}
-#catDlg .ci.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--goldbg)}
+#catDlg .cmain{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+#catDlg .cl{display:flex;flex-direction:column;min-height:0;min-width:0}
+#catDlg .cf{display:grid;grid-template-columns:minmax(200px,2.2fr) repeat(4,minmax(110px,1fr));gap:10px;padding:16px 24px 10px}
+#catDlg .cf input,#catDlg .cf select{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:14px;background:#fff;color:var(--ink)}
+#catDlg .cbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 24px 12px}
+#catDlg .ccount{margin:0 auto 0 0;font-size:14px;color:var(--mute)}
+#catDlg .cchip{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+#catDlg .cchip:hover{border-color:#2F5D3A}
+#catDlg .cchip.on{background:#2F5D3A;border-color:#2F5D3A;color:#fff}
+#catDlg .cb{flex:1;min-height:0;overflow:auto;padding:4px 24px 24px}
+#catDlg .cg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+#catDlg .ci{position:relative;display:block;width:100%;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;transition:border-color .12s,box-shadow .12s}
+#catDlg .ci:hover{border-color:#9fb8a5}
+#catDlg .ci:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#catDlg .ci.on{border-color:#2F5D3A;box-shadow:0 0 0 1px #2F5D3A}
 #catDlg .ci .ph{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:#fff}
-#catDlg .ci .ph img{width:86%;height:86%;object-fit:contain}
-#catDlg .ci .tk{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
-#catDlg .ci.on .tk{background:var(--gold);border-color:var(--gold)}
-#catDlg .ci .lb{padding:8px 10px 10px;font-size:13px;line-height:1.3}
-#catDlg .ci .lb b{display:block;font:600 14px Inter,system-ui,sans-serif}
-#catDlg .cft{border-top:1px solid var(--line);padding:14px 24px 18px;display:grid;gap:10px}
-#catDlg .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-#catDlg .row .btn{width:auto}
-#catDlg .row input[type=tel]{min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;flex:0 1 220px;min-width:0}
-#catDlg textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:14px Inter,system-ui,sans-serif;direction:rtl}
-#catDlg .chk{display:flex;gap:8px;align-items:center;font-size:14px}
+#catDlg .ci .ph img{width:88%;height:88%;object-fit:contain}
+#catDlg .ci .tk{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:6px;border:2px solid #b9c7bb;background:#fff;display:flex;align-items:center;justify-content:center;color:transparent}
+#catDlg .ci.on .tk{background:#2F5D3A;border-color:#2F5D3A;color:#fff}
+#catDlg .ci .lb{padding:10px 12px 12px;border-top:1px solid var(--line)}
+#catDlg .ci .lb b{display:block;font:600 15px Inter,system-ui,sans-serif}
+#catDlg .ci .lb span{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+#catDlg .cr{border-left:1px solid var(--line);background:#f7faf6;overflow:auto;padding:20px 22px;display:flex;flex-direction:column;gap:20px;min-height:0}
+#catDlg .cex{background:#f8f1df;border:1px solid #ecdcb4;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.45}
+#catDlg .cex .row{display:flex;gap:8px;margin-top:10px}
+#catDlg .cex .btn{min-height:38px;font-size:14px;text-decoration:none}
+#catDlg .cs h3{margin:0 0 8px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+#catDlg .cnum{font:600 50px/1 'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;color:var(--ink)}
+#catDlg .cnum small{font:500 14px Inter,system-ui,sans-serif;color:var(--mute);margin-left:6px}
+#catDlg .cth{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+#catDlg .cth span{width:46px;height:46px;border-radius:8px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:var(--mute)}
+#catDlg .cth img{width:90%;height:90%;object-fit:contain}
+#catDlg .csw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500;cursor:pointer}
+#catDlg .sw{position:relative;width:48px;height:28px;flex:none}
+#catDlg .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
+#catDlg .sw i{position:absolute;inset:0;border-radius:99px;background:#cfd8d0;transition:background .15s}
+#catDlg .sw i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+#catDlg .sw input:checked+i{background:#2F5D3A}
+#catDlg .sw input:checked+i::after{transform:translateX(20px)}
+#catDlg .sw input:focus-visible+i{outline:2px solid var(--gold);outline-offset:2px}
+#catDlg .cexp{display:flex;gap:6px;flex-wrap:wrap}
+#catDlg #ctExp{margin-top:10px;width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;background:#fff}
+#catDlg .cexpn{font-size:12px;color:var(--mute);margin:8px 0 0}
+#catDlg .cwa{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+#catDlg .cwa select,#catDlg .cwa input{min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff;color:var(--ink)}
+#catDlg .cwa select{max-width:150px}
+#catDlg textarea{width:100%;min-height:96px;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:15px/1.5 Inter,system-ui,sans-serif;direction:rtl;text-align:right;resize:vertical;background:#fff}
+#catDlg .cact{display:grid;gap:10px;margin-top:auto;position:sticky;bottom:-20px;background:#f7faf6;padding:12px 0 20px;margin-bottom:-20px;box-shadow:0 -10px 12px -10px rgba(0,0,0,.12)}
+#catDlg .cexp{display:grid;grid-template-columns:repeat(4,auto);justify-content:start}
+#catDlg .cexp .cchip{padding:0 11px}
+#catDlg .cex a.btn{color:var(--ink)}
+#catDlg .cmainbtn{width:100%;min-height:52px;border:0;border-radius:10px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+#catDlg .cmainbtn:hover{background:#264d30}
+#catDlg .cmainbtn:disabled,#catDlg .c2 .btn:disabled{opacity:.6;cursor:default}
+#catDlg .c2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#catDlg .c2 .btn{width:100%;min-height:46px}
+#catDlg .clink{justify-self:center;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px}
 #catDlg .msg{font-size:13px;margin:0}
+#catDlg .msg:empty{display:none}
 #catDlg .msg.bad{color:var(--red)}
-#catDlg .done{display:none;background:var(--goldbg);border-radius:10px;padding:12px 14px}
-#catDlg .done a.btn{text-decoration:none;display:inline-flex;align-items:center}
+@media(max-width:1250px){#catDlg .cg{grid-template-columns:repeat(4,minmax(0,1fr))}#catDlg .cmain{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:1000px){#catDlg .cg{grid-template-columns:repeat(3,minmax(0,1fr))}#catDlg .cf{grid-template-columns:1fr 1fr}#catDlg .cf .cq{grid-column:1/-1}}
+/* Phone: the send side moves under the pieces; the main button stays at the bottom of the screen */
+@media(max-width:760px){
+ #catDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
+ #catDlg .cw{display:block;height:100%;overflow:auto;padding-bottom:88px}
+ #catDlg .ch{position:sticky;top:0;z-index:5;flex-wrap:wrap;gap:8px 10px;padding:12px 14px}
+ #catDlg .ch h2{font-size:24px;flex:1 1 calc(100% - 64px)}
+ #catDlg .ctag{order:3}
+ #catDlg .cmain{display:block}
+ #catDlg .cf,#catDlg .cbar{padding-left:14px;padding-right:14px}
+ #catDlg .cb{overflow:visible;padding:4px 14px 18px}
+ #catDlg .cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #catDlg .cr{border-left:0;border-top:1px solid var(--line);overflow:visible;padding:18px 14px}
+ #catDlg .cact{position:static;box-shadow:none;margin-bottom:0;padding-bottom:0}
+ #catDlg .cmainbtn{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+}
 #pvDlg{width:min(1180px,96vw);height:92vh;max-height:92vh;padding:0;border:0;border-radius:14px;background:#fbfaf6;color:#141414;overflow:auto;font:400 17px/1.6 'Cormorant Garamond',Georgia,serif}
 #pvDlg .pvx{position:sticky;top:12px;float:right;margin:12px 14px 0 0;width:44px;height:44px;border:1px solid #e7e2d6;border-radius:50%;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:3}
 #pvDlg .pvbar{background:#141414;color:#fff;text-align:center;font:500 13px Inter,system-ui,sans-serif;letter-spacing:.06em;padding:8px 60px}
@@ -252,85 +307,136 @@ document.body.appendChild(pv);
 pv.addEventListener('click', e => { if (e.target === pv) pv.close(); });
 cd.addEventListener('click', e => { if (e.target === cd) cd.close(); });
 
+const CCS = [['972', 'Israel'], ['1', 'USA / Canada'], ['44', 'UK'], ['33', 'France'], ['32', 'Belgium'], ['41', 'Switzerland'], ['49', 'Germany'], ['39', 'Italy'], ['7', 'Russia'], ['380', 'Ukraine'], ['971', 'UAE'], ['852', 'Hong Kong'], ['91', 'India'], ['86', 'China']];
+/* the customer's saved phone, split into country code and number (+972 when there is no code) */
+const splitPhone = raw => {
+  const s = String(raw || '').trim(); let d = s.replace(/\D/g, '');
+  if (!d) return ['972', ''];
+  if (s.startsWith('+') || d.startsWith('00')) {
+    if (d.startsWith('00')) d = d.slice(2);
+    const m = CCS.map(c => c[0]).sort((a, b) => b.length - a.length).find(c => d.startsWith(c));
+    if (m) { const rest = d.slice(m.length); return [m, m === '972' ? '0' + rest : rest]; }
+    return ['972', s];
+  }
+  if (d.startsWith('972') && d.length >= 11) return ['972', '0' + d.slice(3)];
+  return ['972', s];
+};
+const waFull = (cc, num) => { const t = String(num || '').trim(); const d = t.replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) return d.slice(2); if (t.startsWith('+')) return d; return cc + d.replace(/^0+/, ''); };
+const TICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* "Catalogue for [customer]" (Dec 8 redesign): left = choose pieces, right = send */
 async function openPicker(cust) {
   const sel = new Set();
-  cd.innerHTML = `<div class="cw"><div class="ch"><button type="button" class="cx" id="ctClose" aria-label="Close" title="Close">&times;</button><h2>Catalogue for ${h(cust.name)}</h2>
-    <div class="cf"><input type="search" id="ctQ" placeholder="Search by code or description" autocomplete="off">
-    <select id="ctC" aria-label="Type"><option value="">All types</option>${['Rings','Necklaces','Earrings','Bracelets','Bangles','Pendants','Chains','Other'].map(c => `<option>${c}</option>`).join('')}</select>
-    <select id="ctA" aria-label="Customer type"><option value="">All customer types</option>${['Wholesale','Retail','Both'].map(c => `<option>${c}</option>`).join('')}</select>
-    <select id="ctK" aria-label="Catalogue"><option value="">All catalogues</option>${['Lebar','Van Cleef'].map(c => `<option>${c}</option>`).join('')}</select>
-    <select id="ctZ" aria-label="Size"><option value="">All sizes</option></select>
-    <button type="button" class="btn" id="ctAll">Select all shown</button><button type="button" class="btn" id="ctNone">Clear</button></div></div>
-    <div class="cb"><p class="muted" id="ctLoad">Loading pieces…</p><p class="ccount" id="ctShown"></p><div class="cg" id="ctG"></div></div>
-    <div class="cft">
-     <div class="row"><b id="ctN">0 pieces selected</b><label class="chk"><input type="checkbox" id="ctP"> Show prices</label></div>
-     <div class="row"><span>Expires</span><input type="datetime-local" id="ctExp" aria-label="Expiration date and time" style="min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px"><button type="button" class="btn" id="ctExpX" title="No expiration">No expiry</button><span class="muted" id="ctExpN">Leave empty for no expiry</span></div>
-     <div class="row"><span>WhatsApp number</span><input type="tel" id="ctTel" dir="ltr" inputmode="tel" value="${h(cust.phone || '')}" placeholder="050-1234567"></div>
-     <textarea id="ctMsg">שלום ${h(cust.name)}, הכנו עבורך קטלוג תכשיטים מ-Albert Lebar:</textarea>
-     <p class="msg" id="ctErr"></p>
-     <div class="row"><button type="button" class="btn" id="ctX">Cancel</button><button type="button" class="btn" id="ctPv" style="display:inline-flex;align-items:center;gap:7px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Catalogue Preview</button><button type="button" class="btn pri" id="ctGo">Create catalogue</button></div>
-     <div class="done" id="ctDone"><div class="row"><b></b><a class="btn pri" id="ctWa" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="btn" id="ctCopy">Copy link</button><a class="btn" id="ctOpen" target="_blank" rel="noopener">Open</a></div></div>
-    </div></div>`;
+  const nm1 = String(cust.name || '').trim();
+  const [cc0, num0] = splitPhone(cust.phone);
+  const ccs = CCS.some(c => c[0] === cc0) ? CCS : [[cc0, '+' + cc0], ...CCS];
+  cd.innerHTML = `<div class="cw">
+   <div class="ch"><h2>Catalogue for ${h(nm1)}</h2><span class="ctag" id="ctTag" hidden>Customer code <b id="ctCode"></b></span><button type="button" class="cx" id="ctClose" aria-label="Close" title="Close">&times;</button></div>
+   <div class="cmain">
+    <section class="cl" aria-label="Choose pieces">
+     <div class="cf"><input class="cq" type="search" id="ctQ" placeholder="Search by code or description" aria-label="Search by code or description" autocomplete="off">
+      <select id="ctC" aria-label="Type"><option value="">All types</option>${['Rings','Necklaces','Earrings','Bracelets','Bangles','Pendants','Chains','Other'].map(c => `<option>${c}</option>`).join('')}</select>
+      <select id="ctA" aria-label="Customer type"><option value="">Customer type</option>${['Wholesale','Retail','Both'].map(c => `<option>${c}</option>`).join('')}</select>
+      <select id="ctK" aria-label="Internal reference"><option value="">Internal ref</option>${['Lebar','Van Cleef'].map(c => `<option>${c}</option>`).join('')}</select>
+      <select id="ctZ" aria-label="Size"><option value="">Size</option></select></div>
+     <div class="cbar"><p class="ccount" id="ctShown">Loading pieces…</p><button type="button" class="cchip" id="ctOnly" aria-pressed="false">Selected only (<span id="ctOnlyN">0</span>)</button><button type="button" class="cchip" id="ctAll">Select all shown</button><button type="button" class="cchip" id="ctNone">Clear selection</button></div>
+     <div class="cb"><div class="cg" id="ctG"></div></div>
+    </section>
+    <aside class="cr" aria-label="Send the catalogue">
+     <div class="cex" id="ctDone" hidden><p id="ctDoneT" style="margin:0"></p><div class="row"><button type="button" class="btn" id="ctCopy">Copy link</button><a class="btn" id="ctOpen" target="_blank" rel="noopener">Open</a></div></div>
+     <div class="cs"><h3>Selected</h3><div class="cnum"><span id="ctN">0</span><small id="ctNl">pieces</small></div><div class="cth" id="ctTh"></div></div>
+     <label class="csw"><span>Show prices</span><span class="sw"><input type="checkbox" id="ctP" role="switch"><i></i></span></label>
+     <div class="cs"><h3>Link expires</h3><div class="cexp" role="radiogroup" aria-label="Link expires">${[['none', 'No expiry'], ['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-checked="false" data-exp="${k}">${l}</button>`).join('')}</div>
+      <input type="datetime-local" id="ctExp" aria-label="Expiry date and time" hidden><p class="cexpn" id="ctExpN"></p></div>
+     <div class="cs"><h3>Send on WhatsApp</h3><div class="cwa"><select id="ctCc" aria-label="Country code">${ccs.map(([k, n]) => `<option value="${k}"${k === cc0 ? ' selected' : ''}>+${k} ${h(n)}</option>`).join('')}</select><input type="tel" id="ctTel" dir="ltr" inputmode="tel" value="${h(num0)}" placeholder="050-1234567" aria-label="WhatsApp number"></div>
+      <textarea id="ctMsg" dir="rtl" aria-label="Message">שלום ${h(nm1)}, הכנו עבורך קטלוג תכשיטים מ-Albert Lebar:</textarea></div>
+     <p class="msg" id="ctErr" role="status"></p>
+     <div class="cact"><button type="button" class="cmainbtn" id="ctSend">${WA_SVG.replace('width="15" height="15"', 'width="20" height="20"').replace('margin-right:5px', 'margin:0')}Save &amp; send on WhatsApp</button>
+      <div class="c2"><button type="button" class="btn" id="ctGo">Save only</button><button type="button" class="btn" id="ctPv">Preview</button></div>
+      <button type="button" class="clink" id="ctX">Cancel</button></div>
+    </aside></div></div>`;
   cd.showModal();
   const $c = s => cd.querySelector(s);
+  const err = (m, bad) => { $c('#ctErr').textContent = m; $c('#ctErr').classList.toggle('bad', !!bad); };
   $c('#ctX').onclick = () => cd.close();
   $c('#ctClose').onclick = () => cd.close();
   const {data: items, error} = await db.from('items').select('id,sku,name,category,karat,color,stones,size,price,photo_path,audience,catalogue').is('deleted_at', null).neq('audience', 'Hidden').order('sku');
-  if (error) { $c('#ctLoad').textContent = 'Could not load pieces: ' + error.message; return; }
+  if (error) { $c('#ctShown').textContent = 'Could not load pieces: ' + error.message; return; }
   const need = [...new Set(items.map(i => i.photo_path).filter(p => p && !THUMB[p]))];
   for (let k = 0; k < need.length; k += 200) {
     const {data} = await db.storage.from('item-photos').createSignedUrls(need.slice(k, k + 200), 60 * 60 * 6);
     (data || []).forEach(d => { if (d.signedUrl) THUMB[d.path] = d.signedUrl; });
   }
-  $c('#ctLoad').remove();
   let {data: ex} = await db.from('customer_catalogues').select('id,token,pin,show_prices,items,expires_at').eq('customer_id', cust.id).maybeSingle();
-  if (ex) { const skus = new Set((ex.items || []).map(x => x.sku)); items.forEach(i => { if (skus.has(i.sku)) sel.add(i.id); }); $c('#ctP').checked = !!ex.show_prices; $c('#ctGo').textContent = 'Save catalogue'; }
-  const ymd = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-  const dmy = fmtDT;
-  const today = nowL(); $c('#ctExp').min = today;
+  if (ex) { const skus = new Set((ex.items || []).map(x => x.sku)); items.forEach(i => { if (skus.has(i.sku)) sel.add(i.id); }); $c('#ctP').checked = !!ex.show_prices; }
+
+  /* link expiry: No expiry / 7 days / 30 days / Pick date… (an existing expiry stays as it is) */
+  let expMode = ex && ex.expires_at ? 'pick' : 'none';
   if (ex && ex.expires_at) $c('#ctExp').value = dtL(ex.expires_at);
-  const expNote = () => { const v = $c('#ctExp').value; $c('#ctExpN').textContent = !v ? 'Leave empty for no expiry' : v < nowL() ? 'Expired on ' + dmy(v) + '. Pick a new date and save to reopen it.' : 'The link stops working on ' + dmy(v) + '.'; };
-  $c('#ctExpX').onclick = () => { $c('#ctExp').value = ''; expNote(); };
-  $c('#ctExp').onchange = expNote; expNote();
-  let savedExp = ex && ex.expires_at ? dtL(ex.expires_at) : '';
-  const showLink = (token, note, pin) => {
-    const url = CAT_BASE + '/c.html?c=' + token;
-    const upd = () => { $c('#ctWa').href = 'https://wa.me/' + waNumber($c('#ctTel').value) + '?text=' + encodeURIComponent($c('#ctMsg').value.trim() + '\n' + url + (pin ? '\nהקוד האישי שלך: ' + pin : '') + (savedExp ? '\nבתוקף עד: ' + dmy(savedExp) : '')); };
-    upd(); $c('#ctTel').oninput = upd; $c('#ctMsg').oninput = upd;
-    $c('#ctOpen').href = url;
-    $c('#ctCopy').textContent = 'Copy link';
-    $c('#ctCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $c('#ctCopy').textContent = 'Link copied'; } catch (e) { err(url); } };
-    $c('#ctDone').style.display = 'block';
-    $c('#ctDone b').textContent = note + (pin ? ' Customer code: ' + pin + '.' : '') + (savedExp ? (savedExp < nowL() ? ' Expired on ' : ' Valid until ') + dmy(savedExp) + '.' : '');
+  $c('#ctExp').min = nowL();
+  const expVal = () => expMode === 'none' ? '' : expMode === 'pick' ? $c('#ctExp').value : dtL(Date.now() + (+expMode) * 864e5);
+  const expNote = () => { const v = expVal(); $c('#ctExpN').textContent = !v ? 'The link keeps working until you change it.' : v < nowL() ? 'Expired on ' + fmtDT(v) + '. Pick a new date and save to reopen it.' : 'The link stops working on ' + fmtDT(v) + '.'; };
+  const setExp = m => {
+    expMode = m;
+    cd.querySelectorAll('[data-exp]').forEach(b => { const on = b.dataset.exp === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    $c('#ctExp').hidden = m !== 'pick';
+    if (m === 'pick' && !$c('#ctExp').value) $c('#ctExp').value = dtL(Date.now() + 14 * 864e5);
+    expNote();
   };
-  if (ex) showLink(ex.token, cust.name + ' already has a catalogue. Change the pieces and press Save, or send the existing link.', ex.pin);
+  $c('.cexp').onclick = e => { const b = e.target.closest('[data-exp]'); if (b) setExp(b.dataset.exp); };
+  $c('#ctExp').onchange = expNote;
+  setExp(expMode);
+  let savedExp = ex && ex.expires_at ? dtL(ex.expires_at) : '';
+
+  /* the customer's link and code (saving keeps the same link and the same code) */
+  let cur = ex ? {token: ex.token, pin: ex.pin} : null;
+  const linkUrl = () => cur ? CAT_BASE + '/c.html?c=' + cur.token : '';
+  const waUrl = () => { const u = linkUrl(); const txt = $c('#ctMsg').value.trim() + (u ? '\n' + u : '') + (cur && cur.pin ? '\nהקוד האישי שלך: ' + cur.pin : '') + (savedExp ? '\nבתוקף עד: ' + fmtDT(savedExp) : ''); return 'https://wa.me/' + waFull($c('#ctCc').value, $c('#ctTel').value) + '?text=' + encodeURIComponent(txt); };
+  const showLink = note => {
+    const u = linkUrl();
+    $c('#ctOpen').href = u;
+    $c('#ctCopy').textContent = 'Copy link';
+    $c('#ctCopy').onclick = async () => { try { await navigator.clipboard.writeText(u); $c('#ctCopy').textContent = 'Link copied'; } catch (e) { err(u); } };
+    $c('#ctDoneT').textContent = note; $c('#ctDone').hidden = false;
+    if (cur && cur.pin) { $c('#ctCode').textContent = cur.pin; $c('#ctTag').hidden = false; }
+  };
+  if (ex) showLink(nm1 + ' already has a catalogue. Change the pieces and save, or resend the link.');
+
   [...new Set(items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true})).forEach(z => $c('#ctZ').insertAdjacentHTML('beforeend', `<option>${h(z)}</option>`));
-  let shown = [];
-  const count = () => { $c('#ctN').textContent = sel.size + (sel.size === 1 ? ' piece selected' : ' pieces selected'); };
+  let shown = [], onlySel = false;
+  const count = () => {
+    $c('#ctN').textContent = sel.size; $c('#ctNl').textContent = sel.size === 1 ? 'piece' : 'pieces'; $c('#ctOnlyN').textContent = sel.size;
+    const pick = items.filter(i => sel.has(i.id)), max = 10;
+    $c('#ctTh').innerHTML = pick.slice(0, max).map(i => `<span title="${h(i.sku)}">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="">` : h(i.sku)}</span>`).join('') + (pick.length > max ? `<span>+${pick.length - max}</span>` : '');
+  };
+  const card = i => `<button type="button" class="ci${sel.has(i.id) ? ' on' : ''}" data-ci="${i.id}" aria-pressed="${sel.has(i.id)}"><span class="tk">${TICK}</span><div class="ph">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="" loading="lazy">` : '<span class="muted">No photo</span>'}</div><div class="lb"><b>${h(i.sku)}</b><span>${h(title(i))}${i.size ? ' · ' + h(i.size) : ''}</span></div></button>`;
   const draw = () => {
     const q = $c('#ctQ').value.toLowerCase(), c = $c('#ctC').value, a = $c('#ctA').value, k = $c('#ctK').value, z = $c('#ctZ').value;
-    shown = items.filter(i => (!c || i.category === c) && (!a || (i.audience || 'Both') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, title(i)].join(' ').toLowerCase().includes(q));
-    $c('#ctShown').textContent = shown.length + ' of ' + items.length + ' pieces shown';
-    $c('#ctG').innerHTML = shown.length ? shown.map(i => `<button type="button" class="ci${sel.has(i.id) ? ' on' : ''}" data-ci="${i.id}"><span class="tk">✓</span><div class="ph">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="" loading="lazy">` : '<span class="muted">No photo</span>'}</div><div class="lb"><b>${h(i.sku)}</b>${h(title(i))}</div></button>`).join('') : '<p class="muted">No pieces match.</p>';
+    shown = items.filter(i => (!onlySel || sel.has(i.id)) && (!c || i.category === c) && (!a || (i.audience || 'Both') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, title(i)].join(' ').toLowerCase().includes(q));
+    $c('#ctShown').textContent = shown.length + (shown.length === 1 ? ' piece shown' : ' pieces shown');
+    $c('#ctG').innerHTML = shown.length ? shown.map(card).join('') : `<p class="muted">${onlySel ? 'No pieces selected yet.' : 'No pieces match.'}</p>`;
   };
-  $c('#ctQ').oninput = draw; ['#ctC','#ctA','#ctK','#ctZ'].forEach(id => $c(id).onchange = draw);
-  $c('#ctG').onclick = e => { const b = e.target.closest('[data-ci]'); if (!b) return; const id = +b.dataset.ci; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); count(); };
+  $c('#ctQ').oninput = draw; ['#ctC', '#ctA', '#ctK', '#ctZ'].forEach(id => $c(id).onchange = draw);
+  $c('#ctG').onclick = e => { const b = e.target.closest('[data-ci]'); if (!b) return; const id = +b.dataset.ci; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); b.setAttribute('aria-pressed', sel.has(id)); count(); };
+  $c('#ctOnly').onclick = () => { onlySel = !onlySel; $c('#ctOnly').classList.toggle('on', onlySel); $c('#ctOnly').setAttribute('aria-pressed', onlySel); draw(); };
   $c('#ctAll').onclick = () => { shown.forEach(i => sel.add(i.id)); draw(); count(); };
   $c('#ctNone').onclick = () => { sel.clear(); draw(); count(); };
   draw(); count();
-  const err = (m, bad) => { $c('#ctErr').textContent = m; $c('#ctErr').classList.toggle('bad', !!bad); };
+
   $c('#ctPv').onclick = () => {
     const pick = items.filter(i => sel.has(i.id)), prices = $c('#ctP').checked;
-    pv.innerHTML = `<button type="button" class="pvx" aria-label="Close preview" title="Close">&times;</button><div class="pvbar">Preview: this is how ${h(cust.name)} will see the catalogue</div><header><p class="pvlogo">Albert Lebar</p><p class="pvtag">Fine Jewellery · Diamond Exchange, Ramat Gan</p><p class="pvfor">Selected for ${h(cust.name)}</p></header><main>${pick.length ? `<div class="pvgrid">${pick.map(i => `<article class="pvcard"><div class="pvph">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="">` : '<span class="pvno">Photo on request</span>'}</div><div class="pvtx"><h3>${h(title(i))}</h3><div class="pvcode">${h(i.sku)}</div>${[metal(i), i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="pvdet">${h(x)}</div>`).join('')}${prices && Number(i.price) > 0 ? `<div class="pvprice">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="pvask">Price on request</div>'}</div></article>`).join('')}</div>` : '<p class="pvmsg">No pieces selected yet.</p>'}</main>`;
+    pv.innerHTML = `<button type="button" class="pvx" aria-label="Close preview" title="Close">&times;</button><div class="pvbar">Preview: this is how ${h(nm1)} will see the catalogue</div><header><p class="pvlogo">Albert Lebar</p><p class="pvtag">Fine Jewellery · Diamond Exchange, Ramat Gan</p><p class="pvfor">Selected for ${h(nm1)}</p></header><main>${pick.length ? `<div class="pvgrid">${pick.map(i => `<article class="pvcard"><div class="pvph">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="">` : '<span class="pvno">Photo on request</span>'}</div><div class="pvtx"><h3>${h(title(i))}</h3><div class="pvcode">${h(i.sku)}</div>${[metal(i), i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="pvdet">${h(x)}</div>`).join('')}${prices && Number(i.price) > 0 ? `<div class="pvprice">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="pvask">Price on request</div>'}</div></article>`).join('')}</div>` : '<p class="pvmsg">No pieces selected yet.</p>'}</main>`;
     pv.querySelector('.pvx').onclick = () => pv.close();
     pv.showModal(); pv.scrollTop = 0;
   };
-  $c('#ctGo').onclick = async () => {
-    const tel = $c('#ctTel').value.trim(), num = waNumber(tel);
-    if (tel && (num.length < 9 || num.length > 15)) return err('The WhatsApp number looks incomplete. Fix it, or leave it empty to choose the contact in WhatsApp.', 1);
-    const exv = $c('#ctExp').value;
-    if (exv && exv < nowL()) return err('That time has already passed. Pick a later date and time, or press No expiry.', 1);
-    const go = $c('#ctGo'); go.disabled = true; err('Creating the catalogue…');
+  const busy = on => ['#ctSend', '#ctGo'].forEach(id => { $c(id).disabled = on; });
+  const telOk = () => { const t = $c('#ctTel').value.trim(), n = waFull($c('#ctCc').value, t); return !t || (n.length >= 9 && n.length <= 15); };
+  /* Save works as before: a customer who already has a catalogue keeps the same link and the same code */
+  const save = async () => {
+    if (!telOk()) { err('The WhatsApp number looks incomplete. Fix it, or leave it empty to choose the contact in WhatsApp.', 1); return false; }
+    const exv = expVal();
+    if (exv && exv < nowL()) { err('That time has already passed. Pick a later date and time, or choose No expiry.', 1); return false; }
+    busy(true); err(ex ? 'Saving the catalogue…' : 'Creating the catalogue…');
     const pick = items.filter(i => sel.has(i.id)), prices = $c('#ctP').checked;
     const paths = pick.map(i => i.photo_path).filter(Boolean), long = {};
     for (let k = 0; k < paths.length; k += 200) {
@@ -342,13 +448,24 @@ async function openPicker(cust) {
     const {data: row, error: e2} = ex
       ? await db.from('customer_catalogues').update(rec).eq('id', ex.id).select('token,pin').single()
       : await db.from('customer_catalogues').insert(Object.assign({customer_id: cust.id}, rec)).select('id,token,pin').single();
-    go.disabled = false;
-    if (!e2 && !ex) ex = row;
-    if (e2) return err('Could not create the catalogue: ' + e2.message, 1);
-    err(''); savedExp = exv;
-    showLink(row.token, 'Catalogue saved. The link stays the same for ' + cust.name + '.', row.pin);
+    busy(false);
+    if (e2) { err('Could not save the catalogue: ' + e2.message, 1); return false; }
+    if (!ex) ex = row;
+    cur = {token: row.token, pin: row.pin}; savedExp = exv;
+    err(''); showLink('Catalogue saved. The link stays the same for ' + nm1 + '.');
     TOK = null; tagRows();
-    go.textContent = 'Save catalogue';
+    return true;
+  };
+  $c('#ctGo').onclick = () => { save(); };
+  $c('#ctSend').onclick = async () => {
+    const t = $c('#ctTel').value.trim();
+    if (!t) { err('Add the WhatsApp number first.', 1); $c('#ctTel').focus(); return; }
+    if (!telOk()) { err('The WhatsApp number looks incomplete.', 1); $c('#ctTel').focus(); return; }
+    const win = window.open('', '_blank');           // opened on the click, so the browser does not block it after saving
+    const ok = await save();
+    if (!ok) { if (win) win.close(); return; }
+    const url = waUrl();
+    if (win) { try { win.opener = null; } catch (e) {} win.location.href = url; } else location.href = url;
   };
 }
 
