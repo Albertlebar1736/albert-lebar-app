@@ -106,6 +106,50 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 .oty p{font-size:16px;line-height:1.6;color:#444;margin:0 0 6px}
 .oty .rq{font:500 13px 'Cormorant Garamond',Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#9C814D;margin:22px 0 26px}
 .oty .wa{display:inline-block;margin-top:18px;color:#141414;font-size:15px}
+/* Cart (Albert, Dec 8): order request for several pieces; prices stay on request, no payment */
+header{position:relative}
+.bag{position:fixed;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.08);top:24px;right:max(20px,calc((100vw - 1180px)/2 + 20px));width:50px;height:50px;border:1px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#141414;padding:0}
+.bag:hover{border-color:#141414}
+.bag:focus-visible,.abtn:focus-visible,#cart button:focus-visible,#cart select:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+.bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
+.abtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer}
+.abtn:hover{background:#264D30;border-color:#264D30}
+.abtn.on{background:#e4f0e5;color:#2F5D3A;border-color:#b7d3bb}
+.abtn.on:hover{background:#d6e9d8}
+#cart{margin:0 0 0 auto;padding:0;border:0;border-left:1px solid var(--line);width:min(460px,100vw);max-width:100vw;height:100%;max-height:100%;background:#fbfaf6}
+#cart::backdrop{background:rgba(20,20,20,.45)}
+.cp{display:flex;flex-direction:column;height:100%;font-family:Inter,system-ui,sans-serif;color:#141414}
+.chd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.chd h2{font:600 27px/1.2 'Cormorant Garamond',Georgia,serif;margin:0}.chd h2 span{color:var(--mute);font-weight:500}
+.cx{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:24px;line-height:1;cursor:pointer;color:#141414}
+.cbd{flex:1;overflow-y:auto;padding:4px 20px 20px}
+.cl{list-style:none;margin:0;padding:0}
+.cl li{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cim{flex:none;width:78px;height:78px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--mute);text-align:center}
+.cim img{width:100%;height:100%;object-fit:contain}
+.cin{flex:1;min-width:0}
+.cin b{display:block;font-size:15px;font-weight:600}.cin .cc{font-weight:500;color:var(--mute);letter-spacing:.06em}
+.cd{font-size:13px;line-height:1.45;color:#555;margin-top:2px}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
+.crow select{min-height:40px;max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;font:400 14px Inter,system-ui,sans-serif;color:#141414}
+.crow select.bad{border:2px solid #b3261e}
+.cq{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cq button{width:40px;height:40px;border:0;background:none;font-size:19px;cursor:pointer;color:#141414}
+.cq button:disabled{color:#c9c9c9;cursor:default}
+.cq span{min-width:24px;text-align:center;font-size:15px}
+.crm{border:0;background:none;padding:8px 2px;font:400 13px Inter,system-ui,sans-serif;color:#555;text-decoration:underline;cursor:pointer}
+.cerr{color:#b3261e;font-size:13px;font-weight:600}
+.cnl{display:block;font-size:14px;color:#5b5b5b;margin:18px 0 8px}
+#cNote{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:400 15px Inter,system-ui,sans-serif;color:#141414;resize:vertical;background:#fff;box-sizing:border-box}
+#cNote:focus{outline:2px solid #9C814D;outline-offset:1px}
+.cft{border-top:1px solid var(--line);padding:14px 20px calc(16px + env(safe-area-inset-bottom));background:#fbfaf6;display:grid;gap:10px}
+.cfn{margin:0;font-size:13px;line-height:1.5;color:#6b6b6b}
+.cft .oerr{margin:0}.cft .oerr:empty{display:none}
+.cmore{min-height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;color:#141414}
+.cmore:hover{border-color:#141414}
+.cempty{color:var(--mute);font-size:15px;line-height:1.6;padding:34px 6px;text-align:center}
+#cart .oty{padding-top:12px}#cart .chd.ty{border-bottom:0}
+@media(max-width:600px){header{padding-top:64px}.bag{top:12px;right:12px;width:46px;height:46px}#cart{width:100vw;border:0}.chd{padding:12px 16px}.cbd{padding:4px 16px 16px}.cft{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
@@ -114,10 +158,12 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
   <p class="tag"><span>Fine Jewellery</span><span>Diamond Exchange · Ramat Gan</span></p>
   <hr class="rule">
   <p class="for" id="for"></p>
+  <button type="button" class="bag" id="bag" hidden aria-label="Your selection, 0 pieces" title="Your selection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="bdg" id="bagN" hidden>0</span></button>
 </header>
 <main id="main"><p class="msg">Loading your catalogue…</p></main>
 <footer>Albert Lebar · Gold &amp; Diamond Jewellery</footer>
 <dialog id="od" aria-label="Order request"></dialog>
+<dialog id="cart" aria-labelledby="cTitle"></dialog>
 <dialog id="zoom"><img id="zimg" alt=""></dialog>
 <script>
 (() => {
@@ -151,10 +197,11 @@ const show = d => {
       <div class="tx"><p class="mk">Albert Lebar</p><h2>${h(i.title)}</h2><div class="code">${h(i.sku)}</div>
       ${[i.metal, i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="det">${h(x)}</div>`).join('')}
       ${d.show_prices && i.price ? `<div class="price">₪${Math.round(i.price).toLocaleString('en-US')}</div>` : '<div class="ask">Price on request</div>'}
-      ${/^ring/i.test(i.title || '') ? `<button type="button" class="obtn" data-o="${h(i.sku)}">Order this ring</button>` : ''}
+      <button type="button" class="abtn" data-a="${h(i.sku)}">+ Add to cart</button>
       </div></article>`).join('')}<p class="fe" hidden>No pieces match. Press All to see everything.</p></div>`;
   CUR = d;
   thumbs(d.items);
+  cartReady();
 };
 /* More photos per piece: sign the extra photos and show them as small thumbnails under the main photo */
 const thumbs = async items => {
@@ -298,6 +345,100 @@ const filt = () => {
 };
 main.addEventListener('change', e => { if (e.target.closest('.fb select')) filt(); });
 main.addEventListener('click', e => { if (!e.target.closest('#fAll')) return; main.querySelectorAll('.fb select').forEach(x => x.value = ''); filt(); });
+
+/* ---------- Cart (Albert, Dec 8): several pieces in one order request. Prices stay on request; no payment.
+   The cart is kept in this browser for this customer's catalogue link, so it is still there when they come back. ---------- */
+const cartEl = document.getElementById('cart'), bag = document.getElementById('bag');
+const CK = 'alcart_' + token;
+let CART = [], NOTE = '';
+try { const v = JSON.parse(localStorage.getItem(CK) || '{}'); CART = Array.isArray(v.items) ? v.items : []; NOTE = typeof v.note === 'string' ? v.note : ''; } catch (e) {}
+const saveCart = () => { try { CART.length || NOTE ? localStorage.setItem(CK, JSON.stringify({items: CART, note: NOTE})) : localStorage.removeItem(CK); } catch (e) {} };
+const itemOf = sku => (CUR && CUR.items || []).find(x => x.sku === sku);
+const NOT_SURE = 'Not sure, please help';
+/* Size list only for pieces that have sizes: rings (EU) and bracelets / bangles (wrist, cm) */
+const sizeOpts = i => {
+  if (!i) return null;
+  const t = i.title || '';
+  let l = /^ring/i.test(t) ? Array.from({length: 23}, (_, n) => 'EU ' + (44 + n)) : /^(bracelet|bangle)/i.test(t) ? ['15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] : null;
+  if (!l) return null;
+  if (i.size && !l.includes(i.size)) l = [String(i.size), ...l];
+  return [...l, NOT_SURE];
+};
+const pieces = () => CART.reduce((a, c) => a + c.qty, 0);
+const pcs = n => n + (n === 1 ? ' piece' : ' pieces');
+const sync = () => {
+  const n = pieces(), bn = document.getElementById('bagN');
+  bn.textContent = n; bn.hidden = !n;
+  bag.setAttribute('aria-label', 'Your selection, ' + pcs(n));
+  main.querySelectorAll('[data-a]').forEach(b => { const on = CART.some(c => c.sku === b.dataset.a); b.classList.toggle('on', on); b.textContent = on ? '✓ Added' : '+ Add to cart'; });
+};
+const cartReady = () => {
+  const before = CART.length;
+  CART = CART.filter(c => c && itemOf(c.sku)).map(c => ({sku: c.sku, size: String(c.size || ''), qty: Math.min(20, Math.max(1, parseInt(c.qty, 10) || 1))}));
+  if (CART.length !== before) saveCart();
+  bag.hidden = false; sync();
+};
+let BAD = new Set();
+const drawCart = () => {
+  const n = pieces(), sc = cartEl.querySelector('.cbd'), top = sc ? sc.scrollTop : 0;
+  cartEl.innerHTML = `<div class="cp"><div class="chd"><h2 id="cTitle">Your selection <span>· ${pcs(n)}</span></h2><button type="button" class="cx" data-cx aria-label="Close">&times;</button></div>
+  <div class="cbd">${CART.length ? `<ul class="cl">${CART.map((c, ix) => { const i = itemOf(c.sku), so = sizeOpts(i), bad = BAD.has(ix); return `<li data-ix="${ix}">
+    <div class="cim">${i.photo ? `<img src="${h(i.photo)}" alt="">` : 'Photo on request'}</div>
+    <div class="cin"><b>${h(i.title)} · <span class="cc">${h(i.sku)}</span></b><div class="cd">${h([i.metal, i.stones].filter(Boolean).join(' · '))}</div>
+    <div class="crow">${so ? `<select data-sz aria-label="Size for ${h(i.sku)}"${bad ? ' class="bad" aria-invalid="true"' : ''}><option value="">Size…</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>${bad ? '<span class="cerr" role="alert">Please choose a size</span>' : ''}` : ''}
+    <div class="cq"><button type="button" data-q="-1" aria-label="One less"${c.qty <= 1 ? ' disabled' : ''}>&minus;</button><span aria-label="Quantity">${c.qty}</span><button type="button" data-q="1" aria-label="One more"${c.qty >= 20 ? ' disabled' : ''}>+</button></div>
+    <button type="button" class="crm" data-rm>Remove</button></div></div></li>`; }).join('')}</ul>
+    <label class="cnl" for="cNote">Note for us (optional)</label><textarea id="cNote" maxlength="1000" placeholder="Engraving, changes, delivery date…">${h(NOTE)}</textarea>`
+    : '<p class="cempty">Your selection is empty.<br>Press “+ Add to cart” on a piece to add it here.</p>'}</div>
+  <div class="cft"><p class="cfn">Prices are set by the day’s gold price. We will contact you to confirm prices and details before anything is made or charged.</p>
+  <p class="oerr" id="cErr" role="alert"></p>
+  <button type="button" class="osend" id="cSend"${n ? '' : ' disabled'}>Send order request · ${pcs(n)}</button><button type="button" class="cmore" data-cx>Continue browsing</button></div></div>`;
+  const nb = cartEl.querySelector('.cbd'); if (nb) nb.scrollTop = top;
+};
+const openCart = () => { BAD = new Set(); drawCart(); if (!cartEl.open) cartEl.showModal(); const b = cartEl.querySelector('.cbd'); if (b) b.scrollTop = 0; };
+bag.addEventListener('click', openCart);
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const sku = b.dataset.a, i = itemOf(sku);
+  if (!CART.some(c => c.sku === sku)) { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1}); saveCart(); sync(); }
+  openCart();
+});
+cartEl.addEventListener('click', e => {
+  if (e.target === cartEl || e.target.closest('[data-cx]')) return cartEl.close();
+  const li = e.target.closest('li[data-ix]'), ix = li ? +li.dataset.ix : -1;
+  const q = e.target.closest('[data-q]');
+  if (q && ix >= 0) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.q)); saveCart(); sync(); return drawCart(); }
+  if (e.target.closest('[data-rm]') && ix >= 0) { CART.splice(ix, 1); BAD = new Set(); saveCart(); sync(); return drawCart(); }
+  if (e.target.closest('#cSend')) sendCart();
+});
+cartEl.addEventListener('change', e => {
+  const s = e.target.closest('[data-sz]'); if (!s) return;
+  const ix = +s.closest('li').dataset.ix; CART[ix].size = s.value; saveCart();
+  if (BAD.has(ix) && s.value) { BAD.delete(ix); drawCart(); }
+});
+cartEl.addEventListener('input', e => { if (e.target.id === 'cNote') { NOTE = e.target.value.slice(0, 1000); saveCart(); } });
+const sendCart = async () => {
+  const err = m => { const x = cartEl.querySelector('#cErr'); if (x) x.textContent = m; };
+  BAD = new Set(CART.map((c, ix) => sizeOpts(itemOf(c.sku)) && !c.size ? ix : -1).filter(x => x >= 0));
+  if (BAD.size) { drawCart(); err('Please choose a size for ' + (BAD.size === 1 ? 'the piece marked in red.' : 'the pieces marked in red.')); const f = cartEl.querySelector('select.bad'); if (f) { f.scrollIntoView({block: 'center'}); f.focus(); } return; }
+  if (!cred) return err('Please sign in again to send your request.');
+  const b = cartEl.querySelector('#cSend'); b.disabled = true; err('');
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_cart_order', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin, p_items: CART, p_note: NOTE})});
+    const d = await r.json();
+    if (!d || !d.ok) {
+      b.disabled = false;
+      if (d && d.reason === 'size') { BAD = new Set([CART.findIndex(c => c.sku === d.sku)]); drawCart(); return err('Please choose a size for the piece marked in red.'); }
+      return err(d && d.reason === 'busy' ? 'We already received several requests from you today. Please contact us directly.' : 'We could not send the request. Please try again, or contact us directly.');
+    }
+    const n = pieces(); CART = []; NOTE = ''; saveCart(); sync();
+    cartEl.innerHTML = `<div class="cp"><div class="chd ty"><span></span><button type="button" class="cx" data-cx aria-label="Close">&times;</button></div>
+    <div class="cbd"><div class="oty"><p class="olg">Albert Lebar</p><div class="gb" aria-hidden="true"></div><h2 id="cTitle">Thank you</h2>
+    <p>We received your order request for ${pcs(n)}.</p><p>We will contact you soon to confirm prices and details before anything is made or charged.</p>
+    <p class="rq">Request no. ${h(d.id)}</p><button type="button" class="osend" data-cx>Back to catalogue</button>
+    ${BIZ_WA ? `<a class="wa" href="https://wa.me/${BIZ_WA}" target="_blank" rel="noopener">Contact us on WhatsApp</a>` : ''}</div></div></div>`;
+  } catch (x) { b.disabled = false; err('Could not connect. Please try again in a moment.'); }
+};
 
 })();
 </script>
