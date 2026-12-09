@@ -44,23 +44,41 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .phead .pacts .invbar .ib .btn{min-height:48px;width:auto;padding:0 20px}
 @media (max-width:900px){.phead .pacts .invbar{grid-template-columns:1fr 1fr}.phead .pacts .invbar .sq,.phead .pacts .invbar .ib{grid-column:1/-1}.phead .pacts .invbar .ib{margin-left:0}.phead .pacts .invbar .ib .btn{width:100%}}
 .cnt{color:var(--mute);font-size:14px;margin:16px 0 8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
-.mc{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,260px);gap:16px}
+/* Product card (Albert, Dec 9, "Inventory product card" new design) */
+.mc{width:260px;background:#fff;border:1px solid #E3E6DA;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s}
 .mc:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}
-.mc .mact{display:flex;gap:8px;align-items:center;padding:0 16px 16px;margin-top:auto}
-.mc .mact .bin{margin-left:auto;padding-inline:9px;display:inline-flex;align-items:center}
-.mc .mact .cam{padding-inline:9px;display:inline-flex;align-items:center}
-.mc .mact .bin.sure{color:#fff;background:var(--red);border-color:var(--red)}
-.mc .im{aspect-ratio:1/1;background:#fff;display:flex;align-items:center;justify-content:center}
-.mc .im img{width:84%;height:84%;object-fit:contain}
+.mc .im{position:relative;height:200px;background:#fff;display:flex;align-items:center;justify-content:center;touch-action:pan-y;user-select:none}
+.mc .im img{max-width:86%;max-height:84%;object-fit:contain;-webkit-user-drag:none}
 .mc .im .no{color:var(--mute);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-.mc .tx{padding:14px 20px 20px}
-.mc .code{font:600 24px/1.2 Inter,system-ui,sans-serif;color:var(--ink)}
-.mc .aud{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
-.mc .aud::before{content:'·';margin:0 8px 0 6px;letter-spacing:0}
-.mc h3{font:500 30px/1.15 'Cormorant Garamond',Georgia,serif;margin:10px 0 8px;color:var(--ink)}
-.mc .st{font-size:13px;color:var(--mute)}
-.mc .st .red{color:var(--red)}
+.mc .im .ar{position:absolute;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08);display:grid;place-items:center;font-size:18px;line-height:1;color:var(--ink);cursor:pointer;padding:0 0 2px}
+.mc .im .ar.l{left:8px}.mc .im .ar.r{right:8px}
+.mc .im .ar:hover{border-color:#141414}
+.mc .im .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.mc .im .dots i{width:6px;height:6px;border-radius:50%;background:#d9dccf}
+.mc .im .dots i.on{background:#2F5D3A}
+.mc .tx{padding:12px 16px 4px}
+.mc .ln{display:flex;justify-content:space-between;gap:10px;font:400 15px/1.3 Inter,system-ui,sans-serif;color:#ABA89F}
+.mc .ln span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .ln span:last-child{flex:none;font-variant-numeric:tabular-nums;cursor:default}
+.mc h3{font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px;color:var(--ink)}
+.mc .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 16px;padding:10px 0;border-top:1px solid #E3E6DA;font-size:14px;color:var(--ink);cursor:pointer}
+.mc .sw input{position:absolute;opacity:0;width:1px;height:1px}
+.mc .sw i{position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:#d5d8cd;transition:background .15s}
+.mc .sw i::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+.mc .sw input:checked+i{background:#2F5D3A}
+.mc .sw input:checked+i::after{transform:translateX(18px)}
+.mc .sw input:focus-visible+i{outline:2px solid var(--gold);outline-offset:2px}
+.mc .sw input:disabled+i{opacity:.5}body.ro .mc .sw{cursor:default}
+.mc .mact{display:flex;gap:8px;align-items:center;padding:6px 16px 16px;margin-top:auto}
+.mc .mact .sp{flex:1}
+.mc .ib2{width:40px;height:40px;flex:none;border:1px solid #E3E6DA;border-radius:10px;background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0}
+.mc .ib2:hover{border-color:#141414}
+.mc .ib2:focus-visible,.mc .im .ar:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mc .ib2.cart{color:#2F5D3A}
+.mc .ib2.cart.on{background:#e4f0e5;border-color:#b7d3bb}
+.mc .ib2.bin{color:var(--red)}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}.mc{width:100%}}
 body.ro [data-add],body.ro [data-bin],body.ro [data-img],body.ro [data-adj],body.ro [data-restore],body.ro [data-purge],body.ro #tf,body.ro [data-tdel]{display:none!important}
 body.ro #dlgForm button[value="save"],body.ro #dlgForm #fDel{display:none!important}
 body.no-rfid .rfid{display:none!important}
@@ -233,12 +251,31 @@ const describe = i => SINGULAR[i.category] || i.category || i.name || '';
 const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>';
 const CAMERA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
 const qtyLine = i => { const q = num(i.qty); return `<div class="st">Quantity: ${q ? q : '<span class="red">0</span>'}</div>`; };
-const modelCard = i => `<div class="mc" title="${esc(i.name)}">
-  <div class="im">${i.photo_path && PHOTO[i.photo_path] ? `<img src="${esc(PHOTO[i.photo_path])}" alt="${esc(i.name)}" loading="lazy">` : '<span class="no">No photo</span>'}</div>
-  <div class="tx"><div><span class="code">${esc(i.sku)}</span><span class="aud">${esc(i.audience || 'Hidden')}</span></div>
-  <h3>${esc(describe(i))}</h3>${qtyLine(i)}</div>
-  <div class="mact"><button type="button" class="btn sm" data-edit="${i.id}">Edit Product</button><button type="button" class="btn sm cam" data-img="${i.id}" aria-label="Select images for ${esc(i.sku)}" title="Select images">${CAMERA}</button><button type="button" class="btn sm bin" data-bin="${i.id}" aria-label="Delete ${esc(i.sku)}" title="Delete">${TRASH}</button></div>
-  <input type="file" accept="image/*" hidden data-file="${i.id}"></div>`;
+const PEN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const BAGPLUS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3M12 12.5v5M9.5 15h5"/></svg>';
+/* Dec 9: photo slider (main photo first, then More photos), code · brand and stock, Show in catalogue switch, 4 icon buttons */
+const photosOf = i => [i.photo_path, ...(Array.isArray(i.photos) ? i.photos : [])].filter((p, k, a) => p && a.indexOf(p) === k);
+const modelCard = i => { const ph = photosOf(i), many = ph.length > 1, sku = esc(i.sku); return `<div class="mc" title="${esc(i.name)}">
+  <div class="im" data-ph="${esc(JSON.stringify(ph))}" data-n="0">${ph[0] && PHOTO[ph[0]] ? `<img src="${esc(PHOTO[ph[0]])}" alt="${esc(i.name)}" loading="lazy" draggable="false">` : '<span class="no">No photo</span>'}${many ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">‹</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">›</button><div class="dots" aria-hidden="true">${ph.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
+  <div class="tx"><div class="ln"><span>${sku}${i.catalogue ? ' · ' + esc(i.catalogue) : ''}</span><span title="In stock">${num(i.qty)}</span></div>
+  <h3>${esc(describe(i))}</h3></div>
+  <label class="sw"><span>Show in catalogue</span><input type="checkbox" role="switch" data-cat="${i.id}"${i.in_catalogue ? ' checked' : ''}${ME.ro ? ' disabled' : ''} aria-label="Show ${sku} in catalogue"><i></i></label>
+  <div class="mact"><button type="button" class="ib2 cart" data-ia="${sku}" data-iid="${i.id}" aria-label="Add ${sku} to cart" title="Add to cart">${BAGPLUS}</button><span class="sp"></span><button type="button" class="ib2" data-edit="${i.id}" aria-label="Edit ${sku}" title="Edit">${PEN}</button><button type="button" class="ib2 cam" data-img="${i.id}" aria-label="Photos for ${sku}" title="Photos">${CAMERA}</button><button type="button" class="ib2 bin" data-bin="${i.id}" aria-label="Delete ${sku}" title="Delete">${TRASH}</button></div>
+  <input type="file" accept="image/*" hidden data-file="${i.id}"></div>`; };
+/* move the photo slider of one card */
+async function slide(im, d) {
+  const ph = JSON.parse(im.dataset.ph || '[]'); if (ph.length < 2) return;
+  const n = (+im.dataset.n + d + ph.length) % ph.length; im.dataset.n = n;
+  if (!PHOTO[ph[n]]) await signPhotos([ph[n]]);
+  if (+im.dataset.n !== n) return;
+  let img = im.querySelector('img'), no = im.querySelector('.no');
+  if (PHOTO[ph[n]]) { if (!img) { img = document.createElement('img'); img.draggable = false; img.alt = ''; im.prepend(img); } img.src = PHOTO[ph[n]]; if (no) no.remove(); }
+  else { if (img) img.remove(); if (!no) im.insertAdjacentHTML('afterbegin', '<span class="no">No photo</span>'); }
+  im.querySelectorAll('.dots i').forEach((x, k) => x.classList.toggle('on', k === n));
+}
+let swipe = null;
+document.addEventListener('pointerdown', e => { const im = e.target.closest('.mc .im[data-ph]'); swipe = im && !e.target.closest('.ar') ? {im, x: e.clientX, y: e.clientY} : null; });
+document.addEventListener('pointerup', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, im = swipe.im; swipe = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) slide(im, dx < 0 ? 1 : -1); });
 async function uploadPhoto(it, file) {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${String(it.sku || 'item').replace(/[^\w-]/g, '_')}/${Date.now()}.${ext}`;
@@ -439,6 +476,17 @@ function show() {
 window.addEventListener('hashchange', show);
 
 $('#view').addEventListener('change', e => {
+  const cat = e.target.closest('[data-cat]');
+  if (cat) {
+    const it = S.items.find(i => i.id === +cat.dataset.cat), on = cat.checked; if (!it) return;
+    cat.disabled = true;
+    sb.from('items').update({in_catalogue: on}).eq('id', it.id).then(({error}) => {
+      cat.disabled = false;
+      if (error) { cat.checked = !on; return toast('Could not save: ' + error.message); }
+      it.in_catalogue = on; toast(on ? 'Shown in catalogue' : 'Hidden from catalogue');
+    });
+    return;
+  }
   const fi = e.target.closest('[data-file]'); if (!fi || !fi.files[0]) return;
   const it = S.items.find(i => i.id === +fi.dataset.file); if (it) uploadPhoto(it, fi.files[0]);
 });
@@ -446,11 +494,13 @@ $('#view').addEventListener('click', async e => {
   const add = e.target.closest('[data-add]'); if (add) return openForm(add.dataset.add);
   const ed = e.target.closest('[data-edit]');
   if (ed) { const it = S.items.find(i => i.id === +ed.dataset.edit); if (it) openForm('items', it); return; }
+  const sl = e.target.closest('[data-sl]'); if (sl) return slide(sl.closest('.im'), +sl.dataset.sl);
   const im = e.target.closest('[data-img]');
   if (im) { const fi = $(`[data-file="${im.dataset.img}"]`); if (fi) fi.click(); return; }
   const bin = e.target.closest('[data-bin]');
   if (bin) {
-    if (bin.dataset.sure !== '1') { bin.dataset.sure = '1'; bin.classList.add('sure'); bin.title = 'Click again to delete'; toast('Click the bin again to delete'); return; }
+    if (bin.classList.contains('ib2')) { if (!confirm('Are you sure? This moves the product to Recently Deleted.')) return; }
+    else if (bin.dataset.sure !== '1') { bin.dataset.sure = '1'; bin.classList.add('sure'); bin.title = 'Click again to delete'; toast('Click the bin again to delete'); return; }
     const {error} = await sb.from('items').update({deleted_at: new Date().toISOString()}).eq('id', +bin.dataset.bin);
     if (error) return toast(error.message);
     await load('items'); toast('Moved to Recently Deleted'); return show();

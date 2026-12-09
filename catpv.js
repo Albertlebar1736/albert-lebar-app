@@ -164,7 +164,7 @@ function sync() {
   CART = CART.filter(c => itemOf(c.sku));
   const n = pieces();
   document.querySelectorAll('.cpv [data-bag], .ib [data-bag]').forEach(b => { b.setAttribute('aria-label', 'Your selection, ' + pcs(n)); const d = b.querySelector('.bdg'); d.textContent = n; d.hidden = !n; });
-  document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); b.textContent = on ? '✓ Added' : '+ Add to cart'; });
+  document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); if (b.classList.contains('ib2')) { b.title = on ? 'In cart' : 'Add to cart'; b.setAttribute('aria-pressed', on); } else b.textContent = on ? '✓ Added' : '+ Add to cart'; });
 }
 let dlg = null;
 function drawCart() {
@@ -225,7 +225,9 @@ const invCards = () => {
     card.querySelector('.tx').insertAdjacentHTML('beforeend', `<button type="button" class="abtn" data-ia="${h(sku)}" data-iid="${h(id.edit)}">+ Add to cart</button>`);
     added = true;
   });
-  if (added) sync();   /* only after adding buttons, so this observer does not loop */
+  if (!added && !document.querySelector('#inv .mc [data-ia]:not([data-synced])')) return;
+  document.querySelectorAll('#inv .mc [data-ia]').forEach(b => b.dataset.synced = '1');
+  sync();   /* only when new buttons appeared, so this observer does not loop */
 };
 document.addEventListener('click', async e => {
   if (e.target.closest('.ib [data-bag]')) return openCart();
