@@ -393,7 +393,7 @@ const attach = () => {
   }
   if (!form.querySelector('.pcs')) {
     const sec = document.createElement('div'); sec.className = 'pcs';
-    box.after(sec); drawList();
+    box.after(sec); L.open = null; L.draft = null; drawList();
   }
 };
 new MutationObserver(attach).observe(form, {childList: true, subtree: true});
