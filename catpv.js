@@ -83,6 +83,50 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .ib .bag:hover{border-color:#141414}
 .ib .bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
 @media(max-width:900px){.phead .pacts .invbar .ib:has(.bag) .btn{flex:1 1 auto}}
+/* Card (Albert, Dec 9): the same "Catalogue card" design as the customer catalogue: photo slider, code · name, price, View and Add to cart icons */
+.cpv .gr{grid-template-columns:repeat(auto-fill,260px);justify-content:center;gap:24px}
+.cpv .cd{width:260px;border:1px solid #E3E6DA;border-radius:18px;background:#fff}
+.cpv .cd .ph{position:relative;height:220px;aspect-ratio:auto;cursor:pointer;user-select:none;touch-action:pan-y;border-bottom:1px solid #E3E6DA}
+.cpv .cd .ph img{max-width:88%;max-height:86%;width:auto;height:auto;object-fit:contain;-webkit-user-drag:none}
+.cpv .ar,#apVw .ar{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;display:grid;place-items:center;cursor:pointer;color:#141414;padding:0}
+.cpv .ar:hover,#apVw .ar:hover{border-color:#141414}.cpv .ar.l,#apVw .ar.l{left:10px}.cpv .ar.r,#apVw .ar.r{right:10px}
+.cpv .dts,#apVw .dts{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.cpv .dts i,#apVw .dts i{width:7px;height:7px;border-radius:50%;background:#d6d4cc}.cpv .dts i.on,#apVw .dts i.on{background:#141414}
+.cpv .cd .tx{padding:16px;border-top:0;text-align:center}
+.cpv .tl{display:flex;justify-content:center}
+.cpv .tl h3{position:relative;font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;margin:0;color:#141414;text-align:center}
+.cpv .tl .cc{position:absolute;right:100%;bottom:.28em;margin-right:8px;font:400 15px/1 Inter,system-ui,sans-serif;color:#ABA89F;white-space:nowrap}
+.cpv .tl.wide h3{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 6px}.cpv .tl.wide .cc{position:static;margin:0}
+.cpv .pz,#apVw .pz{font:italic 400 17px/1.4 'Cormorant Garamond',Georgia,serif;color:#8A877E;text-align:center;margin-top:6px}
+.cpv .icr{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.cpv .cib{width:40px;height:40px;border-radius:10px;border:1px solid #E3E6DA;background:none;display:grid;place-items:center;cursor:pointer;color:#141414;padding:0}
+.cpv .cib:hover{background:#f6f7f2}
+.cpv .cib.ad{color:#2F5D3A;border-color:#2F5D3A}.cpv .cib.ad:hover{background:#eef5ef}.cpv .cib.ad.on{background:#e4f0e5}
+.cpv .cib:focus-visible,.cpv .ar:focus-visible,#apVw button:focus-visible,.cpv .cd .ph:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+#apFlash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#141414;color:#fff;font:500 15px Inter,system-ui,sans-serif;padding:12px 20px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+#apFlash.on{opacity:1}
+#apVw{border:0;padding:0;border-radius:18px;width:min(880px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#141414}
+#apVw::backdrop{background:rgba(20,20,20,.6)}
+#apVw .vb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:28px}
+#apVw .vx{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2;color:#141414}
+#apVw .vp{position:relative;height:420px;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;user-select:none;touch-action:pan-y}
+#apVw .vp img{max-width:92%;max-height:92%;object-fit:contain;-webkit-user-drag:none}
+#apVw .vp .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b6b6b}
+#apVw .vt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#apVw .vt button{width:58px;height:58px;padding:3px;border:1px solid #E3E6DA;border-radius:8px;background:#fff;cursor:pointer}
+#apVw .vt button.on{border-color:#141414}
+#apVw .vt img{width:100%;height:100%;object-fit:contain;display:block}
+#apVw .vi{display:flex;flex-direction:column;padding-top:18px}
+#apVw .vc{font:400 15px Inter,system-ui,sans-serif;color:#ABA89F}
+#apVw h3{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;margin:4px 0 6px}
+#apVw .pz{text-align:left;font-size:20px;margin:0 0 18px}
+#apVw dl{margin:0 0 22px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font:400 15px/1.5 Inter,system-ui,sans-serif}
+#apVw dt{color:#8A877E}#apVw dd{margin:0;color:#141414}
+#apVw .vadd{margin-top:auto;width:100%;min-height:50px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+#apVw .vadd:hover{background:#264D30}
+@media(max-width:720px){#apVw{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#apVw .vb{grid-template-columns:minmax(0,1fr);gap:16px;padding:60px 16px 20px}#apVw .vp{height:320px}#apVw h3{font-size:32px}}
+@media(max-width:600px){.cpv .bd{padding-left:12px;padding-right:12px}.cpv .gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cpv .cd{width:auto;border-radius:14px}.cpv .cd .ph{height:160px}.cpv .ar{width:28px;height:28px}.cpv .ar.l{left:6px}.cpv .ar.r{right:6px}.cpv .cd .tx{padding:12px 10px}.cpv .tl h3{font-size:22px}.cpv .tl .cc{font-size:12px;margin-right:5px}.cpv .pz{font-size:15px}.cpv .icr{margin-top:10px}}
+
 @media(max-width:600px){.cpv header{padding-top:64px}.cpv .bag{top:12px;right:12px;width:46px;height:46px}#apCart{width:100vw;border:0}#apCart .chd{padding:12px 16px}#apCart .cbd{padding:4px 16px 16px}#apCart .cft{padding-left:16px;padding-right:16px}}
 </style>`);
 let ITEMS = null, at = 0, URLS = {};
@@ -90,7 +134,7 @@ const loadItems = async () => {
   if (ITEMS && Date.now() - at < 60000) return ITEMS;
   const all = [];
   for (let i = 0; i < 20; i++) {
-    const {data, error} = await db.from('items').select('id,sku,category,karat,color,stones,size,price,photo_path,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
+    const {data, error} = await db.from('items').select('id,sku,category,karat,color,stones,size,price,photo_path,photos,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
     if (error || !data) break;
     all.push(...data);
     if (data.length < 1000) break;
@@ -113,8 +157,35 @@ const money = (p, cur) => {
   if (cur === 'GBP' && R.gbp) return '£' + Math.round(p / R.gbp).toLocaleString('en-US');
   return '₪' + Math.round(p).toLocaleString('en-US');
 };
-const card = (i, cur) => `<article class="cd"><div class="ph">${URLS[i.photo_path] ? `<img src="${h(URLS[i.photo_path])}" alt="${h(title(i))}" loading="lazy">` : '<span class="no">Photo on request</span>'}</div>
-<div class="tx"><h3>${h(title(i))}</h3><div class="cdz">${h(i.sku)}</div>${[metal(i), i.stones, i.size ? 'Size ' + i.size : ''].filter(Boolean).map(x => `<div class="dt">${h(x)}</div>`).join('')}${Number(i.price) > 0 ? `<div class="pr">${money(Number(i.price), cur)}</div>` : '<div class="ask">Price on request</div>'}<button type="button" class="abtn" data-a="${h(i.sku)}">+ Add to cart</button></div></article>`;
+/* Dec 9: the same card as the customer catalogue (c.html) */
+const PH = {};
+const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const BAGP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3M12 12.5v5M9.5 15h5"/></svg>';
+const ARW = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+/* never show brand names, and hide placeholder text such as "xxxxxxxxx1xxxxxxxxx2" */
+const BRANDS = /\b(van\s*cleef(\s*(&|and)\s*arpels)?|vca|cartier|bvlgari|bulgari|messika|chopard|tiffany(\s*&\s*co\.?)?|graff|boucheron|piaget|harry\s*winston|chanel|dior|herm[eè]s|pomellato|de\s*beers|david\s*yurman|buccellati|damiani|mikimoto|chaumet)\b/ig;
+const clean = v => { const t = String(v || '').replace(BRANDS, '').replace(/\s{2,}/g, ' ').replace(/^[\s·,\-]+|[\s·,\-]+$/g, ''); return /^[\sx0-9.\-_]*$/i.test(t) ? '' : t; };
+const dots = n => n > 1 ? `<button type="button" class="ar l" data-csl="-1" aria-label="Previous photo">${ARW('M15 6l-6 6 6 6')}</button><button type="button" class="ar r" data-csl="1" aria-label="Next photo">${ARW('M9 6l6 6-6 6')}</button><div class="dts" aria-hidden="true">${Array.from({length: n}, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+let CUR = 'ILS';
+const priceOf = i => Number(i.price) > 0 ? money(Number(i.price), CUR) : 'Price on request';
+const card = (i, cur) => {
+  CUR = cur;
+  const list = [i.photo_path, ...(i.photos || [])].filter((p, k, a) => p && a.indexOf(p) === k).map(p => URLS[p]).filter(Boolean);
+  PH[i.sku] = list;
+  return `<article class="cd"><div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(title(i))} ${h(i.sku)}">${list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" loading="lazy" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+<div class="tx"><div class="tl"><h3><span class="cc">${h(i.sku)} ·</span>${h(title(i))}</h3></div><div class="pz">${priceOf(i)}</div>
+<div class="icr"><button type="button" class="cib vw" data-v="${h(i.sku)}" title="View" aria-label="View ${h(i.sku)}">${EYE}</button><button type="button" class="cib ad" data-a="${h(i.sku)}" title="Add to cart" aria-label="Add ${h(i.sku)} to cart">${BAGP}</button></div></div></article>`;
+};
+const setPh = (box, n) => {
+  const list = PH[box.dataset.sku] || []; if (!list.length) return;
+  n = (n + list.length) % list.length; box.dataset.n = n;
+  const img = box.querySelector('img'); if (img) img.src = list[n];
+  box.querySelectorAll('.dts i').forEach((x, k) => x.classList.toggle('on', k === n));
+  if (box.closest('#apVw')) document.querySelectorAll('#apVw .vt button').forEach((x, k) => x.classList.toggle('on', k === n));
+};
+const fitCodes = () => document.querySelectorAll('.cpv .cd .tl').forEach(t => { t.classList.remove('wide'); const c = t.querySelector('.cc'), r = t.closest('.cd').getBoundingClientRect(); if (r.width && c.getBoundingClientRect().left < r.left + 12) t.classList.add('wide'); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCodes());
+let fitT = null; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitCodes, 150); });
 let token = 0;
 const F = {q: '', k: '', c: '', a: '', z: ''};
 const opts = (vals, all) => `<option value="">${all}</option>` + vals.map(v => `<option${v ? '' : ' value=""'}>${h(v)}</option>`).join('');
@@ -125,7 +196,7 @@ const drawGrid = (g, items, cur) => {
   const r = items.filter(match), box = g.querySelector('.res'); if (!box) return;
   CUR_ITEMS = items;
   box.innerHTML = `<p class="ct">${r.length === items.length ? `${items.length} pieces are marked “Show in catalogue”. This is how they look to a customer.` : `Showing ${r.length} of ${items.length} pieces.`}</p>${r.length ? `<div class="gr">${r.map(i => card(i, cur)).join('')}</div>` : '<p class="ms">No pieces match.</p>'}`;
-  sync();
+  sync(); fitCodes();
 };
 const render = async g => {
   const my = ++token;
@@ -134,7 +205,7 @@ const render = async g => {
   if (!g.querySelector('[data-cpv]')) g.innerHTML = shell('<p class="ms">Loading the catalogue…</p>');
   const items = await loadItems();
   if (my !== token || !g.isConnected) return;
-  await sign(items.map(i => i.photo_path));
+  await sign([].concat(...items.map(i => [i.photo_path, ...(i.photos || [])])));
   if (my !== token || !g.isConnected) return;
   if (!items.length) { g.innerHTML = shell('<p class="ms">No pieces are marked “Show in catalogue” yet.</p>'); return; }
   g.innerHTML = shell(`<div class="fb"><label class="q">Search by code or description<input type="search" data-f="q" autocomplete="off" value="${h(F.q)}"></label>
@@ -164,7 +235,7 @@ function sync() {
   CART = CART.filter(c => itemOf(c.sku));
   const n = pieces();
   document.querySelectorAll('.cpv [data-bag], .ib [data-bag]').forEach(b => { b.setAttribute('aria-label', 'Your selection, ' + pcs(n)); const d = b.querySelector('.bdg'); d.textContent = n; d.hidden = !n; });
-  document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); if (b.classList.contains('ib2')) { b.title = on ? 'In cart' : 'Add to cart'; b.setAttribute('aria-pressed', on); } else b.textContent = on ? '✓ Added' : '+ Add to cart'; });
+  document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); if (b.classList.contains('ib2') || b.classList.contains('cib')) { b.title = on ? 'In cart' : 'Add to cart'; b.setAttribute('aria-pressed', on); } else b.textContent = on ? '✓ Added' : '+ Add to cart'; });
 }
 let dlg = null;
 function drawCart() {
@@ -203,14 +274,48 @@ function openCart() {
   }
   BAD = new Set(); drawCart(); if (!dlg.open) dlg.showModal();
 }
+const flash = m => { let f = document.getElementById('apFlash'); if (!f) { f = document.createElement('div'); f.id = 'apFlash'; f.setAttribute('role', 'status'); f.setAttribute('aria-live', 'polite'); document.body.appendChild(f); } f.textContent = m; f.classList.add('on'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('on'), 2000); };
+const addToCart = sku => {
+  const i = itemOf(sku); if (!i) return;
+  const c = CART.find(x => x.sku === sku);
+  if (c) c.qty = Math.min(20, c.qty + 1);
+  else { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i)}); }
+  save(); sync(); flash('Added to cart ✓');
+};
+let vw = null;
+const openView = sku => {
+  const i = itemOf(sku); if (!i) return;
+  if (!vw) {
+    vw = document.createElement('dialog'); vw.id = 'apVw'; vw.setAttribute('aria-label', 'Piece details'); document.body.appendChild(vw);
+    vw.addEventListener('click', e => {
+      if (e.target === vw || e.target.closest('[data-vx]')) return vw.close();
+      const sl = e.target.closest('[data-csl]'); if (sl) { const b = sl.closest('.vp'); return setPh(b, +b.dataset.n + +sl.dataset.csl); }
+      const t = e.target.closest('[data-vt]'); if (t) return setPh(vw.querySelector('.vp'), +t.dataset.vt);
+      const a = e.target.closest('[data-va]'); if (a) addToCart(a.dataset.va);
+    });
+  }
+  const list = PH[sku] || [], det = [['Gold', metal(i)], ['Stones', clean(i.stones)], ['Size', clean(i.size)]].filter(x => x[1]);
+  vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
+   <div><div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+   ${list.length > 1 ? `<div class="vt">${list.map((u, k) => `<button type="button" data-vt="${k}"${k ? '' : ' class="on"'} aria-label="Photo ${k + 1}"><img src="${h(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
+   <div class="vi"><div class="vc">${h(sku)}</div><h3>${h(title(i))}</h3><div class="pz">${priceOf(i)}</div>
+   ${det.length ? `<dl>${det.map(([k, v]) => `<dt>${k}</dt><dd>${h(v)}</dd>`).join('')}</dl>` : ''}
+   <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button></div></div>`;
+  vw.showModal(); vw.scrollTop = 0;
+};
+let moved = false, sw = null;
 document.addEventListener('click', e => {
   if (!e.target.closest('.cpv')) return;
   if (e.target.closest('[data-bag]')) return openCart();
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  const sku = b.dataset.a, i = itemOf(sku);
-  if (!CART.some(c => c.sku === sku)) { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i)}); save(); sync(); }
-  openCart();
+  const sl = e.target.closest('.cd [data-csl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.csl); }
+  const v = e.target.closest('[data-v]'); if (v) return openView(v.dataset.v);
+  const a = e.target.closest('[data-a]'); if (a) return addToCart(a.dataset.a);
+  const p = e.target.closest('.cd .ph[data-sku]'); if (p && !moved) openView(p.dataset.sku);
 });
+document.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.cpv .cd .ph[data-sku]'); if (p && e.target === p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openView(p.dataset.sku); } });
+/* swipe between photos on phones (card and View window) */
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.cpv .cd .ph[data-sku], #apVw .vp'); sw = b && !e.target.closest('.ar') ? {b, x: e.clientX, y: e.clientY} : null; });
+document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, b = sw.b; sw = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) && (PH[b.dataset.sku] || []).length > 1) { moved = true; setPh(b, +b.dataset.n + (dx < 0 ? 1 : -1)); setTimeout(() => { moved = false; }, 50); } });
 /* Inventory (Albert, Dec 9): the same "+ Add to cart" on each design card, and the bag next to "+ New Product" */
 const BAG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
 const invCards = () => {
