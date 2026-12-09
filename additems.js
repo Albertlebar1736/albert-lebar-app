@@ -57,6 +57,33 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #addDlg .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #addDlg .acts .sv{margin-left:auto}
 #addDlg .msg{font-size:13px;min-height:1em;margin:0}#addDlg .msg.bad{color:var(--red)}
+/* Items edit buttons (Albert, Dec 9) */
+#dlgForm .pcs .ph .padd{margin-left:auto;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#2F5D3A;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#dlgForm .pcs .ph .padd:hover{background:#264D30}#dlgForm .pcs .ph .padd:disabled{opacity:.45;cursor:not-allowed}
+.pcsT{position:relative}
+.pcsT th.n{text-align:right}
+.pcsT .act{position:sticky;right:0;background:var(--card);box-shadow:-8px 0 10px -8px rgba(0,0,0,.18);text-align:right;padding-left:10px;z-index:1}
+.pcsT th.act{z-index:2}
+.pcsT td.act>div{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.pcsT .pb{width:34px;height:34px;padding:0;border:1px solid #E3E6DA;border-radius:8px;background:#fff;color:#141414;display:grid;place-items:center;cursor:pointer;font-size:15px}
+.pcsT .pb:hover{border-color:#141414}
+.pcsT .pb.del{color:#A4302A}.pcsT .pb.del:hover{border-color:#A4302A;background:#fdf3f2}
+.pcsT .psv{min-height:34px;padding:0 14px;border:0;border-radius:8px;background:#2F5D3A;color:#fff;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.pcsT .psv:disabled{opacity:.5}
+.pcsT tr.on td,.pcsT tr.on td.act{background:#F5FFF7}
+.pcsT tr.on input,.pcsT tr.on select{min-height:36px;border:1px solid #E3E6DA;border-radius:8px;padding:0 8px;background:#fff;font-size:14px;width:84px}
+.pcsT tr.on input.w1{width:58px}.pcsT tr.on input.w2{width:72px}.pcsT tr.on select{width:auto;min-width:86px}
+.pcsT tr.on input:focus,.pcsT tr.on select:focus,.pcsT .pb:focus-visible,.pcsT .psv:focus-visible,#dlgForm .padd:focus-visible{outline:2px solid #9C814D;outline-offset:1px}
+.pcsT tr.on input[type=number]{-moz-appearance:textfield}.pcsT tr.on input::-webkit-inner-spin-button,.pcsT tr.on input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.pcsT .dsh{color:#ABA89F}.pcsT td.nt{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.pst{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#eef0e8;color:#4a4f47;white-space:nowrap}
+.pst.ok{background:#e4f0e5;color:#2F5D3A}.pst.amber{background:#F6F1DF;color:#7a6320}.pst.blue{background:#e5eef7;color:#2c5582}.pst.grey{background:#ecebe8;color:#6b6b6b}.pst.none{background:none;color:#8A877E;font-weight:400}
+#pcDel{border:0;border-radius:14px;padding:0;width:min(400px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#pcDel::backdrop{background:rgba(20,20,20,.45)}
+#pcDel .pd{padding:22px;display:grid;gap:10px}#pcDel h3{margin:0;font-size:19px}#pcDel p{margin:0;color:var(--mute)}
+#pcDel .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+#pcDel .pdx{background:#A4302A;border-color:#A4302A;color:#fff}#pcDel .pdx:hover{background:#8d2823}
+@media(max-width:600px){.pcsT tr.on input.w1{width:48px}.pcsT tr.on input.w2,.pcsT tr.on input{width:60px}.pcsT tr.on select{min-width:72px;padding:0 4px}.pcsT .act{padding-left:6px}.pcsT .pb{width:32px;height:32px}.pcsT td.act>div{gap:4px}.pcsT .psv{padding:0 10px}}
 </style>`);
 
 const curItem = async () => {
@@ -65,33 +92,114 @@ const curItem = async () => {
   return data;
 };
 
-/* ---------- "Items" list inside Edit product ---------- */
+/* ---------- "Items" list inside Edit product ----------
+   Dec 9 (Albert, "Items edit buttons"): "+ Add item" in the header, and an Action column that always stays visible
+   (Edit / Delete, plus Barcode). Edit opens the row in the table itself; only one row is open at a time.
+   Only team members who may edit see these buttons; everyone else sees the table only. */
+const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+const BIN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>';
+const ST_EDIT = ['Available', 'Reserved', 'On approval', 'Sold'];
+const ST_CLS = {'Available': 'ok', 'Reserved': 'amber', 'On approval': 'blue', 'Sold': 'grey', 'In workshop': 'blue'};
+const canEdit = () => !document.body.classList.contains('ro');
+const L = {list: [], it: null, open: null, draft: null};
+const nextCode = (sku, list) => { const used = new Set(list.map(r => String(r.code || '').toLowerCase())); let n = list.length + 1; while (used.has((sku + '-' + n).toLowerCase())) n++; return sku + '-' + n; };
+const numOrNull = v => { v = String(v ?? '').trim(); return v === '' ? null : Number(v); };
+const dash = v => v === null || v === undefined || v === '' ? '<span class="dsh">—</span>' : esc(v);
+let delDlg;
+function askDelete(code) {
+  return new Promise(res => {
+    if (!delDlg) { delDlg = document.createElement('dialog'); delDlg.id = 'pcDel'; document.body.appendChild(delDlg); }
+    delDlg.innerHTML = `<div class="pd"><h3>Delete item <span dir="ltr">${esc(code)}</span>?</h3><p>This cannot be undone.</p>
+      <div class="acts"><button type="button" class="btn" data-no>Cancel</button><button type="button" class="btn pdx" data-yes>Delete</button></div></div>`;
+    const done = v => { delDlg.close(); res(v); };
+    delDlg.querySelector('[data-no]').onclick = () => done(false);
+    delDlg.querySelector('[data-yes]').onclick = () => done(true);
+    delDlg.oncancel = () => res(false);
+    delDlg.showModal(); delDlg.querySelector('[data-no]').focus();
+  });
+}
 async function drawList(note, bad) {
   const sec = form.querySelector('.pcs'); if (!sec) return;
   const it = await curItem(); if (!it || !sec.isConnected) return;
   const [{data: rows}, cus] = await Promise.all([
     db.from('item_pieces').select('*').eq('item_id', it.id).is('deleted_at', null).order('created_at'),
     loadCustomers()]);
-  const cn = id => (cus.find(c => c.id === id) || {}).name || '';
-  const list = rows || [];
+  L.list = rows || []; L.it = it; L.cn = id => (cus.find(c => c.id === id) || {}).name || '';
+  if (L.open && L.open !== 'new' && !L.list.some(r => String(r.id) === String(L.open))) L.open = null;
+  render(note, bad);
+}
+function render(note, bad) {
+  const sec = form.querySelector('.pcs'); if (!sec) return;
+  const list = L.list, it = L.it, ed = canEdit();
   const total = list.reduce((a, r) => a + (Number(r.qty) || 0), 0);
-  sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items added yet. Use "Add items" at the top.'}</span></div>
-    ${list.length ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th>Qty</th><th>Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th>Ct</th><th>Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody>
-    ${list.map(r => `<tr data-pid="${r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${esc(r.qty)}</td><td class="n">${esc(r.gram)}</td><td>${esc(r.metal)}</td><td>${esc(r.size)}</td><td>${esc(r.colour)}</td><td class="n">${esc(r.ct)}</td><td class="n">${esc(r.pcs)}</td><td>${esc(ST_OLD[r.status] || r.status)}</td><td>${esc(cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td>${esc(r.note)}</td>
-      <td><div style="display:flex;gap:6px">${r.code ? `<button type="button" class="btn sm" data-bar="${r.id}" title="Print a barcode label for this code">${BAR}<span>Barcode</span></button>` : ''}<button type="button" class="btn sm danger" data-del="${r.id}" data-q="${Number(r.qty) || 0}">Remove</button></div></td></tr>`).join('')}</tbody></table></div>` : ''}
-    <p class="msg muted${bad ? ' bad' : ''}" style="margin:0">${esc(note || '')}</p>`;
-  sec.querySelectorAll('[data-bar]').forEach(b => b.onclick = async () => {
-    const r = list.find(x => String(x.id) === b.dataset.bar);
-    const err = await printLabel(r, it);
-    const m = sec.querySelector('.msg'); m.textContent = err || ''; m.classList.toggle('bad', !!err);
-  });
+  const stOf = r => ST_OLD[r.status] || r.status || '';
+  const view = r => `<tr data-pid="${r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${dash(r.qty)}</td><td class="n">${dash(r.gram)}</td><td>${dash(r.metal)}</td><td>${dash(r.size)}</td><td>${dash(r.colour)}</td><td class="n">${dash(r.ct)}</td><td class="n">${dash(r.pcs)}</td>
+    <td>${stOf(r) ? `<span class="pst ${ST_CLS[stOf(r)] || ''}">${esc(stOf(r))}</span>` : '<span class="pst none">No status</span>'}</td><td>${esc(L.cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td class="nt">${esc(r.note)}</td>
+    <td class="act"><div>${r.code ? `<button type="button" class="pb" data-bar="${r.id}" title="Print a barcode label for this code" aria-label="Barcode for ${esc(r.code)}">${BAR}</button>` : ''}${ed ? `<button type="button" class="pb" data-ed="${r.id}" title="Edit" aria-label="Edit ${esc(r.code || 'row')}">${PEN}</button><button type="button" class="pb del" data-del="${r.id}" title="Delete" aria-label="Delete ${esc(r.code || 'row')}">${BIN}</button>` : ''}</div></td></tr>`;
+  const sel = (k, list2, v, label) => `<select data-k="${k}" aria-label="${label}">${list2.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const edit = (r, isNew) => {
+    const st = stOf(r), stList = [...ST_EDIT, ...(st && !ST_EDIT.includes(st) ? [st] : []), 'No status'];
+    const mList = [...(r.metal && !METALS.includes(r.metal) ? [r.metal] : []), ...METALS], cList = [...(r.colour && !COLOURS.includes(r.colour) ? [r.colour] : []), ...COLOURS];
+    return `<tr class="on" data-pid="${isNew ? 'new' : r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td>
+    <td><input data-k="qty" type="number" min="0" step="1" inputmode="numeric" value="${esc(r.qty ?? '')}" aria-label="Qty" class="w1"></td>
+    <td><input data-k="gram" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(r.gram ?? '')}" placeholder="—" aria-label="Gram" class="w2"></td>
+    <td>${sel('metal', ['', ...mList], r.metal || '', 'Metal')}</td>
+    <td><input data-k="size" inputmode="decimal" value="${esc(r.size ?? '')}" placeholder="—" aria-label="Size" class="w2"></td>
+    <td>${sel('colour', ['', ...cList], r.colour || '', 'Colour')}</td>
+    <td><input data-k="ct" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(r.ct ?? '')}" placeholder="—" aria-label="Ct" class="w2"></td>
+    <td><input data-k="pcs" type="number" min="0" step="1" inputmode="numeric" value="${esc(r.pcs ?? '')}" placeholder="—" aria-label="Pcs" class="w1"></td>
+    <td>${sel('status', stList, st || (isNew ? 'Available' : 'No status'), 'Status')}</td><td>${esc(L.cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td class="nt">${esc(r.note)}</td>
+    <td class="act"><div><button type="button" class="pb" data-cn title="Cancel, no changes" aria-label="Cancel">✕</button><button type="button" class="psv" data-sv>Save</button></div></td></tr>`;
+  };
+  const rowsHtml = (L.open === 'new' ? edit(L.draft, true) : '') + list.slice().reverse().map(r => String(r.id) === String(L.open) ? edit(r) : view(r)).join('');
+  sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items yet.'}</span>${ed ? `<button type="button" class="padd" data-padd${L.open ? ' disabled' : ''}>+ Add item</button>` : ''}</div>
+    ${list.length || L.open === 'new' ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th class="n">Qty</th><th class="n">Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th class="n">Ct</th><th class="n">Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th class="act">Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` : ''}
+    <p class="msg muted${bad ? ' bad' : ''}" role="status" style="margin:0">${esc(note || '')}</p>`;
+  const say = (m, b) => { const el = sec.querySelector('.msg'); el.textContent = m || ''; el.classList.toggle('bad', !!b); };
+  sec.querySelectorAll('[data-bar]').forEach(b => b.onclick = async () => { const err = await printLabel(list.find(x => String(x.id) === b.dataset.bar), it); say(err, !!err); });
+  const add = sec.querySelector('[data-padd]');
+  if (add) add.onclick = () => { if (L.open) return; L.draft = {added_on: today(), code: nextCode(it.sku, list), qty: 1}; L.open = 'new'; render(); focusRow(); };
+  sec.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { if (L.open) return say('Save or cancel the open row first.', 1); L.open = b.dataset.ed; render(); focusRow(); });
   sec.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to remove'; return; }
-    const {error} = await db.from('item_pieces').update({deleted_at: new Date().toISOString()}).eq('id', b.dataset.del);
-    if (error) return drawList(error.message, 1);
-    const q = await setQty(-Number(b.dataset.q));
-    drawList(q.error ? 'Row removed, but Quantity could not be updated: ' + q.error.message : 'Row removed. Quantity is now ' + q.q + '.', !!q.error);
+    if (L.open) return say('Save or cancel the open row first.', 1);
+    const r = list.find(x => String(x.id) === b.dataset.del); if (!r) return;
+    if (!await askDelete(r.code || 'without a code')) return;
+    const {error} = await db.from('item_pieces').update({deleted_at: new Date().toISOString()}).eq('id', r.id);
+    if (error) return drawList('Could not delete: ' + error.message, 1);
+    const q = await setQty(-(Number(r.qty) || 0));
+    drawList(q.error ? 'Item deleted, but Quantity could not be updated: ' + q.error.message : 'Item ' + (r.code || '') + ' deleted. Quantity is now ' + q.q + '.', !!q.error);
   });
+  const cn = sec.querySelector('[data-cn]'); if (cn) cn.onclick = () => { L.open = null; L.draft = null; render(); };
+  const sv = sec.querySelector('[data-sv]'); if (sv) sv.onclick = () => saveRow(sec, say);
+  const tr = sec.querySelector('tr.on');
+  if (tr) tr.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); saveRow(sec, say); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); L.open = null; render(); } });
+}
+const focusRow = () => { const f = form.querySelector('.pcs tr.on [data-k="qty"]'); if (f) { f.focus(); f.select && f.select(); } };
+async function saveRow(sec, say) {
+  const tr = sec.querySelector('tr.on'); if (!tr) return;
+  const v = {}; tr.querySelectorAll('[data-k]').forEach(el => v[el.dataset.k] = el.value.trim());
+  const qty = v.qty === '' ? 0 : Number(v.qty);
+  if (!Number.isInteger(qty) || qty < 0) { say('Qty must be a whole number (0 or more).', 1); return tr.querySelector('[data-k="qty"]').focus(); }
+  for (const k of ['gram', 'ct', 'pcs']) { const n = numOrNull(v[k]); if (n !== null && (!isFinite(n) || n < 0)) { say(k[0].toUpperCase() + k.slice(1) + ' must be a number (0 or more).', 1); return tr.querySelector(`[data-k="${k}"]`).focus(); } }
+  if (v.pcs !== '' && !Number.isInteger(Number(v.pcs))) { say('Pcs must be a whole number.', 1); return tr.querySelector('[data-k="pcs"]').focus(); }
+  const row = {qty, gram: numOrNull(v.gram), metal: v.metal || null, size: v.size || null, colour: v.colour || null, ct: numOrNull(v.ct), pcs: numOrNull(v.pcs), status: v.status === 'No status' ? null : v.status};
+  const b = sec.querySelector('[data-sv]'); b.disabled = true; say('Saving…');
+  let delta, error, label;
+  if (L.open === 'new') {
+    label = L.draft.code;
+    ({error} = await db.from('item_pieces').insert({...row, item_id: L.it.id, code: L.draft.code, added_on: L.draft.added_on}));
+    delta = qty;
+  } else {
+    const old = L.list.find(r => String(r.id) === String(L.open)); label = old.code || 'row';
+    const keepSt = ST_OLD[old.status] === row.status ? old.status : row.status;  /* an old name ("In stock") is kept when it was not changed */
+    ({error} = await db.from('item_pieces').update({...row, status: keepSt}).eq('id', old.id));
+    delta = qty - (Number(old.qty) || 0);
+  }
+  if (error) { b.disabled = false; return say('Could not save: ' + error.message, 1); }
+  L.open = null; L.draft = null;
+  let msg = 'Item ' + label + ' saved.';
+  if (delta) { const q = await setQty(delta); msg = q.error ? 'Item saved, but Quantity could not be updated: ' + q.error.message : msg + ' Quantity is now ' + q.q + '.'; }
+  drawList(msg);
 }
 async function setQty(delta) {
   const it = await curItem(); if (!it) return {error: {message: 'product not found'}};
