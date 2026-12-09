@@ -17,6 +17,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #pvDlg .fb select.set{border-color:#141414}
 #pvDlg .fe{text-align:center;color:#6b6b6b;font-size:19px;padding:40px 20px;grid-column:1/-1}
 #pvDlg .pvcard[hidden]{display:none}
+/* Dec 9: the preview is the real customer page (c.html) in a frame, so it always looks exactly like what the customer sees */
+#pvDlg.pvf{display:flex;flex-direction:column;overflow:hidden}
+#pvDlg.pvf:not([open]){display:none}
+#pvDlg.pvf .pvx{position:absolute;top:2px;right:10px;float:none;margin:0;width:32px;height:32px;font-size:20px}
+#pvDlg.pvf .pvbar{flex:none;padding-right:56px}
+#pvDlg.pvf iframe{flex:1;width:100%;border:0;background:#fbfaf6;display:block}
 </style>`);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const plural = t => /s$/i.test(t) ? t : t + 's';
@@ -69,9 +75,31 @@ const fix = () => {
   }
   const f = pv.querySelector('header .pvfor');
   if (f && /^Selected for /.test(f.textContent)) f.textContent = 'Exclusively ' + f.textContent;
-  /* Filter: All, Catalogue, Description, Size, same as the customer catalogue (c.html) */
-  const grid = pv.querySelector('.pvgrid');
-  if (grid && !pv.querySelector('.fb')) buildFilter(grid);
+  /* Dec 9: show the real customer page with the picked pieces */
+  if (!pv.querySelector('iframe[data-pvf]') && pv.querySelector('header')) frame();
+};
+const frame = async () => {
+  const cards = [...pv.querySelectorAll('.pvcard')];
+  const f = pv.querySelector('header .pvfor'), name = f ? f.textContent.replace(/^(Exclusively )?Selected for /, '') : '';
+  const prices = !!(document.getElementById('ctP') || {}).checked;
+  const base = cards.map(c => ({sku: ((c.querySelector('.pvcode') || {}).textContent || '').trim(), title: (c.querySelector('h3') || {}).textContent || '', photo: (c.querySelector('.pvph img') || {}).src || null, metal: (c.querySelector('.pvdet') || {}).textContent || ''})).filter(b => b.sku);
+  const m = {};
+  try {
+    if (!db && window.supabase) db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
+    const skus = base.map(b => b.sku);
+    for (let k = 0; k < skus.length; k += 200) {
+      const {data} = await db.from('items').select('sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,size,price,photos,catalogue').in('sku', skus.slice(k, k + 200)).is('deleted_at', null);
+      (data || []).forEach(r => { m[r.sku] = r; });
+    }
+  } catch (e) {}
+  const items = base.map(b => { const r = m[b.sku] || {}; return {sku: b.sku, title: b.title, photo: b.photo, metal: b.metal, stones: r.stones || '', size: r.size || '', price: r.price || null, photos: r.photos || [], brand: r.catalogue || null, category: r.category || null, karat: r.karat || null, color: r.color || null, weight_g: r.weight_g, dia_ct: r.dia_ct, dia_pcs: r.dia_pcs, dia_quality: r.dia_quality}; });
+  const cat = {ok: true, customer_name: name, show_prices: prices, items};
+  [...pv.children].forEach(el => { if (!el.matches('.pvx,.pvbar')) el.remove(); });
+  pv.classList.add('pvf');
+  const fr = document.createElement('iframe'); fr.dataset.pvf = '1'; fr.title = 'Customer catalogue preview'; fr.src = '/c.html?preview=1';
+  const on = e => { if (e.origin === location.origin && e.source === fr.contentWindow && e.data && e.data.type === 'al-preview-ready') { fr.contentWindow.postMessage({type: 'al-preview', cat}, location.origin); window.removeEventListener('message', on); } };
+  window.addEventListener('message', on);
+  pv.appendChild(fr);
 };
 new MutationObserver(fix).observe(pv, {childList: true});
 })();

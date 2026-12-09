@@ -225,8 +225,10 @@ const SB_KEY = 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-';
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const main = document.getElementById('main');
 const fail = m => { main.innerHTML = `<p class="msg">${m}</p>`; };
-const token = new URLSearchParams(location.search).get('c') || '';
-if (!/^[0-9a-f-]{36}$/i.test(token)) return fail('This catalogue link is not valid.');
+/* Dec 9: "Preview" in the app shows this same page in a frame, with the pieces the team picked. No sign-in, and nothing is sent. */
+const PREVIEW = new URLSearchParams(location.search).get('preview') === '1' && window.parent !== window;
+const token = PREVIEW ? 'preview' : new URLSearchParams(location.search).get('c') || '';
+if (!PREVIEW && !/^[0-9a-f-]{36}$/i.test(token)) return fail('This catalogue link is not valid.');
 const KEY = 'alcat_' + token;
 const store = {get: () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
   set: v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
@@ -335,8 +337,11 @@ const login = (msg) => {
   };
   document.getElementById('lp').focus();
 };
-const saved = store.get();
-if (saved && saved.phone && saved.pin) {
+const saved = PREVIEW ? null : store.get();
+if (PREVIEW) {
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data && e.data.type === 'al-preview') { try { localStorage.removeItem('alcart_preview'); } catch (x) {} CART = []; NOTE = ''; show(e.data.cat); } });
+  window.parent.postMessage({type: 'al-preview-ready'}, location.origin);
+} else if (saved && saved.phone && saved.pin) {
   call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
 } else login();
 const z = document.getElementById('zoom');
@@ -498,6 +503,7 @@ const sendCart = async () => {
   const err = m => { const x = cartEl.querySelector('#cErr'); if (x) x.textContent = m; };
   BAD = new Set(CART.map((c, ix) => sizeOpts(itemOf(c.sku)) && !c.size ? ix : -1).filter(x => x >= 0));
   if (BAD.size) { drawCart(); err('Please choose a size for ' + (BAD.size === 1 ? 'the piece marked in red.' : 'the pieces marked in red.')); const f = cartEl.querySelector('select.bad'); if (f) { f.scrollIntoView({block: 'center'}); f.focus(); } return; }
+  if (PREVIEW) return err('Preview only: nothing was sent. The customer sends this from their own catalogue link.');
   if (!cred) return err('Please sign in again to send your request.');
   const b = cartEl.querySelector('#cSend'); b.disabled = true; err('');
   try {
@@ -532,7 +538,7 @@ const vw = document.getElementById('vw');
 let STOCK = null;
 const teamToken = () => { try { const s = JSON.parse(localStorage.getItem('sb-fwzholwhnxgzjnrtidhv-auth-token') || 'null'); return s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now() + 30000) ? s.access_token : ''; } catch (e) { return ''; } };
 const teamStock = async skus => {
-  const t = teamToken(); if (!t || !skus.length) return;
+  const t = teamToken(); if (PREVIEW || !t || !skus.length) return;
   try {
     const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_team_stock', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + t}, body: JSON.stringify({p_skus: skus})});
     const d = r.ok ? await r.json() : null;
