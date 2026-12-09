@@ -105,26 +105,32 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cpv .cib:focus-visible,.cpv .ar:focus-visible,#apVw button:focus-visible,.cpv .cd .ph:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
 #apFlash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#141414;color:#fff;font:500 15px Inter,system-ui,sans-serif;padding:12px 20px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
 #apFlash.on{opacity:1}
-#apVw{border:0;padding:0;border-radius:18px;width:min(880px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#141414}
+/* View window (Albert, Dec 9, "View window - now vs new", same as the customer catalogue): one big photo with arrows and dots, details list, Add to cart */
+#apVw{border:0;padding:0;border-radius:20px;width:min(1000px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#141414;box-shadow:0 24px 60px rgba(0,0,0,.25)}
 #apVw::backdrop{background:rgba(20,20,20,.6)}
-#apVw .vb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:28px}
-#apVw .vx{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2;color:#141414}
-#apVw .vp{position:relative;height:420px;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;user-select:none;touch-action:pan-y}
-#apVw .vp img{max-width:92%;max-height:92%;object-fit:contain;-webkit-user-drag:none}
+#apVw .vb{display:grid;grid-template-columns:540px minmax(0,1fr);gap:36px;padding:28px 32px 28px 28px;align-items:start}
+#apVw .vx{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2;color:#141414}
+#apVw .vx:hover{border-color:#141414}
+#apVw .vp{position:relative;width:100%;height:440px;aspect-ratio:auto;cursor:default;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;background:#fff;user-select:none;touch-action:pan-y;overflow:hidden}
+#apVw .vp img{max-width:90%;max-height:86%;object-fit:contain;-webkit-user-drag:none}
 #apVw .vp .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b6b6b}
-#apVw .vt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-#apVw .vt button{width:58px;height:58px;padding:3px;border:1px solid #E3E6DA;border-radius:8px;background:#fff;cursor:pointer}
-#apVw .vt button.on{border-color:#141414}
-#apVw .vt img{width:100%;height:100%;object-fit:contain;display:block}
-#apVw .vi{display:flex;flex-direction:column;padding-top:18px}
-#apVw .vc{font:400 15px Inter,system-ui,sans-serif;color:#ABA89F}
-#apVw h3{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;margin:4px 0 6px}
-#apVw .pz{text-align:left;font-size:20px;margin:0 0 18px}
-#apVw dl{margin:0 0 22px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font:400 15px/1.5 Inter,system-ui,sans-serif}
-#apVw dt{color:#8A877E}#apVw dd{margin:0;color:#141414}
-#apVw .vadd{margin-top:auto;width:100%;min-height:50px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+#apVw .vi{padding-top:34px;min-width:0}
+#apVw .vt1{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;line-height:1.1}
+#apVw .vt1 .vc{font:400 16px Inter,system-ui,sans-serif;color:#ABA89F;white-space:nowrap}
+#apVw .vt1 b{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;color:#141414}
+#apVw .pz{text-align:left;font:italic 400 21px/1.4 'Cormorant Garamond',Georgia,serif;color:#8A877E;margin:6px 0 18px}
+#apVw .vl{margin:0;padding:0;border-top:1px solid #E3E6DA;font:400 14px/1.45 Inter,system-ui,sans-serif}
+#apVw .vl div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid #E3E6DA}
+#apVw .vl dt{color:#8A877E;flex:none;display:flex;align-items:center;gap:8px}
+#apVw .vl dd{margin:0;color:#141414;text-align:right;min-width:0;overflow-wrap:anywhere}
+#apVw .tm{font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#9C814D;border:1px solid #d9c9a4;background:#fbf6ea;border-radius:999px;padding:4px 7px}
+#apVw .av{display:inline-flex;align-items:center;gap:7px}
+#apVw .av.in{color:#2F5D3A}#apVw .av.in i{width:8px;height:8px;border-radius:50%;background:#2F7D45}
+#apVw .vadd{margin-top:24px;width:100%;min-height:50px;border:1px solid #2F5D3A;border-radius:10px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 #apVw .vadd:hover{background:#264D30}
-@media(max-width:720px){#apVw{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#apVw .vb{grid-template-columns:minmax(0,1fr);gap:16px;padding:60px 16px 20px}#apVw .vp{height:320px}#apVw h3{font-size:32px}}
+#apVw .vnote{margin:12px 0 0;text-align:center;font:400 12.5px/1.4 Inter,system-ui,sans-serif;color:#8A877E}
+@media(max-width:960px){#apVw .vb{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(max-width:720px){#apVw{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#apVw .vb{grid-template-columns:minmax(0,1fr);gap:18px;padding:64px 16px 28px}#apVw .vp{height:320px}#apVw .vi{padding-top:0}#apVw .vt1 b{font-size:34px}}
 @media(max-width:600px){.cpv .bd{padding-left:12px;padding-right:12px}.cpv .gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cpv .cd{width:auto;border-radius:14px}.cpv .cd .ph{height:160px}.cpv .ar{width:28px;height:28px}.cpv .ar.l{left:6px}.cpv .ar.r{right:6px}.cpv .cd .tx{padding:12px 10px}.cpv .tl h3{font-size:22px}.cpv .tl .cc{font-size:12px;margin-right:5px}.cpv .pz{font-size:15px}.cpv .icr{margin-top:10px}}
 
 @media(max-width:600px){.cpv header{padding-top:64px}.cpv .bag{top:12px;right:12px;width:46px;height:46px}#apCart{width:100vw;border:0}#apCart .chd{padding:12px 16px}#apCart .cbd{padding:4px 16px 16px}#apCart .cft{padding-left:16px;padding-right:16px}}
@@ -134,7 +140,7 @@ const loadItems = async () => {
   if (ITEMS && Date.now() - at < 60000) return ITEMS;
   const all = [];
   for (let i = 0; i < 20; i++) {
-    const {data, error} = await db.from('items').select('id,sku,category,karat,color,stones,size,price,photo_path,photos,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
+    const {data, error} = await db.from('items').select('id,sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,qty,size,price,photo_path,photos,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
     if (error || !data) break;
     all.push(...data);
     if (data.length < 1000) break;
@@ -294,13 +300,22 @@ const openView = sku => {
       const a = e.target.closest('[data-va]'); if (a) addToCart(a.dataset.va);
     });
   }
-  const list = PH[sku] || [], det = [['Gold', metal(i)], ['Stones', clean(i.stones)], ['Size', clean(i.size)]].filter(x => x[1]);
+  /* Dec 9: same View window as the customer catalogue; this is the team's app, so Availability is always shown (never the number) */
+  const list = PH[sku] || [];
+  const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
+  const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
+  const mt = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
+  const pcsN = parseInt(i.dia_pcs, 10);
+  const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
+  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Diamond', dia]].filter(x => x[1])
+    .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
+  if ('qty' in i) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${Number(i.qty) > 0 ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
-   <div><div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
-   ${list.length > 1 ? `<div class="vt">${list.map((u, k) => `<button type="button" data-vt="${k}"${k ? '' : ' class="on"'} aria-label="Photo ${k + 1}"><img src="${h(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
-   <div class="vi"><div class="vc">${h(sku)}</div><h3>${h(title(i))}</h3><div class="pz">${priceOf(i)}</div>
-   ${det.length ? `<dl>${det.map(([k, v]) => `<dt>${k}</dt><dd>${h(v)}</dd>`).join('')}</dl>` : ''}
-   <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button></div></div>`;
+   <div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+   <div class="vi"><h3 class="vt1"><span class="vc">${h(sku)} ·</span><b>${h(title(i))}</b></h3><div class="pz">${priceOf(i)}</div>
+   ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
+   <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
+   <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
   vw.showModal(); vw.scrollTop = 0;
 };
 let moved = false, sw = null;
