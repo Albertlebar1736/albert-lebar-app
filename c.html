@@ -110,6 +110,7 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 header{position:relative}
 .bag{position:fixed;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.08);top:24px;right:max(20px,calc((100vw - 1180px)/2 + 20px));width:50px;height:50px;border:1px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#141414;padding:0}
 .bag:hover{border-color:#141414}
+.bag[hidden]{display:none}
 .bag:focus-visible,.abtn:focus-visible,#cart button:focus-visible,#cart select:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
 .bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
 .abtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer}
@@ -405,9 +406,9 @@ main.addEventListener('click', e => {
 const login = (msg) => {
   main.innerHTML = `<form class="login" id="lf" autocomplete="on">
     <h2>Your private catalogue</h2>
-    <p>Enter your phone number and the 4-digit code we sent you.</p>
-    <p class="he">הזינו את מספר הטלפון ואת הקוד בן 4 הספרות ששלחנו לכם.</p>
-    <label>Phone number<input id="lp" type="tel" inputmode="tel" autocomplete="tel" required placeholder="050-1234567"></label>
+    <p>Enter your phone number or email, and the 4-digit code we sent you.</p>
+    <p class="he">הזינו מספר טלפון או מייל, ואת הקוד בן 4 הספרות ששלחנו לכם.</p>
+    <label>Phone number or email<input id="lp" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="050-1234567 or name@email.com"></label>
     <label>Personal code<input id="lc" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required placeholder="••••"></label>
     <div class="err" id="le" role="alert">${h(msg || '')}</div>
     <button id="lb">View catalogue</button></form>`;
@@ -425,7 +426,7 @@ const login = (msg) => {
       if (!d || d.reason === 'missing') return fail('This catalogue is no longer available. Please contact us for an updated one.');
       if (d.reason === 'expired') return fail('This catalogue has expired. Please contact us for an updated one.');
       if (d.reason === 'locked') return fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.');
-      er.textContent = 'The phone number or code is not correct.' + (d.left != null && d.left <= 3 ? ` ${d.left} tries left.` : '');
+      er.textContent = 'The phone number, email or code is not correct.' + (d.left != null && d.left <= 3 ? ` ${d.left} tries left.` : '');
     } catch (err) { b.disabled = false; er.textContent = 'Could not connect. Please try again in a moment.'; }
   };
   document.getElementById('lp').focus();
@@ -461,7 +462,7 @@ const openOrder = sku => {
    <label class="ol" for="oNote">Personal touch (optional)</label><textarea id="oNote" placeholder="Engraving, changes to the design…"></textarea>
    <span class="ol">Delivery</span><div class="och" id="oDel"><button type="button" data-v="Pick up" class="on">Pick up · Diamond Exchange</button><button type="button" data-v="Shipping">Shipping</button></div>
    <input id="oAddr" placeholder="Shipping address" hidden style="margin-top:10px">
-   <span class="ol">Your details</span><input id="oName" autocomplete="name" placeholder="Full name" value="${h(CUR.customer_name || '')}"><input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone" value="${h(cred ? cred.phone : '')}">
+   <span class="ol">Your details</span><input id="oName" autocomplete="name" placeholder="Full name" value="${h(CUR.customer_name || '')}"><input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone" value="${h(cred && !/@/.test(cred.phone) ? cred.phone : '')}">
    <span class="ol">How should we contact you?</span><div class="och" id="oCon">${['WhatsApp', 'Phone call', 'Email'].map(c => `<button type="button" data-v="${c}"${c === 'WhatsApp' ? ' class="on"' : ''}>${c}</button>`).join('')}</div>
    <input id="oEmail" type="email" autocomplete="email" placeholder="Your email" hidden style="margin-top:10px">
    <p class="onote">The price is set by the day's gold price. We will call you to confirm the price and the details before anything is made or charged.</p>
@@ -598,7 +599,8 @@ const drawCart = () => {
       ${summary(true)}</div>`
       : `<div class="kempty"><p>Your cart is empty.</p><button type="button" class="kgo" data-cx>Back to catalogue</button></div>`;
   } else if (STEP === 2) {
-    const v = DET || {name: (CUR && CUR.customer_name) || '', phone: cred ? cred.phone : '', email: (CUR && CUR.customer_email) || ''};
+    const signedEmail = cred && /@/.test(cred.phone);
+    const v = DET || {name: (CUR && CUR.customer_name) || '', phone: cred && !signedEmail ? cred.phone : '', email: (CUR && CUR.customer_email) || (signedEmail ? cred.phone : '')};
     DET = v;
     body = `<div class="kgrid"><form class="kform" id="kDet" novalidate><h2>Your details</h2>
       <label>Full name <em>*</em><input id="kName" autocomplete="name" required value="${h(v.name)}"></label>
