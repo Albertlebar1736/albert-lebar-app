@@ -74,6 +74,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #apCart .osend:disabled{opacity:.4;cursor:not-allowed}
 #apCart .cmore{min-height:46px;border:1px solid #e7e2d6;border-radius:8px;background:#fff;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;color:#141414}
 #apCart .cempty{color:#6b6b6b;font-size:15px;line-height:1.6;padding:34px 6px;text-align:center}
+.mc .abtn{display:block;width:100%;margin-top:12px;min-height:42px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 14px Inter,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer}
+.mc .abtn:hover{background:#264D30;border-color:#264D30}
+.mc .abtn.on{background:#e4f0e5;color:#2F5D3A;border-color:#b7d3bb}
+.mc .abtn:focus-visible,.ib .bag:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+.phead .pacts .invbar .ib:has(.bag){display:flex;gap:10px;align-items:center}
+.ib .bag{position:relative;flex:none;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#141414;padding:0}
+.ib .bag:hover{border-color:#141414}
+.ib .bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
+@media(max-width:900px){.phead .pacts .invbar .ib:has(.bag) .btn{flex:1 1 auto}}
 @media(max-width:600px){.cpv header{padding-top:64px}.cpv .bag{top:12px;right:12px;width:46px;height:46px}#apCart{width:100vw;border:0}#apCart .chd{padding:12px 16px}#apCart .cbd{padding:4px 16px 16px}#apCart .cft{padding-left:16px;padding-right:16px}}
 </style>`);
 let ITEMS = null, at = 0, URLS = {};
@@ -140,7 +149,8 @@ const render = async g => {
 let CUR_ITEMS = [], CART = [], NOTE = '', BAD = new Set();
 try { const v = JSON.parse(localStorage.getItem('al_admin_cart') || '{}'); CART = Array.isArray(v.items) ? v.items : []; NOTE = typeof v.note === 'string' ? v.note : ''; } catch (e) {}
 const save = () => { try { CART.length || NOTE ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };
-const itemOf = sku => (ITEMS || []).find(x => x.sku === sku);
+const itemOf = sku => (ITEMS || []).find(x => x.sku === sku) || (CART.find(c => c.sku === sku) || {}).it;
+const snap = i => ({sku: i.sku, category: i.category, karat: i.karat, color: i.color, stones: i.stones, size: i.size, photo_path: i.photo_path});
 const sizeOpts = i => {
   if (!i) return null;
   let l = i.category === 'Rings' ? Array.from({length: 23}, (_, n) => 'EU ' + (44 + n)) : (i.category === 'Bracelets' || i.category === 'Bangles') ? ['15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] : null;
@@ -151,10 +161,10 @@ const sizeOpts = i => {
 const pieces = () => CART.reduce((a, c) => a + c.qty, 0);
 const pcs = n => n + (n === 1 ? ' piece' : ' pieces');
 function sync() {
-  if (ITEMS) CART = CART.filter(c => itemOf(c.sku));
+  CART = CART.filter(c => itemOf(c.sku));
   const n = pieces();
-  document.querySelectorAll('.cpv [data-bag]').forEach(b => { b.setAttribute('aria-label', 'Your selection, ' + pcs(n)); const d = b.querySelector('.bdg'); d.textContent = n; d.hidden = !n; });
-  document.querySelectorAll('.cpv [data-a]').forEach(b => { const on = CART.some(c => c.sku === b.dataset.a); b.classList.toggle('on', on); b.textContent = on ? '✓ Added' : '+ Add to cart'; });
+  document.querySelectorAll('.cpv [data-bag], .ib [data-bag]').forEach(b => { b.setAttribute('aria-label', 'Your selection, ' + pcs(n)); const d = b.querySelector('.bdg'); d.textContent = n; d.hidden = !n; });
+  document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); b.textContent = on ? '✓ Added' : '+ Add to cart'; });
 }
 let dlg = null;
 function drawCart() {
@@ -198,9 +208,41 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-bag]')) return openCart();
   const b = e.target.closest('[data-a]'); if (!b) return;
   const sku = b.dataset.a, i = itemOf(sku);
-  if (!CART.some(c => c.sku === sku)) { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1}); save(); sync(); }
+  if (!CART.some(c => c.sku === sku)) { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i)}); save(); sync(); }
   openCart();
 });
+/* Inventory (Albert, Dec 9): the same "+ Add to cart" on each design card, and the bag next to "+ New Product" */
+const BAG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
+const invCards = () => {
+  if (location.hash.slice(1) !== 'inventory') return;
+  const ib = document.querySelector('.invbar .ib');
+  let added = false;
+  if (ib && !ib.querySelector('[data-bag]')) { ib.insertAdjacentHTML('afterbegin', `<button type="button" class="bag" data-bag aria-label="Your selection, 0 pieces" title="Your selection (preview)">${BAG}<span class="bdg" hidden>0</span></button>`); added = true; }
+  document.querySelectorAll('#inv .mc').forEach(card => {
+    if (card.querySelector('[data-ia]')) return;
+    const sku = (card.querySelector('.code') || {}).textContent, id = (card.querySelector('[data-edit]') || {}).dataset;
+    if (!sku || !id) return;
+    card.querySelector('.tx').insertAdjacentHTML('beforeend', `<button type="button" class="abtn" data-ia="${h(sku)}" data-iid="${h(id.edit)}">+ Add to cart</button>`);
+    added = true;
+  });
+  if (added) sync();   /* only after adding buttons, so this observer does not loop */
+};
+document.addEventListener('click', async e => {
+  if (e.target.closest('.ib [data-bag]')) return openCart();
+  const b = e.target.closest('.mc [data-ia]'); if (!b) return;
+  e.stopPropagation();
+  const sku = b.dataset.ia;
+  if (!CART.some(c => c.sku === sku)) {
+    b.disabled = true;
+    const {data} = await db.from('items').select('id,sku,category,karat,color,stones,size,photo_path').eq('id', +b.dataset.iid).maybeSingle();
+    b.disabled = false;
+    if (!data) return;
+    await sign([data.photo_path]).catch(() => {});
+    const so = sizeOpts(data);
+    CART.push({sku, size: so && data.size && so.includes(String(data.size)) ? String(data.size) : '', qty: 1, it: snap(data)}); save(); sync();
+  }
+  openCart();
+}, true);
 const watch = new MutationObserver(() => { const g = document.getElementById('catg'); if (g && !g.querySelector('[data-cpv]')) render(g); });
 const hook = () => {
   const g = document.getElementById('catg');
@@ -210,6 +252,6 @@ const hook = () => {
   render(g);
 };
 const view = document.getElementById('view');
-if (view) new MutationObserver(hook).observe(view, {childList: true});
+if (view) { new MutationObserver(hook).observe(view, {childList: true}); new MutationObserver(invCards).observe(view, {childList: true, subtree: true}); }
 hook();
 })();
