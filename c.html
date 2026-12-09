@@ -455,7 +455,7 @@ const drawCart = () => {
   cartEl.innerHTML = `<div class="cp"><div class="chd"><h2 id="cTitle">Your selection <span>· ${pcs(n)}</span></h2><button type="button" class="cx" data-cx aria-label="Close">&times;</button></div>
   <div class="cbd">${CART.length ? `<ul class="cl">${CART.map((c, ix) => { const i = itemOf(c.sku), so = sizeOpts(i), bad = BAD.has(ix); return `<li data-ix="${ix}">
     <div class="cim">${i.photo ? `<img src="${h(i.photo)}" alt="">` : 'Photo on request'}</div>
-    <div class="cin"><b>${h(i.title)} · <span class="cc">${h(i.sku)}</span></b><div class="cd">${h([i.metal, i.stones].filter(Boolean).join(' · '))}</div>
+    <div class="cin"><b>${h(i.title)} · <span class="cc">${h(i.sku)}</span></b><div class="cd">${h([clean(i.metal), clean(i.stones)].filter(Boolean).join(' · '))}</div>
     <div class="crow">${so ? `<select data-sz aria-label="Size for ${h(i.sku)}"${bad ? ' class="bad" aria-invalid="true"' : ''}><option value="">Size…</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>${bad ? '<span class="cerr" role="alert">Please choose a size</span>' : ''}` : ''}
     <div class="cq"><button type="button" data-q="-1" aria-label="One less"${c.qty <= 1 ? ' disabled' : ''}>&minus;</button><span aria-label="Quantity">${c.qty}</span><button type="button" data-q="1" aria-label="One more"${c.qty >= 20 ? ' disabled' : ''}>+</button></div>
     <button type="button" class="crm" data-rm>Remove</button></div></div></li>`; }).join('')}</ul>
