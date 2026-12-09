@@ -173,26 +173,32 @@ main .card .tx{padding:16px;border-top:0}
 .ib:focus-visible,.ar:focus-visible,#vw button:focus-visible,main .card .ph:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
 #flash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:#141414;color:#fff;font:500 15px Inter,system-ui,sans-serif;padding:12px 20px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
 #flash.on{opacity:1}
-#vw{border:0;padding:0;border-radius:18px;width:min(880px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#141414}
+/* View window (Albert, Dec 9, "View window - now vs new"): one big photo with arrows and dots, details list, Add to cart */
+#vw{border:0;padding:0;border-radius:20px;width:min(1000px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#141414;box-shadow:0 24px 60px rgba(0,0,0,.25)}
 #vw::backdrop{background:rgba(20,20,20,.6)}
-#vw .vb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:28px}
-#vw .vx{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2;color:#141414}
-#vw .vp{position:relative;height:420px;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;user-select:none;touch-action:pan-y}
-#vw .vp img{max-width:92%;max-height:92%;object-fit:contain;-webkit-user-drag:none}
+#vw .vb{display:grid;grid-template-columns:540px minmax(0,1fr);gap:36px;padding:28px 32px 28px 28px;align-items:start}
+#vw .vx{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2;color:#141414}
+#vw .vx:hover{border-color:#141414}
+#vw .vp{position:relative;width:100%;height:440px;aspect-ratio:auto;cursor:default;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;background:#fff;user-select:none;touch-action:pan-y;overflow:hidden}
+#vw .vp img{max-width:90%;max-height:86%;object-fit:contain;-webkit-user-drag:none}
 #vw .vp .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
-#vw .vt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-#vw .vt button{width:58px;height:58px;padding:3px;border:1px solid #E3E6DA;border-radius:8px;background:#fff;cursor:pointer}
-#vw .vt button.on{border-color:#141414}
-#vw .vt img{width:100%;height:100%;object-fit:contain;display:block}
-#vw .vi{display:flex;flex-direction:column;padding-top:18px}
-#vw .vc{font:400 15px Inter,system-ui,sans-serif;color:#ABA89F}
-#vw h3{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;margin:4px 0 6px}
-#vw .pz{text-align:left;font-size:20px;margin:0 0 18px}
-#vw dl{margin:0 0 22px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font:400 15px/1.5 Inter,system-ui,sans-serif}
-#vw dt{color:#8A877E}#vw dd{margin:0;color:#141414}
-#vw .vadd{margin-top:auto;width:100%;min-height:50px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+#vw .vi{padding-top:34px;min-width:0}
+#vw .vt1{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;line-height:1.1}
+#vw .vt1 .vc{font:400 16px Inter,system-ui,sans-serif;color:#ABA89F;white-space:nowrap}
+#vw .vt1 b{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;color:#141414}
+#vw .pz{text-align:left;font:italic 400 21px/1.4 'Cormorant Garamond',Georgia,serif;color:#8A877E;margin:6px 0 18px}
+#vw .vl{margin:0;padding:0;border-top:1px solid #E3E6DA;font:400 14px/1.45 Inter,system-ui,sans-serif}
+#vw .vl div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid #E3E6DA}
+#vw .vl dt{color:#8A877E;flex:none;display:flex;align-items:center;gap:8px}
+#vw .vl dd{margin:0;color:#141414;text-align:right;min-width:0;overflow-wrap:anywhere}
+#vw .tm{font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#9C814D;border:1px solid #d9c9a4;background:#fbf6ea;border-radius:999px;padding:4px 7px}
+#vw .av{display:inline-flex;align-items:center;gap:7px}
+#vw .av.in{color:#2F5D3A}#vw .av.in i{width:8px;height:8px;border-radius:50%;background:#2F7D45}
+#vw .vadd{margin-top:24px;width:100%;min-height:50px;border:1px solid #2F5D3A;border-radius:10px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 #vw .vadd:hover{background:#264D30}
-@media(max-width:720px){#vw{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#vw .vb{grid-template-columns:minmax(0,1fr);gap:16px;padding:60px 16px 20px}#vw .vp{height:320px}#vw h3{font-size:32px}}
+#vw .vnote{margin:12px 0 0;text-align:center;font:400 12.5px/1.4 Inter,system-ui,sans-serif;color:#8A877E}
+@media(max-width:960px){#vw .vb{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(max-width:720px){#vw{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#vw .vb{grid-template-columns:minmax(0,1fr);gap:18px;padding:64px 16px 28px}#vw .vp{height:320px}#vw .vi{padding-top:0}#vw .vt1 b{font-size:34px}}
 @media(max-width:600px){main{padding-left:12px;padding-right:12px}main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}main .card{width:auto;border-radius:14px}main .card .ph{height:160px}.ar{width:28px;height:28px}.ar.l{left:6px}.ar.r{right:6px}main .card .tx{padding:12px 10px}.tl h2{font-size:22px}.tl .cc{font-size:12px;margin-right:5px}.pz{font-size:15px}.icr{margin-top:10px}}
 @media(max-width:600px){header{padding-top:64px}.bag{top:12px;right:12px;width:46px;height:46px}#cart{width:100vw;border:0}.chd{padding:12px 16px}.cbd{padding:4px 16px 16px}.cft{padding-left:16px;padding-right:16px}}
 </style>
@@ -270,6 +276,7 @@ const show = d => {
   thumbs(d.items);
   cartReady();
   fitCodes();
+  teamStock(d.items.map(i => i.sku));
 };
 const fitCodes = () => main.querySelectorAll('.card .tl').forEach(t => { t.classList.remove('wide'); const c = t.querySelector('.cc'), r = t.closest('.card').getBoundingClientRect(); if (c.getBoundingClientRect().left < r.left + 12) t.classList.add('wide'); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCodes());
@@ -520,15 +527,37 @@ function addToCart(sku) {
   saveCart(); sync(); flash('Added to cart ✓');
 }
 const vw = document.getElementById('vw');
+/* Team only (Albert, Dec 9): when a team member is signed in to the app in this browser, the View window also shows "In stock" / "On order".
+   The server answers only for active staff and never sends the number in stock. */
+let STOCK = null;
+const teamToken = () => { try { const s = JSON.parse(localStorage.getItem('sb-fwzholwhnxgzjnrtidhv-auth-token') || 'null'); return s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now() + 30000) ? s.access_token : ''; } catch (e) { return ''; } };
+const teamStock = async skus => {
+  const t = teamToken(); if (!t || !skus.length) return;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_team_stock', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + t}, body: JSON.stringify({p_skus: skus})});
+    const d = r.ok ? await r.json() : null;
+    if (d && typeof d === 'object' && !Array.isArray(d)) STOCK = d;
+  } catch (e) {}
+};
+/* hide placeholder text such as "xxxxxxxxx1xxxxxxxxx2" (not changed in the database) */
+const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
+const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
 function openView(sku) {
   const i = itemOf(sku); if (!i) return;
-  const list = PH[sku] || [], det = [['Gold', clean(i.metal)], ['Stones', clean(i.stones)], ['Size', clean(i.size)]].filter(x => x[1]);
+  const list = PH[sku] || [];
+  const metal = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
+  const pcsN = parseInt(i.dia_pcs, 10);
+  const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
+  const rows = [['Brand', txt(i.brand)], ['Category', txt(i.category)], ['Metal', metal], ['Diamond', dia]].filter(x => x[1])
+    .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
+  if (STOCK && sku in STOCK) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${STOCK[sku] ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
+  const name = clean(i.title) || i.title || '';
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
-   <div><div class="vp ph" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(i.title)}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
-   ${list.length > 1 ? `<div class="vt">${list.map((u, k) => `<button type="button" data-vt="${k}"${k ? '' : ' class="on"'} aria-label="Photo ${k + 1}"><img src="${h(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
-   <div class="vi"><div class="vc">${h(sku)}</div><h3>${h(clean(i.title) || i.title)}</h3><div class="pz">${priceOf(i)}</div>
-   ${det.length ? `<dl>${det.map(([k, v]) => `<dt>${k}</dt><dd>${h(v)}</dd>`).join('')}</dl>` : ''}
-   <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button></div></div>`;
+   <div class="vp ph" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(name)}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+   <div class="vi"><h3 class="vt1"><span class="vc">${h(sku)} ·</span><b>${h(name)}</b></h3><div class="pz">${priceOf(i)}</div>
+   ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
+   <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
+   <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
   vw.showModal(); vw.scrollTop = 0;
 }
 vw.addEventListener('click', e => {

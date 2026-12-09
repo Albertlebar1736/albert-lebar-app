@@ -110,7 +110,7 @@ const E = {
   {k:'sku',l:'SKU',req:1},{k:'name',l:'Name'},
   {k:'category',l:'Category',t:'select',o:CATS},{k:'catalogue',l:'Catalogue',t:'select',o:CATALOGUES,req:1},{k:'karat',l:'Metal',t:'select',o:KARATS},
   {k:'color',l:'Colour',t:'select',o:['Yellow','White','Rose','Two-tone']},{k:'weight_g',l:'Weight (g)',t:'num'},
-  {k:'stones',l:'Stones',w:1},{k:'cost',l:'Cost (₪)',t:'num'},{k:'price',l:'Price (₪)',t:'num'},
+  {k:'stones',l:'Stones',w:1},{k:'dia_ct',l:'Diamond carats (ct)',t:'num'},{k:'dia_pcs',l:'Number of stones (pcs)',t:'int'},{k:'dia_quality',l:'Diamond quality'},{k:'cost',l:'Cost (₪)',t:'num'},{k:'price',l:'Price (₪)',t:'num'},
   {k:'qty',l:'Quantity',t:'int'},{k:'size',l:'Size'},{k:'location',l:'Location'},
   {k:'audience',l:'Customer type',t:'select',o:AUDIENCES,req:1},
   {k:'in_catalogue',l:'Show in catalogue',t:'bool'},{k:'photo_path',l:'Photo',t:'photo',w:1},{k:'notes',l:'Notes',t:'area'}]},
