@@ -365,10 +365,19 @@ document.addEventListener('click', async e => {
   }
   openCart();
 }, true);
-const watch = new MutationObserver(() => { const g = document.getElementById('catg'); if (g && !g.querySelector('[data-cpv]')) render(g); });
+/* Dec 9 (Albert): prices in the Catalogue tab start in US dollars; a currency picked in the list is remembered on this device */
+const curDefault = () => {
+  const c = document.getElementById('cur'); if (!c || c.dataset.def) return;
+  c.dataset.def = '1';
+  let v = 'USD'; try { v = localStorage.getItem('al_cur') || 'USD'; } catch (e) {}
+  if ([...c.options].some(o => o.value === v)) c.value = v;
+  c.addEventListener('change', () => { try { localStorage.setItem('al_cur', c.value); } catch (e) {} });
+};
+const watch = new MutationObserver(() => { const g = document.getElementById('catg'); if (g && !g.querySelector('[data-cpv]')) { curDefault(); render(g); } });
 const hook = () => {
   const g = document.getElementById('catg');
   if (!g || g.dataset.cpvHook) return;
+  curDefault();
   g.dataset.cpvHook = '1';
   watch.observe(g, {childList: true});
   render(g);
