@@ -62,7 +62,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mc .ln span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .ln span:last-child{flex:none;font-variant-numeric:tabular-nums;cursor:default}
 .mc h3{font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px;color:var(--ink)}
-.mc .tx .nm{margin:-6px 0 10px;font:400 13px/1.4 Inter,system-ui,sans-serif;color:#6B6B60;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-align:start}
+.mc h3.tn{font:600 22px/1.15 'Cormorant Garamond',Georgia,serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.mc h3.tn .tc{color:#141414}.mc h3.tn .ts{color:#ABA89F}.mc h3.tn .tm{color:#6B6B60}
 .mc .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 16px;padding:10px 0;border-top:1px solid #E3E6DA;font-size:14px;color:var(--ink);cursor:pointer}
 .mc .sw input{position:absolute;opacity:0;width:1px;height:1px}
 .mc .sw i{position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:#d5d8cd;transition:background .15s}
@@ -259,7 +260,7 @@ const photosOf = i => [i.photo_path, ...(Array.isArray(i.photos) ? i.photos : []
 const modelCard = i => { const ph = photosOf(i), many = ph.length > 1, sku = esc(i.sku); return `<div class="mc" title="${esc(i.name)}">
   <div class="im" data-ph="${esc(JSON.stringify(ph))}" data-n="0">${ph[0] && PHOTO[ph[0]] ? `<img src="${esc(PHOTO[ph[0]])}" alt="${esc(i.name)}" loading="lazy" draggable="false">` : '<span class="no">No photo</span>'}${many ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">‹</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">›</button><div class="dots" aria-hidden="true">${ph.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
   <div class="tx"><div class="ln"><span>${sku}${i.catalogue ? ' · ' + esc(i.catalogue) : ''}</span><span title="In stock">${num(i.qty)}</span></div>
-  <h3>${esc(describe(i))}</h3>${(i.name || '').trim() ? `<p class="nm" dir="auto" title="${esc(i.name.trim())}">${esc(i.name.trim())}</p>` : ''}</div>
+  ${(i.name || '').trim() ? `<h3 class="tn" title="${esc(describe(i) + ' · ' + i.name.trim())}"><span class="tc">${esc(describe(i))}</span><span class="ts"> · </span><bdi class="tm">${esc(i.name.trim())}</bdi></h3>` : `<h3>${esc(describe(i))}</h3>`}</div>
   <label class="sw"><span>Show in catalogue</span><input type="checkbox" role="switch" data-cat="${i.id}"${i.in_catalogue ? ' checked' : ''}${ME.ro ? ' disabled' : ''} aria-label="Show ${sku} in catalogue"><i></i></label>
   <div class="mact"><button type="button" class="ib2 cart" data-ia="${sku}" data-iid="${i.id}" aria-label="Add ${sku} to cart" title="Add to cart">${BAGPLUS}</button><span class="sp"></span><button type="button" class="ib2" data-edit="${i.id}" aria-label="Edit ${sku}" title="Edit">${PEN}</button><button type="button" class="ib2 cam" data-img="${i.id}" aria-label="Photos for ${sku}" title="Photos">${CAMERA}</button><button type="button" class="ib2 bin" data-bin="${i.id}" aria-label="Delete ${sku}" title="Delete">${TRASH}</button></div>
   <input type="file" accept="image/*" hidden data-file="${i.id}"></div>`; };
