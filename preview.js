@@ -88,11 +88,11 @@ const frame = async () => {
     if (!db && window.supabase) db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
     const skus = base.map(b => b.sku);
     for (let k = 0; k < skus.length; k += 200) {
-      const {data} = await db.from('items').select('sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,size,price,photos,catalogue').in('sku', skus.slice(k, k + 200)).is('deleted_at', null);
+      const {data} = await db.from('items').select('sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,size,price,photos,video,catalogue').in('sku', skus.slice(k, k + 200)).is('deleted_at', null);
       (data || []).forEach(r => { m[r.sku] = r; });
     }
   } catch (e) {}
-  const items = base.map(b => { const r = m[b.sku] || {}; return {sku: b.sku, title: b.title, photo: b.photo, metal: b.metal, stones: r.stones || '', size: r.size || '', price: r.price || null, photos: r.photos || [], brand: r.catalogue || null, category: r.category || null, karat: r.karat || null, color: r.color || null, weight_g: r.weight_g, dia_ct: r.dia_ct, dia_pcs: r.dia_pcs, dia_quality: r.dia_quality}; });
+  const items = base.map(b => { const r = m[b.sku] || {}; return {sku: b.sku, title: b.title, photo: b.photo, metal: b.metal, stones: r.stones || '', size: r.size || '', price: r.price || null, photos: r.photos || [], video: r.video || null, brand: r.catalogue || null, category: r.category || null, karat: r.karat || null, color: r.color || null, weight_g: r.weight_g, dia_ct: r.dia_ct, dia_pcs: r.dia_pcs, dia_quality: r.dia_quality}; });
   const cat = {ok: true, customer_name: name, show_prices: prices, items};
   [...pv.children].forEach(el => { if (!el.matches('.pvx,.pvbar')) el.remove(); });
   pv.classList.add('pvf');

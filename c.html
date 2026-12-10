@@ -156,6 +156,10 @@ main .grid{grid-template-columns:repeat(auto-fill,260px);justify-content:center;
 main .card{width:260px;border:1px solid #E3E6DA;border-radius:18px;background:#fff}
 main .card .ph{position:relative;height:220px;aspect-ratio:auto;cursor:pointer;user-select:none;touch-action:pan-y;border-bottom:1px solid #E3E6DA}
 main .card .ph img{max-width:88%;max-height:86%;width:auto;height:auto;object-fit:contain;-webkit-user-drag:none}
+/* Product video (Albert, Dec 10): a 360° video plays as one more slide after the photos */
+main .card .ph video,#vw .vp video{max-width:88%;max-height:86%;width:auto;height:auto;object-fit:contain;display:block;pointer-events:none}
+.v3{position:absolute;top:10px;left:10px;z-index:3;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:rgba(20,20,20,.75);color:#fff;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.v3 svg{display:block}.v3:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
 .ar{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;display:grid;place-items:center;cursor:pointer;color:#141414;padding:0}
 .ar:hover{border-color:#141414}.ar.l{left:10px}.ar.r{right:10px}
 .dts{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
@@ -344,11 +348,21 @@ const BRANDS = /\b(van\s*cleef(\s*(&|and)\s*arpels)?|vca|cartier|bvlgari|bulgari
 const clean = v => { const t = String(v || '').replace(BRANDS, '').replace(/\s{2,}/g, ' ').replace(/^[\s·,\-]+|[\s·,\-]+$/g, ''); return /^[\sx0-9.\-_]*$/i.test(t) ? '' : t; };
 const ARW = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const dots = n => n > 1 ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">${ARW('M15 6l-6 6 6 6')}</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">${ARW('M9 6l6 6-6 6')}</button><div class="dts" aria-hidden="true">${Array.from({length: n}, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+const isV = u => /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(String(u || ''));
+const PLAY = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>';
 const setPh = (box, n) => {
   const list = PH[box.dataset.sku] || []; if (!list.length) return;
   n = (n + list.length) % list.length; box.dataset.n = n;
-  let img = box.querySelector('img'); if (!img) { const no = box.querySelector('.no'); if (no) no.remove(); img = document.createElement('img'); img.alt = ''; img.draggable = false; box.prepend(img); }
-  img.src = list[n];
+  const u = list[n], tag = isV(u) ? 'VIDEO' : 'IMG';
+  let m = box.querySelector(':scope > img, :scope > video');
+  if (!m || m.tagName !== tag) {
+    const no = box.querySelector('.no'); if (no) no.remove(); if (m) m.remove();
+    m = document.createElement(tag);
+    if (tag === 'IMG') { m.alt = ''; m.draggable = false; } else { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); m.setAttribute('muted', ''); m.preload = 'auto'; }
+    box.prepend(m);
+  }
+  if (m.getAttribute('src') !== u) m.src = u;
+  if (tag === 'VIDEO') { const p = m.play(); if (p && p.catch) p.catch(() => {}); }
   box.querySelectorAll('.dts i').forEach((x, k) => x.classList.toggle('on', k === n));
   if (box.closest('#vw')) document.querySelectorAll('#vw .vt button').forEach((x, k) => x.classList.toggle('on', k === n));
 };
@@ -378,23 +392,27 @@ const fitCodes = () => main.querySelectorAll('.card .tl').forEach(t => { t.class
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCodes());
 let fitT = null; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitCodes, 150); });
 /* More photos per piece: sign the extra photos and show them as small thumbnails under the main photo */
+const isUrl = v => /^(\/|https?:)/.test(String(v || ''));
 const thumbs = async items => {
-  const extra = items.filter(i => i.photos && i.photos.length);
+  const extra = items.filter(i => (i.photos && i.photos.length) || i.video);
   if (!extra.length) return;
-  const paths = [...new Set([].concat(...extra.map(i => i.photos)))], url = {};
+  const paths = [...new Set([].concat(...extra.map(i => [...(i.photos || []), i.video && !isUrl(i.video) ? i.video : null].filter(Boolean))))], url = {};
   try {
     for (let k = 0; k < paths.length; k += 200) {
       const r = await fetch(SB_URL + '/storage/v1/object/sign/item-photos', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({expiresIn: 60 * 60 * 6, paths: paths.slice(k, k + 200)})});
       const d = await r.json();
       (Array.isArray(d) ? d : []).forEach(x => { if (x.signedURL && x.path) url[x.path] = SB_URL + '/storage/v1' + x.signedURL; });
     }
-  } catch (e) { return; }
+  } catch (e) {}
   extra.forEach(i => {
     const box = main.querySelector(`.ph[data-sku="${CSS.escape(i.sku)}"]`); if (!box) return;
-    const list = [i.photo, ...i.photos.map(p => url[p])].filter(Boolean);
+    const v = !i.video ? '' : isUrl(i.video) ? i.video : url[i.video] || '';
+    const list = [i.photo, ...(i.photos || []).map(p => url[p])].filter(Boolean);
+    if (v) list.push(v);
     PH[i.sku] = list;
     if (!i.photo && list[0]) setPh(box, 0);
     if (list.length > 1) box.insertAdjacentHTML('beforeend', dots(list.length));
+    if (v) box.insertAdjacentHTML('beforeend', `<button type="button" class="v3" data-v3="${h(i.sku)}" aria-label="Play the 360° video of ${h(i.sku)}" title="360° video">${PLAY}360°</button>`);
   });
 };
 main.addEventListener('click', e => {
@@ -586,7 +604,7 @@ const drawCart = () => {
     : STEP === 2 ? 'Tell us how to reach you. We will contact you to confirm prices and details.' : 'Your order request is on its way to us.';
   let body = '';
   if (STEP === 1) {
-    body = d ? `<div class="kgrid"><div class="klist"><div class="khd" aria-hidden="true"><span>Piece</span><span>Price</span></div><ul class="krows">${CART.map((c, ix) => { const i = itemOf(c.sku), so = sizeOpts(i), bad = BAD.has(ix), ph = (PH[c.sku] || [])[0] || i.photo, nm = clean(i.title) || i.title || 'Piece', dl = detailLine(i); return `<li data-ix="${ix}">
+    body = d ? `<div class="kgrid"><div class="klist"><div class="khd" aria-hidden="true"><span>Piece</span><span>Price</span></div><ul class="krows">${CART.map((c, ix) => { const i = itemOf(c.sku), so = sizeOpts(i), bad = BAD.has(ix), ph = (PH[c.sku] || []).find(u => !isV(u)) || i.photo, nm = clean(i.title) || i.title || 'Piece', dl = detailLine(i); return `<li data-ix="${ix}">
       <div class="kph">${ph ? `<img src="${h(ph)}" alt="${h(nm)} ${h(i.sku)}" loading="lazy">` : `<span class="kno">${GEM}<span>Photo</span></span>`}</div>
       <div class="kmid"><div class="kt"><span class="kc">${h(i.sku)} ·</span><b>${h(nm)}</b></div>${dl ? `<div class="kd" dir="auto">${h(dl)}</div>` : ''}
       <div class="kpr kpr-m">${priceOf(i)}</div>
@@ -695,7 +713,7 @@ const teamStock = async skus => {
 /* hide placeholder text such as "xxxxxxxxx1xxxxxxxxx2" (not changed in the database) */
 const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
 const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
-function openView(sku) {
+function openView(sku, start) {
   const i = itemOf(sku); if (!i) return;
   const list = PH[sku] || [];
   const metal = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
@@ -706,13 +724,15 @@ function openView(sku) {
   if (STOCK && sku in STOCK) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${STOCK[sku] ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   const name = clean(i.title) || i.title || '';
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
-   <div class="vp ph" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(name)}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+   <div class="vp ph" data-sku="${h(sku)}" data-n="0">${list[0] && isV(list[0]) ? '' : list[0] ? `<img src="${h(list[0])}" alt="${h(name)}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
    <div class="vi"><h3 class="vt1"><span class="vc">${h(sku)} ·</span><b>${h(name)}</b></h3><div class="pz">${priceOf(i)}</div>
    ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
    <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
    <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
   vw.showModal(); vw.scrollTop = 0;
+  if (start > 0 || isV(list[0])) setPh(vw.querySelector('.vp'), start > 0 ? start : 0);
 }
+vw.addEventListener('close', () => vw.querySelectorAll('video').forEach(v => v.pause()));
 vw.addEventListener('click', e => {
   if (e.target === vw || e.target.closest('[data-vx]')) return vw.close();
   const sl = e.target.closest('[data-sl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.sl); }
@@ -722,6 +742,7 @@ vw.addEventListener('click', e => {
 let sw = null, moved = false;
 main.addEventListener('click', e => {
   const sl = e.target.closest('.card [data-sl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.sl); }
+  const v3 = e.target.closest('[data-v3]'); if (v3) return openView(v3.dataset.v3, (PH[v3.dataset.v3] || []).findIndex(isV));
   const v = e.target.closest('[data-v]'); if (v) return openView(v.dataset.v);
   const p = e.target.closest('.card .ph[data-sku]'); if (p && !moved) openView(p.dataset.sku);
 });

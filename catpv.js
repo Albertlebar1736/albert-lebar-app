@@ -113,6 +113,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #apVw .vx:hover{border-color:#141414}
 #apVw .vp{position:relative;width:100%;height:440px;aspect-ratio:auto;cursor:default;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;background:#fff;user-select:none;touch-action:pan-y;overflow:hidden}
 #apVw .vp img{max-width:90%;max-height:86%;object-fit:contain;-webkit-user-drag:none}
+/* Product video (Albert, Dec 10): a 360° video plays as one more slide after the photos */
+.cpv .cd .ph video,#apVw .vp video{max-width:88%;max-height:86%;width:auto;height:auto;object-fit:contain;display:block;pointer-events:none}
+.cpv .v3{position:absolute;top:10px;left:10px;z-index:3;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:rgba(20,20,20,.75);color:#fff;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.cpv .v3 svg{display:block}.cpv .v3:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
 #apVw .vp .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b6b6b}
 #apVw .vi{padding-top:34px;min-width:0}
 #apVw .vt1{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;line-height:1.1}
@@ -140,7 +144,7 @@ const loadItems = async () => {
   if (ITEMS && Date.now() - at < 60000) return ITEMS;
   const all = [];
   for (let i = 0; i < 20; i++) {
-    const {data, error} = await db.from('items').select('id,sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,qty,size,price,photo_path,photos,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
+    const {data, error} = await db.from('items').select('id,sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,qty,size,price,photo_path,photos,video,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
     if (error || !data) break;
     all.push(...data);
     if (data.length < 1000) break;
@@ -174,18 +178,32 @@ const clean = v => { const t = String(v || '').replace(BRANDS, '').replace(/\s{2
 const dots = n => n > 1 ? `<button type="button" class="ar l" data-csl="-1" aria-label="Previous photo">${ARW('M15 6l-6 6 6 6')}</button><button type="button" class="ar r" data-csl="1" aria-label="Next photo">${ARW('M9 6l6 6-6 6')}</button><div class="dts" aria-hidden="true">${Array.from({length: n}, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
 let CUR = 'ILS';
 const priceOf = i => Number(i.price) > 0 ? money(Number(i.price), CUR) : 'Price on request';
+const isV = u => /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(String(u || ''));
+const isUrl = v => /^(\/|https?:)/.test(String(v || ''));
+const vidUrl = i => !i.video ? '' : isUrl(i.video) ? i.video : URLS[i.video] || '';
+const PLAY = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>';
 const card = (i, cur) => {
   CUR = cur;
   const list = [i.photo_path, ...(i.photos || [])].filter((p, k, a) => p && a.indexOf(p) === k).map(p => URLS[p]).filter(Boolean);
+  const vu = vidUrl(i); if (vu) list.push(vu);
   PH[i.sku] = list;
-  return `<article class="cd"><div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(title(i))} ${h(i.sku)}">${list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" loading="lazy" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+  return `<article class="cd"><div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(title(i))} ${h(i.sku)}">${list[0] && !isV(list[0]) ? `<img src="${h(list[0])}" alt="${h(title(i))}" loading="lazy" draggable="false">` : list[0] ? '' : '<span class="no">Photo on request</span>'}${dots(list.length)}${vu ? `<button type="button" class="v3" data-v3="${h(i.sku)}" aria-label="Play the 360° video of ${h(i.sku)}" title="360° video">${PLAY}360°</button>` : ''}</div>
 <div class="tx"><div class="tl"><h3><span class="cc">${h(i.sku)} ·</span>${h(title(i))}</h3></div><div class="pz">${priceOf(i)}</div>
 <div class="icr"><button type="button" class="cib vw" data-v="${h(i.sku)}" title="View" aria-label="View ${h(i.sku)}">${EYE}</button><button type="button" class="cib ad" data-a="${h(i.sku)}" title="Add to cart" aria-label="Add ${h(i.sku)} to cart">${BAGP}</button></div></div></article>`;
 };
 const setPh = (box, n) => {
   const list = PH[box.dataset.sku] || []; if (!list.length) return;
   n = (n + list.length) % list.length; box.dataset.n = n;
-  const img = box.querySelector('img'); if (img) img.src = list[n];
+  const u = list[n], tag = isV(u) ? 'VIDEO' : 'IMG';
+  let m = box.querySelector(':scope > img, :scope > video');
+  if (!m || m.tagName !== tag) {
+    const no = box.querySelector('.no'); if (no) no.remove(); if (m) m.remove();
+    m = document.createElement(tag);
+    if (tag === 'IMG') { m.alt = ''; m.draggable = false; } else { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); m.setAttribute('muted', ''); m.preload = 'auto'; }
+    box.prepend(m);
+  }
+  if (m.getAttribute('src') !== u) m.src = u;
+  if (tag === 'VIDEO') { const pl = m.play(); if (pl && pl.catch) pl.catch(() => {}); }
   box.querySelectorAll('.dts i').forEach((x, k) => x.classList.toggle('on', k === n));
   if (box.closest('#apVw')) document.querySelectorAll('#apVw .vt button').forEach((x, k) => x.classList.toggle('on', k === n));
 };
@@ -211,7 +229,7 @@ const render = async g => {
   if (!g.querySelector('[data-cpv]')) g.innerHTML = shell('<p class="ms">Loading the catalogue…</p>');
   const items = await loadItems();
   if (my !== token || !g.isConnected) return;
-  await sign([].concat(...items.map(i => [i.photo_path, ...(i.photos || [])])));
+  await sign([].concat(...items.map(i => [i.photo_path, ...(i.photos || []), i.video && !isUrl(i.video) ? i.video : null])));
   if (my !== token || !g.isConnected) return;
   if (!items.length) { g.innerHTML = shell('<p class="ms">No pieces are marked “Show in catalogue” yet.</p>'); return; }
   g.innerHTML = shell(`<div class="fb"><label class="q">Search by code or description<input type="search" data-f="q" autocomplete="off" value="${h(F.q)}"></label>
@@ -289,10 +307,11 @@ const addToCart = sku => {
   save(); sync(); flash('Added to cart ✓');
 };
 let vw = null;
-const openView = sku => {
+const openView = (sku, start) => {
   const i = itemOf(sku); if (!i) return;
   if (!vw) {
     vw = document.createElement('dialog'); vw.id = 'apVw'; vw.setAttribute('aria-label', 'Piece details'); document.body.appendChild(vw);
+    vw.addEventListener('close', () => vw.querySelectorAll('video').forEach(v => v.pause()));
     vw.addEventListener('click', e => {
       if (e.target === vw || e.target.closest('[data-vx]')) return vw.close();
       const sl = e.target.closest('[data-csl]'); if (sl) { const b = sl.closest('.vp'); return setPh(b, +b.dataset.n + +sl.dataset.csl); }
@@ -311,18 +330,20 @@ const openView = sku => {
     .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
   if ('qty' in i) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${Number(i.qty) > 0 ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
-   <div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+   <div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] && isV(list[0]) ? '' : list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
    <div class="vi"><h3 class="vt1"><span class="vc">${h(sku)} ·</span><b>${h(title(i))}</b></h3><div class="pz">${priceOf(i)}</div>
    ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
    <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
    <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
   vw.showModal(); vw.scrollTop = 0;
+  if (start > 0 || isV(list[0])) setPh(vw.querySelector('.vp'), start > 0 ? start : 0);
 };
 let moved = false, sw = null;
 document.addEventListener('click', e => {
   if (!e.target.closest('.cpv')) return;
   if (e.target.closest('[data-bag]')) return openCart();
   const sl = e.target.closest('.cd [data-csl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.csl); }
+  const v3 = e.target.closest('[data-v3]'); if (v3) return openView(v3.dataset.v3, (PH[v3.dataset.v3] || []).findIndex(isV));
   const v = e.target.closest('[data-v]'); if (v) return openView(v.dataset.v);
   const a = e.target.closest('[data-a]'); if (a) return addToCart(a.dataset.a);
   const p = e.target.closest('.cd .ph[data-sku]'); if (p && !moved) openView(p.dataset.sku);
