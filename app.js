@@ -545,9 +545,15 @@ async function loadRates(fresh) {
     if (d.fx) { R.usd = d.fx.usd_ils; R.gbp = d.fx.gbp_ils;
       $('#rUsd').textContent = '₪' + R.usd.toFixed(3); $('#rGbp').textContent = R.gbp ? '₪' + R.gbp.toFixed(4) : '—';
       $('#dUsd').textContent = $('#dGbp').textContent = fmtDay(d.fx.date); }
-    if (d.gold) { R.gold = d.gold.usd_per_g; $('#rGold').textContent = '$' + R.gold.toFixed(2) + ' / g';
-      const t = new Date(d.gold.at); $('#dGold').textContent = t.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) + ', ' + t.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
-    if (d.errors && d.errors.length) toast('Some rates could not be loaded: ' + d.errors.join(', '));
+    /* Gold (Albert, Dec 10): keep the last good price on this device; if no source answers, show it with its date instead of an empty box */
+    let g = d.gold, last = false;
+    if (g) { try { localStorage.setItem('al_gold_last', JSON.stringify(g)); } catch (e) {} }
+    else { try { g = JSON.parse(localStorage.getItem('al_gold_last') || 'null'); last = !!g; } catch (e) { g = null; } }
+    if (g && g.usd_per_g > 0) { R.gold = g.usd_per_g; $('#rGold').textContent = '$' + R.gold.toFixed(2) + ' / g';
+      const t = new Date(g.at); $('#dGold').textContent = (last ? 'Last price · ' : '') + t.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) + ', ' + t.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
+    const errs = (d.errors || []).filter(x => !(x === 'gold' && last));
+    if (last) toast('Live gold price unavailable, showing the last price');
+    if (errs.length) toast('Some rates could not be loaded: ' + errs.join(', '));
   } catch (e) { toast('Rates unavailable right now'); }
   b.classList.remove('spin');
 }
