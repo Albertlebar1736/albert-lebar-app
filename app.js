@@ -61,7 +61,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mc .ln{display:flex;justify-content:space-between;gap:10px;font:400 15px/1.3 Inter,system-ui,sans-serif;color:#ABA89F}
 .mc .ln span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .ln span:last-child{flex:none;font-variant-numeric:tabular-nums;cursor:default}
-.mc h3{font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px;color:var(--ink)}
+.mc h3{font:600 22px/1.12 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-align:start}
 .mc .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 16px;padding:10px 0;border-top:1px solid #E3E6DA;font-size:14px;color:var(--ink);cursor:pointer}
 .mc .sw input{position:absolute;opacity:0;width:1px;height:1px}
 .mc .sw i{position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:#d5d8cd;transition:background .15s}
@@ -258,7 +258,7 @@ const photosOf = i => [i.photo_path, ...(Array.isArray(i.photos) ? i.photos : []
 const modelCard = i => { const ph = photosOf(i), many = ph.length > 1, sku = esc(i.sku); return `<div class="mc" title="${esc(i.name)}">
   <div class="im" data-ph="${esc(JSON.stringify(ph))}" data-n="0">${ph[0] && PHOTO[ph[0]] ? `<img src="${esc(PHOTO[ph[0]])}" alt="${esc(i.name)}" loading="lazy" draggable="false">` : '<span class="no">No photo</span>'}${many ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">‹</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">›</button><div class="dots" aria-hidden="true">${ph.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
   <div class="tx"><div class="ln"><span>${sku}${i.catalogue ? ' · ' + esc(i.catalogue) : ''}</span><span title="In stock">${num(i.qty)}</span></div>
-  <h3>${esc(describe(i))}</h3></div>
+  <h3 dir="auto" title="${esc((i.name || '').trim() || describe(i))}">${esc((i.name || '').trim() || describe(i))}</h3></div>
   <label class="sw"><span>Show in catalogue</span><input type="checkbox" role="switch" data-cat="${i.id}"${i.in_catalogue ? ' checked' : ''}${ME.ro ? ' disabled' : ''} aria-label="Show ${sku} in catalogue"><i></i></label>
   <div class="mact"><button type="button" class="ib2 cart" data-ia="${sku}" data-iid="${i.id}" aria-label="Add ${sku} to cart" title="Add to cart">${BAGPLUS}</button><span class="sp"></span><button type="button" class="ib2" data-edit="${i.id}" aria-label="Edit ${sku}" title="Edit">${PEN}</button><button type="button" class="ib2 cam" data-img="${i.id}" aria-label="Photos for ${sku}" title="Photos">${CAMERA}</button><button type="button" class="ib2 bin" data-bin="${i.id}" aria-label="Delete ${sku}" title="Delete">${TRASH}</button></div>
   <input type="file" accept="image/*" hidden data-file="${i.id}"></div>`; };
@@ -319,7 +319,7 @@ const V = {
  },
  inventory() {
   const sizes = [...new Set(S.items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
-  return head('Inventory', 'All pieces, photos and stock.', `<div class="invbar"><label class="fl sq"><span>Search by model, code or description</span><input id="q" type="search" autocomplete="off"></label>
+  return head('Inventory', 'All pieces, photos and stock.', `<div class="invbar"><label class="fl sq"><span>Search by name, model, code or description</span><input id="q" type="search" autocomplete="off"></label>
   <label class="fl"><span>Description</span><select id="fc"><option value="">Select</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
   <label class="fl"><span>Customer type</span><select id="fa"><option value="">Select</option>${AUDIENCES.map(a => `<option>${a}</option>`).join('')}</select></label>
   <label class="fl"><span>Catalogue</span><select id="fk"><option value="">Select</option>${CATALOGUES.map(c => `<option>${c}</option>`).join('')}</select></label>
