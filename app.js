@@ -63,7 +63,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mc .ln span:last-child{flex:none;font-variant-numeric:tabular-nums;cursor:default}
 .mc h3{font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px;color:var(--ink)}
 .mc h3.tn{font:600 22px/1.15 'Cormorant Garamond',Georgia,serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.mc h3.tn .tc{color:#141414}.mc h3.tn .ts{color:#ABA89F}.mc h3.tn .tm{color:#6B6B60}
+.mc h3.tn .tc{color:#141414;font-size:28px}.mc h3.tn .ts{color:#ABA89F}.mc h3.tn .tm{color:#6B6B60}
 .mc .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 16px;padding:10px 0;border-top:1px solid #E3E6DA;font-size:14px;color:var(--ink);cursor:pointer}
 .mc .sw input{position:absolute;opacity:0;width:1px;height:1px}
 .mc .sw i{position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:#d5d8cd;transition:background .15s}
