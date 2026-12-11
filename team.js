@@ -87,9 +87,9 @@ dialog.pdlg{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-heig
 .pdlg .pft{display:flex;justify-content:flex-end;gap:12px;padding:14px 24px 22px}.pdlg .pft .tb{min-height:48px;padding:0 22px;font-size:17px}.pdlg .pft .pdone{background:#2F5A3D;border-color:#2F5A3D;color:#fff;font-weight:500}
 @media(max-width:600px){.pdlg .pft .tb{flex:1}}
 /* on/off switches instead of tick boxes in Can see and the selection windows */
-.tm .chks input{appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;width:52px;height:30px;border:0;border-radius:999px;background:#c9d8e2;display:block;position:relative;flex:none;transition:background .15s}
-.tm .chks input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,42,58,.3);transform:none;transition:left .15s}
-.tm .chks input:checked{background:#2F5A3D}.tm .chks input:checked::after{left:25px;width:24px;height:24px;border:0;transform:none}
+.tm .chks input{appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;width:40px;height:22px;border:0;border-radius:999px;background:#c9d8e2;display:block;position:relative;flex:none;transition:background .15s}
+.tm .chks input::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,42,58,.3);transform:none;transition:left .15s}
+.tm .chks input:checked{background:#2F5A3D}.tm .chks input:checked::after{left:21px;width:16px;height:16px;border:0;transform:none}
 .tm .chks input:disabled{opacity:.45;cursor:default}
 .tm .pdlg .dsub label{justify-content:space-between;flex-direction:row-reverse}
 .tm .chks label{display:flex;align-items:center;gap:12px;min-height:44px;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
