@@ -307,20 +307,22 @@ const alerts = () => {
 /* ---------- views ---------- */
 const V = {
  dashboard() {
+  const ds = p => !ME.sees || !ME.sees.includes('-Dashboard/' + p);
   const stockVal = S.items.reduce((a, i) => a + num(i.price) * i.qty, 0), mVal = S.items.reduce((a, i) => a + metalVal(i) * i.qty, 0);
   const open = S.orders.filter(isOpen), soon = open.filter(o => o.due_on && daysTo(o.due_on) <= 7);
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  `<div class="kpis" style="margin-top:20px"><div class="kpi"><small>Stock weight</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>
-  <div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>
-  <div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>
-  <div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div></div>
-  <div class="grid2"><div class="card"><h2>Open orders by due date</h2>${table('orders', [
+  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`,
+  ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
+  ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
+  ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
+  return k.length ? `<div class="kpis" style="margin-top:20px">${k.join('')}</div>` : ''; })() +
+  `<div class="grid2"${ds('Open orders by due date') && ds('Needs attention') ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}>${ds('Open orders by due date') ? `<div class="card"><h2>Open orders by due date</h2>${table('orders', [
     {l:'Order', f:o => '#' + o.id}, {l:'Customer', f:o => esc(custName(o.customer_id)) + `<div class="muted">${esc(o.description)}</div>`},
-    {l:'Status', f:o => stPill(o.status)}, {l:'Due', n:1, f:o => fmtShort(o.due_on)}], open.slice().sort((a, b) => (a.due_on || '9') < (b.due_on || '9') ? -1 : 1), 'No open orders.')}</div>
-  <div class="card"><h2>Needs attention</h2>${al.length ? `<ul class="todo-l">${al.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="muted">All clear.</p>'}
-  <h2 style="margin-top:18px">To do</h2><ul class="todo-l">${S.todos.filter(t => !t.done).slice(0, 5).map(t => `<li><span>${esc(t.text)}</span></li>`).join('') || '<li class="muted">Nothing open.</li>'}</ul></div></div>`;
+    {l:'Status', f:o => stPill(o.status)}, {l:'Due', n:1, f:o => fmtShort(o.due_on)}], open.slice().sort((a, b) => (a.due_on || '9') < (b.due_on || '9') ? -1 : 1), 'No open orders.')}</div>` : ''}
+  <div class="card">${ds('Needs attention') ? `<h2>Needs attention</h2>${al.length ? `<ul class="todo-l">${al.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="muted">All clear.</p>'}
+  <h2 style="margin-top:18px">To do</h2>` : '<h2>To do</h2>'}<ul class="todo-l">${S.todos.filter(t => !t.done).slice(0, 5).map(t => `<li><span>${esc(t.text)}</span></li>`).join('') || '<li class="muted">Nothing open.</li>'}</ul></div></div>`;
  },
  inventory() {
   const sizes = [...new Set(S.items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
