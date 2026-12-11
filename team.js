@@ -101,7 +101,7 @@ const APP = 'https://albert-lebar-app.vercel.app';
 const invite = (name, e) => `Hi ${(name || '').trim().split(/\s+/)[0] || 'there'},\n\nYou now have access to the Albert Lebar management app:\n${APP}\n\nFirst time:\n1. Open the link and tap "First time here? Create your password".\n2. Enter your email: ${e || '(your work email)'}\n3. Choose a password (at least 8 characters).\n4. Confirm the email we send you, then sign in.\n\nAlbert Lebar`;
 const gm = (e, name) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(e) + '&su=' + encodeURIComponent('Your access to the Albert Lebar app') + '&body=' + encodeURIComponent(invite(name, e));
 const first = n => (n || '').trim().split(/\s+/)[0] || 'there';
-const askTxt = n => `Hi ${first(n)},\n\nPlease fill in your personal details (City, Address, Zip code and Emergency contact) in the Albert Lebar app:\n${APP}/?details=1\n\nSign in, fill in the 4 fields and tap "Send back to Albert". You can open the same link any time to update them.\n\nThank you,\nAlbert`;
+const askTxt = n => `Hi ${first(n)},\n\nPlease fill in your personal details (City, Address, Zip code and Emergency contact) in the Albert Lebar app:\n${APP}/?details=1\n\nSign in, fill in the 4 fields and tap "Save and send back to Albert". First time in the app? Tap "First time here? Create your password" and use this email address; the form opens by itself after you sign in. You can open the same link any time to update them.\n\nThank you,\nAlbert`;
 const askMail = (e, n) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(e) + '&su=' + encodeURIComponent('Please fill in your personal details') + '&body=' + encodeURIComponent(askTxt(n));
 let building = false;
 const build = async () => {
@@ -179,6 +179,7 @@ const build = async () => {
   const waUrl = () => { let d = $('#tmPhone').value.replace(/\D/g, ''); if (!d) return '#'; d = d.replace(/^0+/, ''); return 'https://wa.me/' + $('#tmCcSel').value + d; };
   const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
   ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
+  ['#tmAskWa', '#tmAskMail'].forEach(k => $(k) && $(k).addEventListener('click', () => { if ($(k).getAttribute('href') !== '#' && email) db.from('staff').update({details_asked_at: new Date().toISOString()}).eq('email', email).then(() => {}, () => {}); }));
   ['#tmMail', '#tmWa', '#tmAskWa', '#tmAskMail'].forEach(s => $(s) && $(s).addEventListener('click', e => { if ($(s).getAttribute('href') === '#') { e.preventDefault(); $('#tmErr').textContent = /Wa$/.test(s) ? 'Add a phone number first.' : 'Add an email first.'; } }));
   form.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   let newFile = null;
@@ -239,7 +240,8 @@ const build = async () => {
 };
 new MutationObserver(build).observe(form, {childList: true});
 /* ?details=1 — the signed-in team member fills in their own City, Address, Zip code, Emergency contact */
-if (new URLSearchParams(location.search).has('details')) {
+{
+  const viaLink = new URLSearchParams(location.search).has('details');
   const css = document.createElement('style');
   css.textContent = `dialog.mydlg{border:0;border-radius:20px;padding:0;width:min(760px,94vw);background:#F2F8FC;color:#0F2A3A;box-shadow:0 24px 60px rgba(15,42,58,.25)}dialog.mydlg::backdrop{background:rgba(15,42,58,.45)}
 dialog.mydlg form.myd{display:block;padding:28px 30px;font-family:Inter,system-ui,sans-serif;max-width:none}dialog.mydlg form.myd>*{grid-column:auto}.myd h2{margin:0 0 4px;font:600 28px Inter,system-ui,sans-serif}.myd p.s{margin:0 0 22px;color:#5b7385;font-size:16px}
@@ -259,7 +261,7 @@ dialog.mydlg form.myd{display:block;padding:28px 30px;font-family:Inter,system-u
 <label>Address<input id="mdAddr" placeholder="Street and number" autocomplete="street-address" value="${h(me.address)}"></label>
 <label>Zip code<input id="mdZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(me.zip_code)}"></label>
 <label>Emergency contact<input id="mdEmg" placeholder="Name and phone" value="${h(me.emergency_contact)}"></label></div>
-<p class="e" id="mdErr"></p><div class="a"><button type="button" id="mdCancel">Cancel</button><button type="submit" class="sv" id="mdSave">Send back to Albert</button></div></form>`;
+<p class="e" id="mdErr"></p><div class="a"><button type="button" id="mdCancel">Cancel</button><button type="submit" class="sv" id="mdSave">Save and send back to Albert</button></div></form>`;
     document.body.appendChild(d);
     const q = s => d.querySelector(s);
     const done = () => { d.close(); d.remove(); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} };
@@ -276,10 +278,17 @@ dialog.mydlg form.myd{display:block;padding:28px 30px;font-family:Inter,system-u
     };
     d.showModal();
   };
-  const t = setInterval(() => {
+  const t = setInterval(async () => {
     const app = document.getElementById('appScreen');
     if (opened || !app || app.hidden) return;
-    opened = true; clearInterval(t); open();
+    opened = true; clearInterval(t);
+    if (viaLink) return open();
+    try {   /* Albert asked (WhatsApp / Email) and nothing sent back since: open once per visit */
+      const {data: ss} = await db.auth.getSession(); const em = ((ss && ss.session && ss.session.user.email) || '').toLowerCase();
+      if (!em || sessionStorage.getItem('al_md_skip') === em) return;
+      const {data} = await db.from('staff').select('details_asked_at,details_sent_at').eq('email', em).maybeSingle();
+      if (data && data.details_asked_at && (!data.details_sent_at || data.details_sent_at < data.details_asked_at)) { sessionStorage.setItem('al_md_skip', em); open(); }
+    } catch (e) {}
   }, 400);
 }
 })();
