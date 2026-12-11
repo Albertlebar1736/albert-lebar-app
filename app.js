@@ -311,7 +311,7 @@ const V = {
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  `<div class="kpis" style="margin-top:20px"><div class="kpi"><small>Stock at retail</small><b>${ils(stockVal)}</b><span>${S.items.reduce((a, i) => a + i.qty, 0)} pieces</span></div>
+  `<div class="kpis" style="margin-top:20px"><div class="kpi"><small>Stock weight</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>
   <div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>
   <div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>
   <div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div></div>
@@ -385,6 +385,16 @@ const V = {
 };
 
 const after = {
+ /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
+ async dashboard() {
+  const {data, error} = await sb.from('item_pieces').select('gram,qty,status').is('deleted_at', null);
+  const g = $('#stG'), n = $('#stN'); if (!g || !n) return;
+  if (error) { g.textContent = '—'; n.textContent = 'could not load'; return; }
+  const live = (data || []).filter(p => !/^sold$/i.test(p.status || '')), q = p => (p.qty == null ? 1 : num(p.qty));
+  const grams = live.reduce((a, p) => a + num(p.gram) * q(p), 0), pcs = live.reduce((a, p) => a + q(p), 0);
+  g.textContent = grams.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' g';
+  n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces');
+ },
  inventory() {
   const draw = () => {
    const q = $('#q').value.toLowerCase(), c = $('#fc').value, a = $('#fa').value, k = $('#fk').value, z = $('#fz').value;
