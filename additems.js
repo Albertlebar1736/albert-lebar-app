@@ -231,6 +231,44 @@ function labelParts(code, info, w, h) {
     .l .c{font-size:${codePt}pt;font-weight:bold;text-align:center;letter-spacing:.3px;white-space:nowrap;overflow:hidden;line-height:1.1}`;
   return {css, body: svg => `<div class="l">${small ? '' : `<div class="t">${esc(info)}</div>`}${svg}<div class="c">${esc(code)}</div></div>`};
 }
+/* Dec 11 (Albert): "Print tag" window. 44 × 11 mm stickers fold at 22 mm: side A = barcode, side B = details.
+   The red dashed fold line is only in the on-screen preview, never printed. Choices and copies are kept in al_label_opts. */
+const LOPT_DEF = {bar: true, code: true, metal: true, size: true, dia: false, price: false, copies: 1};
+const getOpts = () => { try { const v = JSON.parse(localStorage.getItem('al_label_opts')); if (v && typeof v === 'object') return Object.assign({}, LOPT_DEF, v); } catch (e) {} return Object.assign({}, LOPT_DEF); };
+const keepOpts = v => { try { localStorage.setItem('al_label_opts', JSON.stringify(v)); } catch (e) {} };
+const isFold = z => z && z.w === 44 && z.h === 11;
+const COL1 = {White: 'W', Yellow: 'Y', Rose: 'R'};
+const numTxt = v => { const n = Number(v); return v == null || v === '' || !isFinite(n) ? '' : String(+n.toFixed(2)); };
+/* side B lines, in order; empty values and unticked lines are left out */
+function sideB(code, r, it, o) {
+  const L = [];
+  if (o.code) L.push({t: code, b: true});
+  if (o.metal) { const m = [r.metal, r.colour ? (COL1[r.colour] || r.colour) : ''].filter(Boolean).join(' '), g = numTxt(r.gram); const t = [m, g ? g + ' g' : ''].filter(Boolean).join(' · '); if (t) L.push({t}); }
+  if (o.size && r.size) L.push({t: String(r.size)});
+  if (o.dia) { const ct = numTxt(r.ct), pc = numTxt(r.pcs); const t = [ct ? ct + ' ct' : '', pc ? pc + ' pcs' : ''].filter(Boolean).join(' · '); if (t) L.push({t}); }
+  if (o.price && it && Number(it.price) > 0) L.push({t: '₪' + Math.round(Number(it.price)).toLocaleString('en-US')});
+  return L;
+}
+/* font sizes: code 7pt, other lines 6pt; shrink a line to fit 20 mm (min 5pt), then all lines to fit 9.6 mm tall (min 5pt); longer text is cut with … */
+function fitLines(L) {
+  const PT = 0.3528, W = 20, H = 9.6, cw = t => (t.length || 1) * 0.56 * PT;
+  L.forEach(l => { const base = l.b ? 7 : 6; l.s = Math.max(5, Math.min(base, W / cw(l.t))); });
+  const tall = () => L.reduce((a, l) => a + l.s * PT * 1.12, 0);
+  let k = 0; while (tall() > H && L.some(l => l.s > 5) && k++ < 40) L.forEach(l => { l.s = Math.max(5, l.s - 0.25); });
+  return L;
+}
+function foldParts(code, r, it, o) {
+  const L = fitLines(sideB(code, r, it, o));
+  const css = `.f{width:44mm;height:11mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
+    .f .a,.f .b{width:22mm;height:11mm;box-sizing:border-box;overflow:hidden;flex:none}
+    .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .f .a svg{width:20mm;height:7mm;display:block;shape-rendering:crispEdges}
+    .f .a .k{font-size:5pt;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
+    .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
+  const body = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
+  return {css, body};
+}
 let lblDlg;
 async function printLabel(r, it) {
   const code = String((r && r.code) || '').trim();
@@ -247,50 +285,97 @@ async function printLabel(r, it) {
     lblDlg = document.createElement('dialog'); lblDlg.id = 'lblDlg';
     document.body.appendChild(lblDlg);
     document.head.insertAdjacentHTML('beforeend', `<style>
-      #lblDlg{border:0;border-radius:14px;padding:0;width:min(460px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
-      #lblDlg::backdrop{background:rgba(20,20,20,.45)}
-      #lblDlg .ld{padding:18px;display:grid;gap:12px}
-      #lblDlg h3{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}#lblDlg h3 .x{margin-left:auto}
-      #lblDlg label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-      #lblDlg select,#lblDlg input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px;color:var(--ink)}
-      #lblDlg .cu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-      #lblDlg .pv{background:var(--panel);border-radius:10px;padding:14px;display:grid;place-items:center;overflow:hidden;min-height:120px}
-      #lblDlg .pv .wrap2{box-shadow:0 1px 4px rgba(0,0,0,.25)}
-      #lblDlg .hint{font-size:12px;color:var(--mute);margin:0}
-      #lblDlg .acts{display:flex;justify-content:flex-end;gap:10px}
+      #lblDlg{border:0;border-radius:22px;padding:0;width:min(820px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 24px 70px rgba(0,0,0,.28);overflow:hidden}
+      #lblDlg::backdrop{background:rgba(20,24,20,.45)}
+      #lblDlg .lw{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+      #lblDlg .lh{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #E3E6DA}
+      #lblDlg .lh h3{margin:0;font:700 24px/1.2 Inter,system-ui,sans-serif;color:#141414}
+      #lblDlg .lh .cd{font:500 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#77756E;background:#EEF0EA;border-radius:8px;padding:4px 10px}
+      #lblDlg .lh .x{margin-left:auto;width:44px;height:44px;border:1px solid #DDE3D6;border-radius:12px;background:#fff;cursor:pointer;font-size:18px}
+      #lblDlg .lb{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);overflow:auto;min-height:0}
+      #lblDlg .lp{background:#EEF4EA;padding:20px 22px;display:grid;gap:14px;align-content:start}
+      #lblDlg .lp .cap{font-size:12px;letter-spacing:.14em;color:#77756E;text-transform:uppercase}
+      #lblDlg .zoom{position:relative;justify-self:center;box-shadow:0 2px 10px rgba(0,0,0,.12);border-radius:6px;background:#fff;overflow:hidden}
+      #lblDlg .zoom .fold,#lblDlg .real .fold{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed #B03A2E;pointer-events:none}
+      #lblDlg .zoom .fl{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:12px;color:#B03A2E}
+      #lblDlg .sides{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:13px;color:#77756E;justify-self:center}
+      #lblDlg .rp{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-size:13px;color:#77756E}
+      #lblDlg .real{position:relative;box-shadow:0 1px 4px rgba(0,0,0,.2);background:#fff;overflow:hidden}
+      #lblDlg .real .fold{border-left-width:1px}
+      #lblDlg .note{background:#fff;border:1px solid #E3E6DA;border-radius:12px;padding:12px 14px;font-size:13px;color:#4A4E4A;line-height:1.5;margin:0}
+      #lblDlg .ls{padding:20px 22px;display:grid;gap:18px;align-content:start}
+      #lblDlg .ls .lab{font-size:13px;color:#77756E;margin-bottom:6px;display:block}
+      #lblDlg select,#lblDlg input[type=number]{min-height:46px;width:100%;border:1px solid #DDE3D6;border-radius:10px;padding:0 12px;background:#fff;font-size:16px;color:#141414}
+      #lblDlg .cu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+      #lblDlg .cu label{display:grid;gap:4px;font-size:12px;color:#77756E}
+      #lblDlg .ck{display:flex;align-items:center;gap:12px;min-height:40px;font-size:16px;color:#141414;cursor:pointer}
+      #lblDlg .ck input{width:22px;height:22px;accent-color:#2F5D3A;margin:0;flex:none}
+      #lblDlg .ck small{color:#77756E;font-size:13px}
+      #lblDlg .ck.off{opacity:.45}
+      #lblDlg .onlyf{font-size:12px;color:#77756E;margin:4px 0 0}
+      #lblDlg .cp{display:inline-flex;align-items:center;border:1px solid #DDE3D6;border-radius:12px;background:#fff;height:48px}
+      #lblDlg .cp button{width:46px;height:46px;border:0;background:none;font-size:20px;cursor:pointer;color:#141414}
+      #lblDlg .cp button:disabled{color:#C9CDC2;cursor:default}
+      #lblDlg .cp output{min-width:46px;text-align:center;font:600 18px Inter,system-ui,sans-serif}
+      #lblDlg .lf{display:flex;align-items:center;gap:12px;padding:14px 22px;background:#FAFBF8;border-top:1px solid #E3E6DA}
+      #lblDlg .lf .rem{color:#2F5D3A;font-size:14px;margin-right:auto}
+      #lblDlg .lf button{height:48px;padding:0 22px;border-radius:12px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+      #lblDlg .lf .cn{background:#fff;border:1px solid #DDE3D6;color:#141414}
+      #lblDlg .lf .go{background:#2F5D3A;border:1px solid #2F5D3A;color:#fff;display:inline-flex;align-items:center;gap:8px}
+      #lblDlg .lf .go:disabled{opacity:.5;cursor:default}
+      @media(max-width:700px){#lblDlg .lb{grid-template-columns:minmax(0,1fr)}#lblDlg .lp,#lblDlg .ls{padding:16px}#lblDlg .lh{padding:14px 16px}#lblDlg .lh h3{font-size:20px}
+        #lblDlg .lf{flex-wrap:wrap;padding:12px 16px}#lblDlg .lf .rem{flex:1 1 100%;font-size:13px}#lblDlg .lf .cn,#lblDlg .lf .go{flex:1;justify-content:center;padding:0 12px}}
     </style>`);
   }
-  const cur = getSize();
+  const cur = getSize(), o = getOpts();
   const isPreset = SIZES.some(([w, h]) => w === cur.w && h === cur.h);
-  lblDlg.innerHTML = `<div class="ld"><h3>Print barcode <small class="muted">${esc(code)}</small><button type="button" class="btn sm x" data-x aria-label="Close">✕</button></h3>
-    <label>Sticker size<select data-size>${SIZES.map(([w, h]) => `<option value="${w}x${h}"${w === cur.w && h === cur.h ? ' selected' : ''}>${w} × ${h} mm</option>`).join('')}<option value="custom"${isPreset ? '' : ' selected'}>Other size…</option></select></label>
-    <div class="cu"${isPreset ? ' hidden' : ''}><label>Width (mm)<input data-w type="number" min="15" max="104" step="1" inputmode="numeric" value="${cur.w}"></label><label>Height (mm)<input data-h type="number" min="8" max="150" step="1" inputmode="numeric" value="${cur.h}"></label></div>
-    <div class="pv"><div class="wrap2"></div></div>
-    <p class="hint">Set the same size once in the Zebra driver (Printing Preferences → Page Setup). In the print window: Margins None, Scale 100%.</p>
-    <div class="acts"><button type="button" class="btn" data-x2>Cancel</button><button type="button" class="btn pri" data-print>Print</button></div></div>`;
+  const CK = [['bar', 'Barcode', '(side A)'], ['code', 'Code'], ['metal', 'Metal and gram'], ['size', 'Size'], ['dia', 'Diamonds (ct · pcs)'], ['price', 'Price']];
+  const PRN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>';
+  lblDlg.innerHTML = `<div class="lw"><div class="lh"><h3>Print tag</h3><span class="cd">${esc(code)}</span><button type="button" class="x" data-x aria-label="Close">✕</button></div>
+    <div class="lb"><div class="lp" aria-label="Preview"></div>
+    <div class="ls"><div><span class="lab">Sticker size</span><select data-size aria-label="Sticker size">${SIZES.map(([w, h]) => `<option value="${w}x${h}"${w === cur.w && h === cur.h ? ' selected' : ''}>${w} × ${h} mm</option>`).join('')}<option value="custom"${isPreset ? '' : ' selected'}>Other size…</option></select>
+      <div class="cu"${isPreset ? ' hidden' : ''}><label>Width (mm)<input data-w type="number" min="15" max="104" step="1" inputmode="numeric" value="${cur.w}"></label><label>Height (mm)<input data-h type="number" min="8" max="150" step="1" inputmode="numeric" value="${cur.h}"></label></div></div>
+      <fieldset style="border:0;margin:0;padding:0"><legend class="lab" style="padding:0">Print on the tag</legend>${CK.map(([k, l, s]) => `<label class="ck"><input type="checkbox" data-o="${k}"${o[k] ? ' checked' : ''}>${l}${s ? ` <small>${s}</small>` : ''}</label>`).join('')}<p class="onlyf" hidden>These choices are for the 44 × 11 mm folded tag. Other sizes print the standard label.</p></fieldset>
+      <div><span class="lab" id="lblCpL">Copies</span><div class="cp" role="group" aria-labelledby="lblCpL"><button type="button" data-cp="-1" aria-label="One copy less">−</button><output data-cpn aria-live="polite">${o.copies}</output><button type="button" data-cp="1" aria-label="One copy more">+</button></div></div>
+    </div></div>
+    <div class="lf"><span class="rem">✓ Settings are remembered for next time</span><button type="button" class="cn" data-x2>Cancel</button><button type="button" class="go" data-print>${PRN}<span></span></button></div></div>`;
   const sel = lblDlg.querySelector('[data-size]'), cu = lblDlg.querySelector('.cu'), wi = lblDlg.querySelector('[data-w]'), hi = lblDlg.querySelector('[data-h]');
   const size = () => {
     if (sel.value !== 'custom') { const [w, h] = sel.value.split('x').map(Number); return {w, h}; }
     const w = Math.round(Number(wi.value)), h = Math.round(Number(hi.value));
     return (w >= 15 && w <= 104 && h >= 8 && h <= 150) ? {w, h} : null;
   };
+  const parts = z => isFold(z) ? foldParts(code, r, it, o) : labelParts(code, info, z.w, z.h);
   const draw = () => {
     cu.hidden = sel.value !== 'custom';
-    const z = size(), box = lblDlg.querySelector('.wrap2'), pb = lblDlg.querySelector('[data-print]');
-    if (!z) { box.innerHTML = '<p class="hint">Width 15–104 mm, height 8–150 mm.</p>'; pb.disabled = true; return; }
+    const z = size(), pv = lblDlg.querySelector('.lp'), pb = lblDlg.querySelector('[data-print]'), fold = isFold(z);
+    o.copies = Math.max(1, Math.min(50, Math.round(o.copies) || 1));
+    lblDlg.querySelector('[data-cpn]').textContent = o.copies;
+    lblDlg.querySelector('[data-cp="-1"]').disabled = o.copies <= 1; lblDlg.querySelector('[data-cp="1"]').disabled = o.copies >= 50;
+    pb.querySelector('span').textContent = `Print ${o.copies} tag${o.copies === 1 ? '' : 's'}`;
+    lblDlg.querySelectorAll('.ck').forEach(c => c.classList.toggle('off', !fold)); lblDlg.querySelectorAll('[data-o]').forEach(c => c.disabled = !fold);
+    lblDlg.querySelector('.onlyf').hidden = fold || !z;
+    if (!z) { pv.innerHTML = '<p class="note">Width 15–104 mm, height 8–150 mm.</p>'; pb.disabled = true; return; }
     pb.disabled = false;
-    const k = labelParts(code, info, z.w, z.h);
-    const sc = Math.min(2.2, 380 / (z.w * 3.78), 220 / (z.h * 3.78));
-    box.style.cssText = `width:${z.w * 3.78 * sc}px;height:${z.h * 3.78 * sc}px`;
-    box.innerHTML = `<style>${k.css}</style><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>`;
+    const k = parts(z), px = 3.78;
+    const sc = Math.min(fold ? 2.6 : 2.2, (Math.min(pv.clientWidth || 460, 520) - 44) / (z.w * px), 230 / (z.h * px));
+    const W = z.w * px * sc, H = z.h * px * sc;
+    pv.innerHTML = `<style>${k.css}</style><span class="cap">Preview · zoomed</span>
+      <div class="zoom" style="width:${W}px;height:${H}px;margin-top:${fold ? 14 : 0}px"><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>${fold ? '<span class="fold" aria-hidden="true"></span><span class="fl" aria-hidden="true">fold</span>' : ''}</div>
+      ${fold ? `<div class="sides" style="width:${W}px"><span>Side A · 22 mm · barcode</span><span>Side B · 22 mm · details</span></div>
+      <div class="rp"><span>Real proportions</span><span class="real" style="width:${z.w * px}px;height:${z.h * px}px"><span style="display:block">${k.body(svg)}</span><span class="fold" aria-hidden="true"></span></span><span>44 × 11 mm, folds at 22 mm</span></div>` : ''}
+      <p class="note"><b>First time only:</b> set ${z.w} × ${z.h} mm in the Zebra driver (Printing Preferences → Page Setup). In the print window choose Margins: None, Scale: 100%.</p>`;
   };
   sel.onchange = draw; wi.oninput = draw; hi.oninput = draw;
+  lblDlg.querySelectorAll('[data-o]').forEach(c => c.onchange = () => { o[c.dataset.o] = c.checked; keepOpts(o); draw(); });
+  lblDlg.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { o.copies += Number(b.dataset.cp); draw(); keepOpts(o); });
   lblDlg.querySelectorAll('[data-x],[data-x2]').forEach(b => b.onclick = () => lblDlg.close());
   lblDlg.querySelector('[data-print]').onclick = () => {
     const z = size(); if (!z) return;
-    keepSize(z);
-    const k = labelParts(code, info, z.w, z.h);
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(code)}</title><style>@page{size:${z.w}mm ${z.h}mm;margin:0}html,body{margin:0;padding:0}${k.css}</style></head><body>${k.body(svg)}</body></html>`;
+    keepSize(z); keepOpts(o);
+    const k = parts(z), n = o.copies;
+    const pages = Array.from({length: n}, (_, i) => `<div class="pg"${i < n - 1 ? ' style="break-after:page;page-break-after:always"' : ''}>${k.body(svg)}</div>`).join('');
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(code)}</title><style>@page{size:${z.w}mm ${z.h}mm;margin:0}html,body{margin:0;padding:0}.pg{width:${z.w}mm;height:${z.h}mm;overflow:hidden}${k.css}</style></head><body>${pages}</body></html>`;
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
     document.body.appendChild(f);
@@ -298,8 +383,8 @@ async function printLabel(r, it) {
     f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
     lblDlg.close();
   };
-  draw();
   lblDlg.showModal();
+  draw();
   return '';
 }
 
