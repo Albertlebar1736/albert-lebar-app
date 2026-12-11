@@ -52,7 +52,7 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .tva svg{flex:none}
 .tm .w3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 28px}
 /* Dec 11 (Albert): Full name, Job title, Phone, Email on one row */
-.tm .w4{grid-column:1/-1;display:grid;grid-template-columns:0.8fr 1.1fr 1.25fr 1.35fr;gap:14px 16px}
+.tm .w4{grid-column:1/-1;display:grid;grid-template-columns:0.6fr 1.1fr 1.25fr 1.35fr;gap:14px 16px}
 @media(max-width:999px){.tm .w4{grid-template-columns:1fr 1fr}}
 .tm .phr{display:flex;gap:10px}
 .tm .cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
