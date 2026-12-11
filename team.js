@@ -19,6 +19,8 @@ const ICON = {
 };
 document.head.insertAdjacentHTML('beforeend', `<style>
 dialog.tmdlg{width:min(900px,96vw)!important;max-width:96vw!important;background:#F2F8FC!important}
+/* Dec 11 (Albert): wider window on computers so phone number and job title fit */
+@media(min-width:1000px){dialog.tmdlg{width:min(1180px,94vw)!important}}
 #dlgForm .tm{grid-column:1/-1;display:grid;gap:14px 28px;grid-template-columns:1fr 1fr;color:#0F2A3A}
 #dlgForm .tm *{box-sizing:border-box}
 .tm .thead{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding-right:56px;margin-bottom:6px}
