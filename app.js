@@ -384,6 +384,7 @@ const V = {
  }
 };
 
+let AVAIL = null;
 const after = {
  /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
  async dashboard() {
@@ -400,10 +401,12 @@ const after = {
    const q = $('#q').value.toLowerCase(), c = $('#fc').value, a = $('#fa').value, k = $('#fk').value, z = $('#fz').value;
    const r = S.items.filter(i => (!c || i.category === c) && (!a || (i.audience || 'Hidden') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
    $('#inv').innerHTML = r.length
-    ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}</p><div class="cards">${r.map(modelCard).join('')}</div>`
+    ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}${AVAIL ? ` · ${r.filter(i => AVAIL.has(i.id)).length} available` : ''}</p><div class="cards">${r.map(modelCard).join('')}</div>`
     : `<div class="empty">${S.items.length ? 'No products match.' : 'No products yet. Click "New Product" to start.'}</div>`;
   };
   $('#q').oninput = draw; ['#fc','#fa','#fk','#fz'].forEach(s => $(s).onchange = draw); draw();
+  /* Dec 11 (Albert): "· N available" = designs with at least one piece in Stock with status Available */
+  sb.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data, error}) => { if (error || !data) return; AVAIL = new Set(data.filter(p => !p.status || p.status === 'Available').map(p => p.item_id)); if ($('#inv')) draw(); });
   signPhotos(S.items.map(i => i.photo_path)).then(got => { if (got && $('#inv')) draw(); });
  },
  catalogue() {
