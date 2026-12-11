@@ -25,11 +25,12 @@ const fill = sel => {
   BRANDS.forEach(b => { if (!have.has(b)) { const o = document.createElement('option'); o.textContent = b; sel.appendChild(o); } });
 };
 const LBL = 'Internal reference';
-document.head.insertAdjacentHTML('beforeend', '<style>@media(max-width:600px){#view .phead .pacts .invbar .fl:has(#fk){white-space:normal;line-height:1.15}}</style>');
+const INV_LBL = 'Category';   // Dec 11 (Albert): the Inventory filter's label only; it still filters by brand (Lebar, Van Cleef)
+/* (Dec 11) the phone line-wrap rule for the long "Internal reference" label is no longer needed: the Inventory label is now "Category" */
 const relabel = () => {
   const fk = document.getElementById('fk');                       // Inventory filter
   const s1 = fk && fk.closest('label') && fk.closest('label').querySelector('span');
-  if (s1 && s1.textContent !== LBL) s1.textContent = LBL;
+  if (s1 && s1.textContent !== INV_LBL) s1.textContent = INV_LBL;
   const ck = document.getElementById('ctK');                      // customer catalogue picker
   if (ck && ck.getAttribute('aria-label') !== LBL) { ck.setAttribute('aria-label', LBL); if (ck.options[0]) ck.options[0].textContent = LBL + ': all'; }
   const fc = document.getElementById('f_catalogue');              // Edit / New product field
