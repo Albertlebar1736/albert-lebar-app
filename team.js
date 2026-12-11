@@ -49,6 +49,9 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .tva:hover{background:#eef5ef}
 .tm .tva svg{flex:none}
 .tm .w3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 28px}
+/* Dec 11 (Albert): Full name, Job title, Phone, Email on one row */
+.tm .w4{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1.1fr 1.25fr 1.35fr;gap:14px 16px}
+@media(max-width:999px){.tm .w4{grid-template-columns:1fr 1fr}}
 .tm .phr{display:flex;gap:10px}
 .tm .cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
 .tm .cc .ccv{display:inline-flex;align-items:center;gap:8px}
@@ -77,7 +80,7 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .tb:disabled{opacity:.6;cursor:default}
 .tm .terr{grid-column:1/-1;margin:0;color:#b3261e;font-size:14px;min-height:0}
 dialog.tmdlg #dlgForm .fx{background:#fff;border-color:#d3e3ee;width:56px;height:56px;color:#0F2A3A}
-@media(max-width:700px){#dlgForm .tm{grid-template-columns:minmax(0,1fr)}.tm .w3{grid-template-columns:minmax(0,1fr)}.tm .thead{gap:14px}.tm .thead{padding-right:48px}.tm .thead h2{font-size:24px}dialog.tmdlg .tm .thead{flex-wrap:wrap}.tm .tacts{order:-1;width:100%;justify-content:flex-end}.tm .thead>div:not(.av):not(.tacts){flex:1 1 0;min-width:0}.tm .tva{min-height:44px;padding:0 14px;font-size:15px}dialog.tmdlg #dlgForm .fx{width:44px;height:44px}.tm .av{width:76px;height:76px}.tm .tact .sp{display:none}.tm .tb{padding:0 16px}}
+@media(max-width:700px){#dlgForm .tm{grid-template-columns:minmax(0,1fr)}.tm .w3{grid-template-columns:minmax(0,1fr)}.tm .w4{grid-template-columns:minmax(0,1fr)}.tm .thead{gap:14px}.tm .thead{padding-right:48px}.tm .thead h2{font-size:24px}dialog.tmdlg .tm .thead{flex-wrap:wrap}.tm .tacts{order:-1;width:100%;justify-content:flex-end}.tm .thead>div:not(.av):not(.tacts){flex:1 1 0;min-width:0}.tm .tva{min-height:44px;padding:0 14px;font-size:15px}dialog.tmdlg #dlgForm .fx{width:44px;height:44px}.tm .av{width:76px;height:76px}.tm .tact .sp{display:none}.tm .tb{padding:0 16px}}
 </style>`);
 const ago = t => { if (!t) return 'Never signed in'; const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000));
   return 'Last sign-in ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day ago' : ' days ago')); };
@@ -120,10 +123,10 @@ const build = async () => {
  <div class="thead"><div class="av"><span class="avi">${photoUrl ? `<img class="ph" alt="" src="${h(photoUrl)}">` : ICON.user}</span><button type="button" class="avb" id="tmCam" aria-label="Upload photo" title="Upload photo"><span>${ICON.cam}</span></button><input type="file" id="tmFile" accept="image/*" hidden></div>
   <div><h2>${isNew ? 'New team member' : 'Edit team member'}</h2><div class="tst${active ? '' : ' off'}" id="tmSt">${isNew ? '<span>Not signed in yet</span>' : `<i></i><b>${active ? 'Active' : 'Not active'}</b><span>· ${h(ago(last))}</span>`}</div></div></div>
  <p class="sec">Personal details</p>
- <label class="fld"><span>Full name *</span><input type="text" id="tmName" required value="${h(r.name)}"></label>
+ <div class="w4"><label class="fld"><span>Full name *</span><input type="text" id="tmName" required value="${h(r.name)}"></label>
  <label class="fld"><span>Job title *</span><input type="text" id="tmRole" required value="${h(r.role === 'Staff' && isNew ? '' : r.role)}"></label>
  <div class="fld"><span>Phone *</span><div class="phr"><label class="cc" id="tmCc"><span class="ccv"></span><select id="tmCcSel" aria-label="Country code">${ccList().map(o => `<option value="${o.k}"${o.k === cc ? ' selected' : ''}>${h(o.n)} (+${o.k})</option>`).join('')}</select></label><input type="tel" inputmode="tel" id="tmPhone" required placeholder="Phone number" aria-label="Phone" value="${h(r.phone)}"></div></div>
- <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label>
+ <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label></div>
  <label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="City" value="${h(r.city)}"></label>
  <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="Name and phone" value="${h(r.emergency_contact)}"></label>
  <p class="sec">Work</p>
