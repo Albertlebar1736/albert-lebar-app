@@ -1,6 +1,6 @@
 /* "Add items" inside a design (Albert, Dec 7).
    Edit product of a saved design (e.g. 009) gets "Add items" in its first row (Scan button there removed, Dec 7).
-   Add items opens a table: Date, Code, Qty, Gram, Metal Type, Size, Colour, Ct, Pcs., Status, Customer, Date, Note.
+   Add items opens a table: Date, Code, Qty, Gram, Metal, Size, Colour, Ct, Pcs., Status, Customer, Date, Note.
    "+" adds a row, Scan adds a row with the scanned Code, Save keeps the rows in table item_pieces
    and adds their Qty to the design's Quantity. The saved rows are listed under "Items" in Edit product.
    Each saved row with a Code has "Barcode": prints the Code as a Code 128 label; the sticker size is chosen in the print window. */
@@ -153,7 +153,7 @@ function render(note, bad) {
   };
   const rowsHtml = (L.open === 'new' ? edit(L.draft, true) : '') + list.slice().reverse().map(r => String(r.id) === String(L.open) ? edit(r) : view(r)).join('');
   sec.innerHTML = `<div class="ph"><b>ITEMS</b><span class="muted">${list.length ? list.length + (list.length > 1 ? ' rows' : ' row') + ' · ' + total + ' pcs' : 'No items yet.'}</span>${ed ? `<button type="button" class="padd" data-padd${L.open ? ' disabled' : ''}>+ Add item</button>` : ''}</div>
-    ${list.length || L.open === 'new' ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th class="n">Qty</th><th class="n">Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th class="n">Ct</th><th class="n">Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th class="act">Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` : ''}
+    ${list.length || L.open === 'new' ? `<div class="pcsT"><table><thead><tr><th>Date</th><th>Code</th><th class="n">Qty</th><th class="n">Gram</th><th>Metal</th><th>Size</th><th>Colour</th><th class="n">Ct</th><th class="n">Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th class="act">Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` : ''}
     <p class="msg muted${bad ? ' bad' : ''}" role="status" style="margin:0">${esc(note || '')}</p>`;
   const say = (m, b) => { const el = sec.querySelector('.msg'); el.textContent = m || ''; el.classList.toggle('bad', !!b); };
   sec.querySelectorAll('[data-bar]').forEach(b => b.onclick = async () => { const err = await printLabel(list.find(x => String(x.id) === b.dataset.bar), it); say(err, !!err); });
@@ -424,7 +424,7 @@ async function openAdd(code) {
     document.body.appendChild(addDlg);
   }
   addDlg.innerHTML = `<div class="ad"><h3>Add items <small>${esc(it.sku)} · ${esc(it.name || '')}</small><button type="button" class="btn sm x" data-x aria-label="Close">✕</button></h3>
-    <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Code</th><th>Qty</th><th>Gram</th><th>Metal Type</th><th>Size</th><th>Colour</th><th>Ct</th><th>Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Code</th><th>Qty</th><th>Gram</th><th>Metal</th><th>Size</th><th>Colour</th><th>Ct</th><th>Pcs.</th><th>Status</th><th>Customer</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="acts"><button type="button" class="btn" data-plus aria-label="Add row" title="Add row">${PLUS}</button>
       <button type="button" class="btn" data-scan>${window.alScanIcon || ''}<span>Scan</span></button>
       <p class="msg"></p>
