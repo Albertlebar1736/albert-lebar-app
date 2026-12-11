@@ -75,7 +75,7 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .sgn svg{flex:none}
 .tm .cans{grid-column:1/-1}
 .tm .chks{display:flex;flex-wrap:wrap;gap:6px 30px}
-.tm .chks .arw{display:inline-flex;align-items:center;gap:6px;margin-left:-22px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid #d3e3ee;border-radius:10px;background:#fff;color:#0F2A3A;cursor:pointer;font:400 14px Inter,system-ui,sans-serif}
+.tm .chks .ci{display:inline-flex;align-items:center;gap:10px}.tm .chks .arw{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid #d3e3ee;border-radius:10px;background:#fff;color:#0F2A3A;cursor:pointer;font:400 14px Inter,system-ui,sans-serif}
 .tm .chks .arw svg{transition:transform .15s}.tm .chks .arw[aria-expanded="true"] svg{transform:rotate(90deg)}.tm .chks .arw em{font-style:normal;color:#5b7385}
 .tm .chks .arw:disabled{opacity:.4;cursor:default}
 dialog.pdlg{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-height:90vh;background:#F2F8FC;color:#0F2A3A;box-shadow:0 24px 60px rgba(15,42,58,.3)}dialog.pdlg::backdrop{background:rgba(15,42,58,.45)}
@@ -86,10 +86,13 @@ dialog.pdlg{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-heig
 .tm .pdlg .dsub label{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;border-bottom:1px solid #e6eff5}.tm .pdlg .dsub label:last-child{border-bottom:0}
 .pdlg .pft{display:flex;justify-content:flex-end;gap:12px;padding:14px 24px 22px}.pdlg .pft .tb{min-height:48px;padding:0 22px;font-size:17px}.pdlg .pft .pdone{background:#2F5A3D;border-color:#2F5A3D;color:#fff;font-weight:500}
 @media(max-width:600px){.pdlg .pft .tb{flex:1}}
+/* on/off switches instead of tick boxes in Can see and the selection windows */
+.tm .chks input{appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;width:52px;height:30px;border:0;border-radius:999px;background:#c9d8e2;display:block;position:relative;flex:none;transition:background .15s}
+.tm .chks input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,42,58,.3);transform:none;transition:left .15s}
+.tm .chks input:checked{background:#2F5A3D}.tm .chks input:checked::after{left:25px;width:24px;height:24px;border:0;transform:none}
+.tm .chks input:disabled{opacity:.45;cursor:default}
+.tm .pdlg .dsub label{justify-content:space-between;flex-direction:row-reverse}
 .tm .chks label{display:flex;align-items:center;gap:12px;min-height:44px;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
-.tm .chks input{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border:2px solid #8FCBEA;border-radius:6px;background:#fff;display:grid;place-content:center;cursor:pointer}
-.tm .chks input:checked{background:#8FCBEA}
-.tm .chks input:checked::after{content:'';width:10px;height:6px;border:solid #0F2A3A;border-width:0 0 2px 2px;transform:translate(0,-2px) rotate(-45deg)}
 .tm .tact{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;margin-top:18px;align-items:center}
 .tm .tact .sp{flex:1}
 .tm .tb{min-height:56px;min-width:56px;padding:0 22px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 19px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
@@ -163,7 +166,7 @@ const build = async () => {
  <p class="sec">App access</p>
  <div class="fld"><span>Permission level</span><div class="seg" id="tmPerm">${PERMS.map(x => `<button type="button" data-v="${x}"${perm === x ? ' class="on"' : ''}${owner ? ' disabled' : ''}>${x}</button>`).join('')}</div></div>
  <div class="fld"><span>Sign-in</span><div class="sgn" id="tmSgn">${ICON.g}<span>Google · ${h(r.email || 'email above')}</span></div></div>
- <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>${PARTS[x] ? `<button type="button" class="arw" data-arw="${x}" aria-expanded="false" title="Choose what they see on ${x}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em></em></button>` : ''}`).join('')}</div>
+ <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<span class="ci"><label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>${PARTS[x] ? `<button type="button" class="arw" data-arw="${x}" aria-expanded="false" title="Choose what they see on ${x}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em></em></button>` : ''}</span>`).join('')}</div>
  ${Object.keys(PARTS).map(pg => `<dialog class="pdlg" data-dlg="${pg}"><div class="pdh"><button type="button" class="pbk" data-x="cancel" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><div><h3>${pg}</h3><p>Choose what ${h(first(r.name))} can see on the ${pg} page</p></div></div>
  <div class="pall"><button type="button" data-x="all">Select all</button><button type="button" data-x="none">Clear all</button><span class="pcnt"></span></div>
  <div class="chks dsub" data-pnl="${pg}">${PARTS[pg].map(x => `<label><input type="checkbox" data-part="${x}"${sees.includes('-' + pg + '/' + x) ? '' : ' checked'}${owner ? ' disabled' : ''}><span>${x}</span></label>`).join('')}</div>
