@@ -35,7 +35,9 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 /* ---------- inventory model cards: styles ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style>
 .phead .pacts:has(.invbar){flex:1;justify-content:flex-end;min-width:0;margin-left:32px}
-.phead .pacts .invbar{width:100%;max-width:1100px;grid-template-columns:minmax(180px,2.2fr) repeat(4,minmax(100px,1fr)) auto;gap:12px;margin:0;align-items:end}
+/* Dec 11 (Albert): filter order Category, Description, Size, Customer type, Search */
+@media(max-width:600px){#view .phead .pacts .invbar .sq{grid-column:1/-1}}
+.phead .pacts .invbar{width:100%;max-width:1100px;grid-template-columns:repeat(4,minmax(100px,1fr)) minmax(180px,2.2fr) auto;gap:12px;margin:0;align-items:end}
 .phead .pacts .invbar .fl{gap:4px;margin:0}
 .phead .pacts .invbar .fl span{font-size:11px;color:var(--ink)}
 .phead .pacts .invbar .fl input,.phead .pacts .invbar .fl select{min-height:36px;font-size:13px;padding:0 10px}
@@ -321,11 +323,11 @@ const V = {
  },
  inventory() {
   const sizes = [...new Set(S.items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
-  return head('Inventory', 'All pieces, photos and stock.', `<div class="invbar"><label class="fl sq"><span>Search</span><input id="q" type="search" autocomplete="off" aria-label="Search by model, code or description"></label>
+  return head('Inventory', 'All pieces, photos and stock.', `<div class="invbar"><label class="fl"><span>Catalogue</span><select id="fk"><option value="">Select</option>${CATALOGUES.map(c => `<option>${c}</option>`).join('')}</select></label>
   <label class="fl"><span>Description</span><select id="fc"><option value="">Select</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
-  <label class="fl"><span>Customer type</span><select id="fa"><option value="">Select</option>${AUDIENCES.map(a => `<option>${a}</option>`).join('')}</select></label>
-  <label class="fl"><span>Catalogue</span><select id="fk"><option value="">Select</option>${CATALOGUES.map(c => `<option>${c}</option>`).join('')}</select></label>
   <label class="fl"><span>Size</span><select id="fz"><option value="">Select</option>${sizes.map(z => `<option>${esc(z)}</option>`).join('')}</select></label>
+  <label class="fl"><span>Customer type</span><select id="fa"><option value="">Select</option>${AUDIENCES.map(a => `<option>${a}</option>`).join('')}</select></label>
+  <label class="fl sq"><span>Search</span><input id="q" type="search" autocomplete="off" aria-label="Search by model, code or description"></label>
   <div class="ib">${addBtn('items', 'New Product')}</div></div>`) + `<div id="inv"></div>`;
  },
  deleted() {
