@@ -321,7 +321,7 @@ const V = {
  },
  inventory() {
   const sizes = [...new Set(S.items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
-  return head('Inventory', 'All pieces, photos and stock.', `<div class="invbar"><label class="fl sq"><span>Search by model, code or description</span><input id="q" type="search" autocomplete="off"></label>
+  return head('Inventory', 'All pieces, photos and stock.', `<div class="invbar"><label class="fl sq"><span>Search</span><input id="q" type="search" autocomplete="off" aria-label="Search by model, code or description"></label>
   <label class="fl"><span>Description</span><select id="fc"><option value="">Select</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
   <label class="fl"><span>Customer type</span><select id="fa"><option value="">Select</option>${AUDIENCES.map(a => `<option>${a}</option>`).join('')}</select></label>
   <label class="fl"><span>Catalogue</span><select id="fk"><option value="">Select</option>${CATALOGUES.map(c => `<option>${c}</option>`).join('')}</select></label>
