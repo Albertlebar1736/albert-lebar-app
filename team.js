@@ -56,8 +56,8 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 /* Dec 11 (Albert): Full name, Job title, Phone, Email on one row */
 .tm .w4{grid-column:1/-1;display:grid;grid-template-columns:0.6fr 1.1fr 1.25fr 1.35fr;gap:14px 16px}
 /* Dec 11 (Albert): City, Address, Zip code on one row */
-.tm .wad{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr 0.7fr;gap:14px 16px}
-@media(max-width:999px){.tm .wad{grid-template-columns:1fr 1fr}.tm .wad>:first-child{grid-column:1/-1}}
+.tm .wad{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.5fr) minmax(0,0.6fr) minmax(0,1.3fr);gap:14px 16px}
+@media(max-width:999px){.tm .wad{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:999px){.tm .w4{grid-template-columns:1fr 1fr}}
 .tm .phr{display:flex;gap:10px}
 .tm .cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
@@ -136,8 +136,8 @@ const build = async () => {
  <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label></div>
  <div class="wad"><label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="City" value="${h(r.city)}"></label>
  <label class="fld"><span>Address</span><input type="text" id="tmAddr" placeholder="Street and number" autocomplete="street-address" value="${h(r.address)}"></label>
- <label class="fld"><span>Zip code</span><input type="text" id="tmZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(r.zip_code)}"></label></div>
- <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="Name and phone" value="${h(r.emergency_contact)}"></label>
+ <label class="fld"><span>Zip code</span><input type="text" id="tmZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(r.zip_code)}"></label>
+ <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="Name and phone" value="${h(r.emergency_contact)}"></label></div>
  <p class="sec">Work</p>
  <div class="w3"><label class="fld"><span>Start date</span><input type="date" id="tmStart" value="${h(r.start_date)}"></label>
   <div class="fld"><span>Employment</span><div class="seg" id="tmEmp">${['Full time', 'Part time'].map(x => `<button type="button" data-v="${x}"${(r.employment || '') === x ? ' class="on"' : ''}>${x}</button>`).join('')}</div></div>
