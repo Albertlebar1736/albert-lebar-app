@@ -299,6 +299,7 @@ const alerts = () => {
   const a = [];
   S.orders.filter(o => o.status === 'New request').forEach(o => a.push(`New order request #${o.id}: ${esc(custName(o.customer_id))} · ${esc(o.description)}`));
   S.orders.filter(o => isOpen(o) && o.status !== 'New request' && o.due_on && daysTo(o.due_on) <= 7).forEach(o => a.push(`${daysTo(o.due_on) < 0 ? 'Overdue' : 'Due ' + fmtShort(o.due_on)}: #${o.id} ${esc(custName(o.customer_id))}`));
+  if (ME.admin) (S.staff || []).filter(x => x.details_sent_at && (!x.details_seen_at || x.details_seen_at < x.details_sent_at)).forEach(x => a.push(`${esc(x.name || x.email)} sent their details (City, Address, Zip code, Emergency contact)`));
   S.materials.filter(m => m.reorder_at != null && num(m.on_hand) < num(m.reorder_at)).forEach(m => a.push(`Low: ${esc(m.name)} (${num(m.on_hand)} ${esc(m.unit)})`));
   return a;
 };
@@ -493,6 +494,7 @@ function show() {
   const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length;
 }
 window.addEventListener('hashchange', show);
+window.addEventListener('al:detailsSeen', e => { const z = S.staff.find(x => x.email === e.detail); if (z) z.details_seen_at = new Date().toISOString(); const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length; });
 
 $('#view').addEventListener('change', e => {
   const cat = e.target.closest('[data-cat]');

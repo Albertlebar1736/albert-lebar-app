@@ -82,6 +82,7 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .tact .sp{flex:1}
 .tm .tb{min-height:56px;min-width:56px;padding:0 22px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 19px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .tm .tb.ic{width:64px;padding:0}
+.tm .ask{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-top:-2px}.tm .ask>span{flex:1 1 260px;font:400 15px Inter,system-ui,sans-serif;color:#5b7385}.tm .ask .tb{min-height:44px;padding:0 16px;font-size:16px;gap:8px;text-decoration:none}.tm .ask .tb b{font-weight:500}.tm .ask .rcv{display:block;font-style:normal;color:#2e7d32;font-weight:500;margin-top:4px}
 .tm .tb.rm{color:#b3261e}.tm .tb.rm.sure{background:#b3261e;color:#fff;border-color:#b3261e}
 .tm .tb.sv{background:#8FCBEA;border-color:#8FCBEA;color:#0F2A3A;font-weight:500}
 .tm .tb:disabled{opacity:.6;cursor:default}
@@ -99,6 +100,9 @@ const flag = k => { const c = DIAL[k]; return c ? `<img class="fl" src="https://
 const APP = 'https://albert-lebar-app.vercel.app';
 const invite = (name, e) => `Hi ${(name || '').trim().split(/\s+/)[0] || 'there'},\n\nYou now have access to the Albert Lebar management app:\n${APP}\n\nFirst time:\n1. Open the link and tap "First time here? Create your password".\n2. Enter your email: ${e || '(your work email)'}\n3. Choose a password (at least 8 characters).\n4. Confirm the email we send you, then sign in.\n\nAlbert Lebar`;
 const gm = (e, name) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(e) + '&su=' + encodeURIComponent('Your access to the Albert Lebar app') + '&body=' + encodeURIComponent(invite(name, e));
+const first = n => (n || '').trim().split(/\s+/)[0] || 'there';
+const askTxt = n => `Hi ${first(n)},\n\nPlease fill in your personal details (City, Address, Zip code and Emergency contact) in the Albert Lebar app:\n${APP}/?details=1\n\nSign in, fill in the 4 fields and tap "Send back to Albert". You can open the same link any time to update them.\n\nThank you,\nAlbert`;
+const askMail = (e, n) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(e) + '&su=' + encodeURIComponent('Please fill in your personal details') + '&body=' + encodeURIComponent(askTxt(n));
 let building = false;
 const build = async () => {
   const dlg = form.closest('dialog');
@@ -114,6 +118,7 @@ const build = async () => {
   let last = null;
   if (!isNew && email) {
     try { const {data} = await db.from('staff').select('*').eq('email', email).maybeSingle(); if (data) r = data; } catch (e) {}
+    if (r.details_sent_at && (!r.details_seen_at || r.details_seen_at < r.details_sent_at)) { try { await db.from('staff').update({details_seen_at: new Date().toISOString()}).eq('email', email); window.dispatchEvent(new CustomEvent('al:detailsSeen', {detail: email})); } catch (e) {} }
     try { const {data} = await db.rpc('staff_sign_ins'); const x = (data || []).find(z => z.email === email); last = x && x.last_sign_in_at; } catch (e) {}
   }
   let iAmAdmin = false; try { const {data} = await db.rpc('is_owner'); iAmAdmin = !!data; } catch (e) {}
@@ -138,6 +143,7 @@ const build = async () => {
  <label class="fld"><span>Address</span><input type="text" id="tmAddr" placeholder="Street and number" autocomplete="street-address" value="${h(r.address)}"></label>
  <label class="fld"><span>Zip code</span><input type="text" id="tmZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(r.zip_code)}"></label>
  <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="Name and phone" value="${h(r.emergency_contact)}"></label></div>
+ ${isNew ? '' : `<div class="ask"><span>Ask ${h(first(r.name))} to fill in City, Address, Zip code and Emergency contact${r.details_sent_at ? `<em class="rcv">✓ Received from ${h(first(r.name))} · ${h(new Date(r.details_sent_at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}))}</em>` : ''}</span><a class="tb" id="tmAskWa" target="_blank" rel="noopener" href="#">${ICON.wa}<b>WhatsApp</b></a><a class="tb" id="tmAskMail" target="_blank" rel="noopener" href="#">${ICON.mail}<b>Email</b></a></div>`}
  <p class="sec">Work</p>
  <div class="w3"><label class="fld"><span>Start date</span><input type="date" id="tmStart" value="${h(r.start_date)}"></label>
   <div class="fld"><span>Employment</span><div class="seg" id="tmEmp">${['Full time', 'Part time'].map(x => `<button type="button" data-v="${x}"${(r.employment || '') === x ? ' class="on"' : ''}>${x}</button>`).join('')}</div></div>
@@ -171,9 +177,9 @@ const build = async () => {
   const ccShow = () => { const k = $('#tmCcSel').value; $('#tmCc .ccv').innerHTML = flag(k) + '+' + k; };
   $('#tmCcSel').onchange = ccShow; ccShow();
   const waUrl = () => { let d = $('#tmPhone').value.replace(/\D/g, ''); if (!d) return '#'; d = d.replace(/^0+/, ''); return 'https://wa.me/' + $('#tmCcSel').value + d; };
-  const upd = () => { $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
+  const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
   ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
-  ['#tmMail', '#tmWa'].forEach(s => $(s).addEventListener('click', e => { if ($(s).getAttribute('href') === '#') { e.preventDefault(); $('#tmErr').textContent = s === '#tmWa' ? 'Add a phone number first.' : 'Add an email first.'; } }));
+  ['#tmMail', '#tmWa', '#tmAskWa', '#tmAskMail'].forEach(s => $(s) && $(s).addEventListener('click', e => { if ($(s).getAttribute('href') === '#') { e.preventDefault(); $('#tmErr').textContent = /Wa$/.test(s) ? 'Add a phone number first.' : 'Add an email first.'; } }));
   form.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   let newFile = null;
   $('#tmCam').onclick = () => $('#tmFile').click();
@@ -232,4 +238,48 @@ const build = async () => {
   void oldSubmit;
 };
 new MutationObserver(build).observe(form, {childList: true});
+/* ?details=1 — the signed-in team member fills in their own City, Address, Zip code, Emergency contact */
+if (new URLSearchParams(location.search).has('details')) {
+  const css = document.createElement('style');
+  css.textContent = `dialog.mydlg{border:0;border-radius:20px;padding:0;width:min(760px,94vw);background:#F2F8FC;color:#0F2A3A;box-shadow:0 24px 60px rgba(15,42,58,.25)}dialog.mydlg::backdrop{background:rgba(15,42,58,.45)}
+dialog.mydlg form.myd{display:block;padding:28px 30px;font-family:Inter,system-ui,sans-serif;max-width:none}dialog.mydlg form.myd>*{grid-column:auto}.myd h2{margin:0 0 4px;font:600 28px Inter,system-ui,sans-serif}.myd p.s{margin:0 0 22px;color:#5b7385;font-size:16px}
+.myd .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.myd label{display:flex;flex-direction:column;gap:8px;font-size:16px;color:#5b7385}
+.myd input{min-height:52px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;padding:0 16px;font:400 18px Inter,system-ui,sans-serif;color:#0F2A3A}
+.myd .a{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}.myd button{min-height:52px;padding:0 24px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 18px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
+.myd button.sv{background:#8FCBEA;border-color:#8FCBEA;font-weight:500}.myd .e{color:#b3261e;min-height:1em;margin:12px 0 0}
+@media(max-width:600px){.myd{padding:22px 18px}.myd .g{grid-template-columns:minmax(0,1fr)}.myd .a button{flex:1}}`;
+  document.head.appendChild(css);
+  let opened = false;
+  const open = async () => {
+    let me = {};
+    try { const {data: ss} = await db.auth.getSession(); const em = ((ss && ss.session && ss.session.user.email) || '').toLowerCase(); const {data} = await db.from('staff').select('name,city,address,zip_code,emergency_contact').eq('email', em).maybeSingle(); if (data) me = data; } catch (e) {}
+    const d = document.createElement('dialog'); d.className = 'mydlg';
+    d.innerHTML = `<form class="myd" method="dialog"><h2>My details</h2><p class="s">Hi ${h(first(me.name))}, please fill in or update your details.</p>
+<div class="g"><label>City<input id="mdCity" placeholder="City" value="${h(me.city)}"></label>
+<label>Address<input id="mdAddr" placeholder="Street and number" autocomplete="street-address" value="${h(me.address)}"></label>
+<label>Zip code<input id="mdZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(me.zip_code)}"></label>
+<label>Emergency contact<input id="mdEmg" placeholder="Name and phone" value="${h(me.emergency_contact)}"></label></div>
+<p class="e" id="mdErr"></p><div class="a"><button type="button" id="mdCancel">Cancel</button><button type="submit" class="sv" id="mdSave">Send back to Albert</button></div></form>`;
+    document.body.appendChild(d);
+    const q = s => d.querySelector(s);
+    const done = () => { d.close(); d.remove(); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} };
+    q('#mdCancel').onclick = done;
+    q('form').onsubmit = async ev => {
+      ev.preventDefault(); q('#mdSave').disabled = true; q('#mdErr').textContent = '';
+      const v = [q('#mdCity').value, q('#mdAddr').value, q('#mdZip').value, q('#mdEmg').value].map(x => x.trim());
+      const {data, error} = await db.rpc('update_my_details', {p_city: v[0], p_address: v[1], p_zip: v[2], p_emergency: v[3]});
+      q('#mdSave').disabled = false;
+      if (error || !data) { q('#mdErr').textContent = 'Could not send. Please try again.'; return; }
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+      q('form').innerHTML = `<h2>✓ Sent to Albert</h2><p class="s">Thank you, ${h(first(me.name))}. Your details are saved.</p><div class="a"><button type="button" class="sv" id="mdOk">Close</button></div>`;
+      q('#mdOk').onclick = done;
+    };
+    d.showModal();
+  };
+  const t = setInterval(() => {
+    const app = document.getElementById('appScreen');
+    if (opened || !app || app.hidden) return;
+    opened = true; clearInterval(t); open();
+  }, 400);
+}
 })();
