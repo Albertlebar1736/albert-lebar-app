@@ -55,9 +55,9 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .w3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 28px}
 /* Dec 11 (Albert): Full name, Job title, Phone, Email on one row */
 .tm .w4{grid-column:1/-1;display:grid;grid-template-columns:0.6fr 1.1fr 1.25fr 1.35fr;gap:14px 16px}
-/* Dec 11 (Albert): City, Address, Zip code, Floor on one row */
-.tm .wad{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr 0.7fr 0.55fr;gap:14px 16px}
-@media(max-width:999px){.tm .wad{grid-template-columns:1fr 1fr}}
+/* Dec 11 (Albert): City, Address, Zip code on one row */
+.tm .wad{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr 0.7fr;gap:14px 16px}
+@media(max-width:999px){.tm .wad{grid-template-columns:1fr 1fr}.tm .wad>:first-child{grid-column:1/-1}}
 @media(max-width:999px){.tm .w4{grid-template-columns:1fr 1fr}}
 .tm .phr{display:flex;gap:10px}
 .tm .cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
@@ -136,8 +136,7 @@ const build = async () => {
  <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label></div>
  <div class="wad"><label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="City" value="${h(r.city)}"></label>
  <label class="fld"><span>Address</span><input type="text" id="tmAddr" placeholder="Street and number" autocomplete="street-address" value="${h(r.address)}"></label>
- <label class="fld"><span>Zip code</span><input type="text" id="tmZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(r.zip_code)}"></label>
- <label class="fld"><span>Floor</span><input type="text" id="tmFloor" placeholder="Floor" value="${h(r.floor)}"></label></div>
+ <label class="fld"><span>Zip code</span><input type="text" id="tmZip" inputmode="numeric" autocomplete="postal-code" placeholder="Zip" value="${h(r.zip_code)}"></label></div>
  <label class="fld"><span>Emergency contact</span><input type="text" id="tmEmg" placeholder="Name and phone" value="${h(r.emergency_contact)}"></label>
  <p class="sec">Work</p>
  <div class="w3"><label class="fld"><span>Start date</span><input type="date" id="tmStart" value="${h(r.start_date)}"></label>
@@ -218,9 +217,9 @@ const build = async () => {
     const pm = owner ? 'Admin' : (p && p.v) || 'View only';
     const emp = (form.querySelector('#tmEmp .on') || {}).dataset;
     const nb = v => (/^\[.*\]$/.test(v) ? '' : v);   // design placeholders such as [City] are never saved
-    ['#tmCity', '#tmAddr', '#tmZip', '#tmFloor', '#tmEmg', '#tmNotes', '#tmPhone', '#tmDays', '#tmAcc'].forEach(k => { $(k).value = nb($(k).value.trim()); });
+    ['#tmCity', '#tmAddr', '#tmZip', '#tmEmg', '#tmNotes', '#tmPhone', '#tmDays', '#tmAcc'].forEach(k => { $(k).value = nb($(k).value.trim()); });
     const rec = {name: $('#tmName').value.trim(), role: $('#tmRole').value.trim() || 'Staff', phone: $('#tmPhone').value.trim() || null, phone_cc: $('#tmCcSel').value,
-      city: $('#tmCity').value.trim() || null, address: $('#tmAddr').value.trim() || null, zip_code: $('#tmZip').value.trim() || null, floor: $('#tmFloor').value.trim() || null, emergency_contact: $('#tmEmg').value.trim() || null, start_date: $('#tmStart').value || null,
+      city: $('#tmCity').value.trim() || null, address: $('#tmAddr').value.trim() || null, zip_code: $('#tmZip').value.trim() || null, emergency_contact: $('#tmEmg').value.trim() || null, start_date: $('#tmStart').value || null,
       employment: emp ? emp.v : null, working_days: $('#tmDays').value.trim() || null, access: $('#tmAcc').value.trim() || null, notes: $('#tmNotes').value.trim() || null};
     if (!owner) { rec.permission = pm; rec.view_only = pm === 'View only'; rec.can_see = [...form.querySelectorAll('.chks input:checked')].map(x => x.value); }
     $('#tmSave').disabled = true;
