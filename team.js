@@ -9,7 +9,7 @@ if (!form) return;
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const SEES = ['Dashboard', 'Inventory', 'Customers', 'Catalogue', 'RFID scan', 'Team'];
 const PERMS = ['Admin', 'Edit', 'View only'];
-const DASH_PARTS = ['Stock weight', 'Gold content value today', 'Open orders', 'Balance to collect', 'Open orders by due date', 'Needs attention'];
+const PARTS = {Dashboard: ['Stock weight', 'Gold content value today', 'Open orders', 'Balance to collect', 'Open orders by due date', 'Needs attention'], Team: ['Status', 'Email', 'Role', 'Access']};
 const ICON = {
   user: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#a07c3a" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>',
   cam: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.3"/></svg>',
@@ -156,8 +156,8 @@ const build = async () => {
  <p class="sec">App access</p>
  <div class="fld"><span>Permission level</span><div class="seg" id="tmPerm">${PERMS.map(x => `<button type="button" data-v="${x}"${perm === x ? ' class="on"' : ''}${owner ? ' disabled' : ''}>${x}</button>`).join('')}</div></div>
  <div class="fld"><span>Sign-in</span><div class="sgn" id="tmSgn">${ICON.g}<span>Google · ${h(r.email || 'email above')}</span></div></div>
- <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>${x === 'Dashboard' ? `<button type="button" class="arw" id="tmDashArw" aria-expanded="false" title="Choose what they see on the Dashboard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em id="tmDashN"></em></button>` : ''}`).join('')}</div>
- <div class="chks dsub" id="tmDashP" hidden><p>Dashboard: what ${h(first(r.name))} can see</p>${DASH_PARTS.map(x => `<label><input type="checkbox" data-part="${x}"${sees.includes('-Dashboard/' + x) ? '' : ' checked'}${owner ? ' disabled' : ''}>${x}</label>`).join('')}</div></div>
+ <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>${PARTS[x] ? `<button type="button" class="arw" data-arw="${x}" aria-expanded="false" title="Choose what they see on ${x}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em></em></button>` : ''}`).join('')}</div>
+ ${Object.keys(PARTS).map(pg => `<div class="chks dsub" data-pnl="${pg}" hidden><p>${pg}: what ${h(first(r.name))} can see</p>${PARTS[pg].map(x => `<label><input type="checkbox" data-part="${x}"${sees.includes('-' + pg + '/' + x) ? '' : ' checked'}${owner ? ' disabled' : ''}>${x}</label>`).join('')}</div>`).join('')}</div>
  <label class="fld"><span>Notes on access</span><textarea id="tmAcc" rows="1">${h(r.access)}</textarea></label>
  <label class="fld"><span>Notes</span><textarea id="tmNotes" rows="1" placeholder="Anything else">${h(r.notes)}</textarea></label>
  <p class="terr" id="tmErr"></p>
@@ -186,9 +186,11 @@ const build = async () => {
   const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
   ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
   ['#tmAskWa', '#tmAskMail'].forEach(k => $(k) && $(k).addEventListener('click', () => { if ($(k).getAttribute('href') !== '#' && email) db.from('staff').update({details_asked_at: new Date().toISOString()}).eq('email', email).then(() => {}, () => {}); }));
-  { const arw = $('#tmDashArw'), pnl = $('#tmDashP'), pg = form.querySelector('.chks:not(.dsub) input[value="Dashboard"]');
-    const cnt = () => { const all = pnl.querySelectorAll('input'), on = pnl.querySelectorAll('input:checked'); $('#tmDashN').textContent = pg.checked ? on.length + '/' + all.length : ''; pnl.classList.toggle('off', !pg.checked); pnl.querySelectorAll('input').forEach(x => x.disabled = !pg.checked || pg.disabled); };
-    if (arw && pnl && pg) { arw.onclick = () => { const o = pnl.hidden; pnl.hidden = !o; arw.setAttribute('aria-expanded', String(o)); }; pg.addEventListener('change', cnt); pnl.addEventListener('change', cnt); cnt(); } }
+  form.querySelectorAll('.arw[data-arw]').forEach(arw => { const k = arw.dataset.arw, pnl = form.querySelector(`.dsub[data-pnl="${k}"]`), pg = form.querySelector(`.chks:not(.dsub) input[value="${k}"]`);
+    if (!pnl || !pg) return;
+    const cnt = () => { const all = pnl.querySelectorAll('input'), on = pnl.querySelectorAll('input:checked'); arw.querySelector('em').textContent = pg.checked ? on.length + '/' + all.length : ''; pnl.classList.toggle('off', !pg.checked); all.forEach(x => x.disabled = !pg.checked || pg.disabled); };
+    arw.onclick = () => { const o = pnl.hidden; form.querySelectorAll('.dsub').forEach(d => d.hidden = true); form.querySelectorAll('.arw').forEach(a => a.setAttribute('aria-expanded', 'false')); pnl.hidden = !o; arw.setAttribute('aria-expanded', String(o)); };
+    pg.addEventListener('change', cnt); pnl.addEventListener('change', cnt); cnt(); });
   ['#tmMail', '#tmWa', '#tmAskWa', '#tmAskMail'].forEach(s => $(s) && $(s).addEventListener('click', e => { if ($(s).getAttribute('href') === '#') { e.preventDefault(); $('#tmErr').textContent = /Wa$/.test(s) ? 'Add a phone number first.' : 'Add an email first.'; } }));
   form.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   let newFile = null;
@@ -237,7 +239,7 @@ const build = async () => {
     const rec = {name: $('#tmName').value.trim(), role: $('#tmRole').value.trim() || 'Staff', phone: $('#tmPhone').value.trim() || null, phone_cc: $('#tmCcSel').value,
       city: $('#tmCity').value.trim() || null, address: $('#tmAddr').value.trim() || null, zip_code: $('#tmZip').value.trim() || null, emergency_contact: $('#tmEmg').value.trim() || null, start_date: $('#tmStart').value || null,
       employment: emp ? emp.v : null, working_days: $('#tmDays').value.trim() || null, access: $('#tmAcc').value.trim() || null, notes: $('#tmNotes').value.trim() || null};
-    if (!owner) { rec.permission = pm; rec.view_only = pm === 'View only'; rec.can_see = [...form.querySelectorAll('.chks:not(.dsub) input:checked')].map(x => x.value).concat([...form.querySelectorAll('.dsub input:not(:checked)')].map(x => '-Dashboard/' + x.dataset.part)); }
+    if (!owner) { rec.permission = pm; rec.view_only = pm === 'View only'; rec.can_see = [...form.querySelectorAll('.chks:not(.dsub) input:checked')].map(x => x.value).concat([...form.querySelectorAll('.dsub input:not(:checked)')].map(x => '-' + x.closest('.dsub').dataset.pnl + '/' + x.dataset.part)); }
     $('#tmSave').disabled = true;
     if (isNew) { rec.email = em; if (newFile) { const ph = await upPhoto(em, newFile); if (ph) rec.photo_path = ph; } }
     const {error} = isNew ? await db.from('staff').insert(rec) : await db.from('staff').update(rec).eq('email', email);

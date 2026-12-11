@@ -506,6 +506,17 @@ setInterval(async () => {
     const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length;
   } catch (e) {}
 }, 60 * 1000);
+/* hide table columns a team member is not allowed to see, e.g. "-Team/Email" in their Can see list */
+const hideCols = () => {
+  if (!ME.sees) return;
+  const k = (location.hash || '#dashboard').slice(1).split(/[/?]/)[0], pg = (k === 'team' ? 'Team' : null);
+  if (!pg) return;
+  const off = ME.sees.filter(x => x.startsWith('-' + pg + '/')).map(x => x.slice(pg.length + 2).toLowerCase());
+  if (!off.length) return;
+  document.querySelectorAll('#view table').forEach(t => { const hs = [...t.querySelectorAll('thead th, tr:first-child th')];
+    hs.forEach((th, i) => { if (off.includes(th.textContent.trim().toLowerCase())) t.querySelectorAll('tr').forEach(tr => { const c = tr.children[i]; if (c) c.style.display = 'none'; }); }); });
+};
+new MutationObserver(() => hideCols()).observe(document.getElementById('view') || document.body, {childList: true, subtree: true});
 window.addEventListener('al:detailsSeen', e => { const z = S.staff.find(x => x.email === e.detail); if (z) z.details_seen_at = new Date().toISOString(); const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length; });
 
 $('#view').addEventListener('change', e => {
