@@ -27,6 +27,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cpv .dt{font-size:17px;color:#3a3a3a;margin-top:10px}
 .cpv .pr{font-weight:500;font-size:21px;margin-top:12px;color:#9a7b2f}
 .cpv .ask{font-style:italic;font-size:17px;margin-top:12px;color:#6b6b6b}
+.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(100px,1fr)) minmax(180px,2.2fr) auto}
+.phead .pacts .invbar.cpvbar .cpvcur select{min-width:130px}
+@media(max-width:900px){.phead .pacts .invbar.cpvbar{grid-template-columns:1fr 1fr}.phead .pacts .invbar.cpvbar .sq{grid-column:1/-1}}
+@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:3/5}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
 .cpv .fb{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(120px,1fr));gap:12px;margin:0 0 18px;align-items:end;font-family:Inter,system-ui,sans-serif}
 .cpv .fb label{display:grid;gap:4px;font-size:12px;color:#6b6b6b}
 .cpv .fb input,.cpv .fb select{min-height:42px;border:1px solid #e7e2d6;border-radius:8px;background:#fff;padding:0 10px;font:400 15px Inter,system-ui,sans-serif;color:#141414}
@@ -232,12 +236,21 @@ const render = async g => {
   await sign([].concat(...items.map(i => [i.photo_path, ...(i.photos || []), i.video && !isUrl(i.video) ? i.video : null])));
   if (my !== token || !g.isConnected) return;
   if (!items.length) { g.innerHTML = shell('<p class="ms">No pieces are marked “Show in catalogue” yet.</p>'); return; }
-  g.innerHTML = shell(`<div class="fb"><label class="q">Search by code or description<input type="search" data-f="q" autocomplete="off" value="${h(F.q)}"></label>
-   <label>Internal reference<select data-f="k">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'All')}</select></label>
-   <label>Type<select data-f="c">${opts(uniq(items.map(i => i.category)), 'All types')}</select></label>
-   <label>Customer type<select data-f="a">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'All customer types')}</select></label>
-   <label>Size<select data-f="z">${opts(uniq(items.map(i => i.size && String(i.size)), true), 'All sizes')}</select></label></div><div class="res"></div>`);
-  g.querySelectorAll('[data-f]').forEach(el => { if (el.tagName === 'SELECT') el.value = F[el.dataset.f]; el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { F[el.dataset.f] = el.dataset.f === 'q' ? el.value.trim().toLowerCase() : el.value; drawGrid(g, items, cur); }); });
+  g.innerHTML = shell('<div class="res"></div>');
+  /* Dec 11 (Albert): the filters sit at the top of the page, in the green header, in the same order as Inventory:
+     Category, Description, Size, Customer type, Search, then the currency */
+  const pa = document.querySelector('#view>.phead .pacts');
+  const bar = document.createElement('div'); bar.className = 'invbar cpvbar';
+  bar.innerHTML = `<label class="fl"><span>Category</span><select data-f="k">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'All')}</select></label>
+   <label class="fl"><span>Description</span><select data-f="c">${opts(uniq(items.map(i => i.category)), 'All')}</select></label>
+   <label class="fl"><span>Size</span><select data-f="z">${opts(uniq(items.map(i => i.size && String(i.size)), true), 'All')}</select></label>
+   <label class="fl"><span>Customer type</span><select data-f="a">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'All')}</select></label>
+   <label class="fl sq"><span>Search</span><input type="search" data-f="q" autocomplete="off" value="${h(F.q)}" aria-label="Search by code or description"></label>
+   <label class="fl cpvcur"><span>Prices</span></label>`;
+  const curSel = document.getElementById('cur');
+  if (curSel) { const old = curSel.closest('.bar'); bar.querySelector('.cpvcur').appendChild(curSel); if (old && !old.children.length) old.remove(); } else bar.querySelector('.cpvcur').remove();
+  if (pa) { pa.querySelectorAll('.cpvbar').forEach(x => x.remove()); pa.appendChild(bar); } else g.prepend(bar);
+  bar.querySelectorAll('[data-f]').forEach(el => { if (el.tagName === 'SELECT') el.value = F[el.dataset.f]; el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { F[el.dataset.f] = el.dataset.f === 'q' ? el.value.trim().toLowerCase() : el.value; drawGrid(g, items, cur); }); });
   drawGrid(g, items, cur);
 };
 /* ---------- cart preview ---------- */
