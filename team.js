@@ -77,8 +77,15 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .chks{display:flex;flex-wrap:wrap;gap:6px 30px}
 .tm .chks .arw{display:inline-flex;align-items:center;gap:6px;margin-left:-22px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid #d3e3ee;border-radius:10px;background:#fff;color:#0F2A3A;cursor:pointer;font:400 14px Inter,system-ui,sans-serif}
 .tm .chks .arw svg{transition:transform .15s}.tm .chks .arw[aria-expanded="true"] svg{transform:rotate(90deg)}.tm .chks .arw em{font-style:normal;color:#5b7385}
-.tm .dsub{margin-top:12px;padding:14px 18px;border:1px solid #d3e3ee;border-radius:14px;background:#fff}.tm .dsub[hidden]{display:none}.tm .dsub>p{flex:1 1 100%;margin:0 0 4px;font:500 15px Inter,system-ui,sans-serif;color:#5b7385}
-.tm .dsub.off label{opacity:.45}
+.tm .chks .arw:disabled{opacity:.4;cursor:default}
+dialog.pdlg{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-height:90vh;background:#F2F8FC;color:#0F2A3A;box-shadow:0 24px 60px rgba(15,42,58,.3)}dialog.pdlg::backdrop{background:rgba(15,42,58,.45)}
+.pdlg .pdh{display:flex;align-items:center;gap:14px;padding:22px 24px 16px;border-bottom:1px solid #d3e3ee;background:#fff}.pdlg .pdh h3{margin:0;font:600 24px Inter,system-ui,sans-serif}.pdlg .pdh p{margin:2px 0 0;color:#5b7385;font:400 15px Inter,system-ui,sans-serif}
+.pdlg .pbk{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid #d3e3ee;border-radius:12px;background:#fff;color:#0F2A3A;cursor:pointer}
+.pdlg .pall{display:flex;align-items:center;gap:10px;padding:14px 24px 4px}.pdlg .pall button{min-height:40px;padding:0 14px;border:1px solid #d3e3ee;border-radius:10px;background:#fff;font:400 15px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}.pdlg .pcnt{margin-left:auto;color:#5b7385;font:400 14px Inter,system-ui,sans-serif}
+.tm .pdlg .dsub{display:block;margin:8px 24px;border:1px solid #d3e3ee;border-radius:14px;background:#fff;overflow:hidden}
+.tm .pdlg .dsub label{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;border-bottom:1px solid #e6eff5}.tm .pdlg .dsub label:last-child{border-bottom:0}
+.pdlg .pft{display:flex;justify-content:flex-end;gap:12px;padding:14px 24px 22px}.pdlg .pft .tb{min-height:48px;padding:0 22px;font-size:17px}.pdlg .pft .pdone{background:#2F5A3D;border-color:#2F5A3D;color:#fff;font-weight:500}
+@media(max-width:600px){.pdlg .pft .tb{flex:1}}
 .tm .chks label{display:flex;align-items:center;gap:12px;min-height:44px;font:400 17px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer}
 .tm .chks input{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border:2px solid #8FCBEA;border-radius:6px;background:#fff;display:grid;place-content:center;cursor:pointer}
 .tm .chks input:checked{background:#8FCBEA}
@@ -157,7 +164,10 @@ const build = async () => {
  <div class="fld"><span>Permission level</span><div class="seg" id="tmPerm">${PERMS.map(x => `<button type="button" data-v="${x}"${perm === x ? ' class="on"' : ''}${owner ? ' disabled' : ''}>${x}</button>`).join('')}</div></div>
  <div class="fld"><span>Sign-in</span><div class="sgn" id="tmSgn">${ICON.g}<span>Google · ${h(r.email || 'email above')}</span></div></div>
  <div class="fld cans"><span>Can see</span><div class="chks">${SEES.map(x => `<label><input type="checkbox" value="${x}"${sees.includes(x) ? ' checked' : ''}${owner ? ' disabled' : ''}>${x}</label>${PARTS[x] ? `<button type="button" class="arw" data-arw="${x}" aria-expanded="false" title="Choose what they see on ${x}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em></em></button>` : ''}`).join('')}</div>
- ${Object.keys(PARTS).map(pg => `<div class="chks dsub" data-pnl="${pg}" hidden><p>${pg}: what ${h(first(r.name))} can see</p>${PARTS[pg].map(x => `<label><input type="checkbox" data-part="${x}"${sees.includes('-' + pg + '/' + x) ? '' : ' checked'}${owner ? ' disabled' : ''}>${x}</label>`).join('')}</div>`).join('')}</div>
+ ${Object.keys(PARTS).map(pg => `<dialog class="pdlg" data-dlg="${pg}"><div class="pdh"><button type="button" class="pbk" data-x="cancel" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><div><h3>${pg}</h3><p>Choose what ${h(first(r.name))} can see on the ${pg} page</p></div></div>
+ <div class="pall"><button type="button" data-x="all">Select all</button><button type="button" data-x="none">Clear all</button><span class="pcnt"></span></div>
+ <div class="chks dsub" data-pnl="${pg}">${PARTS[pg].map(x => `<label><input type="checkbox" data-part="${x}"${sees.includes('-' + pg + '/' + x) ? '' : ' checked'}${owner ? ' disabled' : ''}><span>${x}</span></label>`).join('')}</div>
+ <div class="pft"><button type="button" class="tb" data-x="cancel">Cancel</button><button type="button" class="tb pdone" data-x="done">Done</button></div></dialog>`).join('')}</div>
  <label class="fld"><span>Notes on access</span><textarea id="tmAcc" rows="1">${h(r.access)}</textarea></label>
  <label class="fld"><span>Notes</span><textarea id="tmNotes" rows="1" placeholder="Anything else">${h(r.notes)}</textarea></label>
  <p class="terr" id="tmErr"></p>
@@ -186,11 +196,20 @@ const build = async () => {
   const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
   ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
   ['#tmAskWa', '#tmAskMail'].forEach(k => $(k) && $(k).addEventListener('click', () => { if ($(k).getAttribute('href') !== '#' && email) db.from('staff').update({details_asked_at: new Date().toISOString()}).eq('email', email).then(() => {}, () => {}); }));
-  form.querySelectorAll('.arw[data-arw]').forEach(arw => { const k = arw.dataset.arw, pnl = form.querySelector(`.dsub[data-pnl="${k}"]`), pg = form.querySelector(`.chks:not(.dsub) input[value="${k}"]`);
-    if (!pnl || !pg) return;
-    const cnt = () => { const all = pnl.querySelectorAll('input'), on = pnl.querySelectorAll('input:checked'); arw.querySelector('em').textContent = pg.checked ? on.length + '/' + all.length : ''; pnl.classList.toggle('off', !pg.checked); all.forEach(x => x.disabled = !pg.checked || pg.disabled); };
-    arw.onclick = () => { const o = pnl.hidden; form.querySelectorAll('.dsub').forEach(d => d.hidden = true); form.querySelectorAll('.arw').forEach(a => a.setAttribute('aria-expanded', 'false')); pnl.hidden = !o; arw.setAttribute('aria-expanded', String(o)); };
-    pg.addEventListener('change', cnt); pnl.addEventListener('change', cnt); cnt(); });
+  form.querySelectorAll('.arw[data-arw]').forEach(arw => { const k = arw.dataset.arw, dlg = form.querySelector(`.pdlg[data-dlg="${k}"]`), pg = form.querySelector(`.chks:not(.dsub) input[value="${k}"]`);
+    if (!dlg || !pg) return;
+    const ins = () => [...dlg.querySelectorAll('.dsub input')];
+    const cnt = () => { const on = ins().filter(x => x.checked).length; arw.querySelector('em').textContent = pg.checked ? on + '/' + ins().length : ''; dlg.querySelector('.pcnt').textContent = on + ' of ' + ins().length + ' selected'; arw.disabled = !pg.checked; };
+    let keep = [];
+    arw.onclick = () => { if (!pg.checked) return; keep = ins().map(x => x.checked); dlg.showModal(); };
+    dlg.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b || pg.disabled) { if (b && b.dataset.x !== 'all' && b.dataset.x !== 'none') dlg.close(); return; }
+      const x = b.dataset.x;
+      if (x === 'all' || x === 'none') ins().forEach(i => i.checked = x === 'all');
+      if (x === 'cancel') { ins().forEach((i, n) => i.checked = keep[n]); dlg.close(); }
+      if (x === 'done') dlg.close();
+      cnt(); });
+    dlg.addEventListener('cancel', () => { ins().forEach((i, n) => i.checked = keep[n]); cnt(); });
+    pg.addEventListener('change', cnt); dlg.addEventListener('change', cnt); cnt(); });
   ['#tmMail', '#tmWa', '#tmAskWa', '#tmAskMail'].forEach(s => $(s) && $(s).addEventListener('click', e => { if ($(s).getAttribute('href') === '#') { e.preventDefault(); $('#tmErr').textContent = /Wa$/.test(s) ? 'Add a phone number first.' : 'Add an email first.'; } }));
   form.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   let newFile = null;
