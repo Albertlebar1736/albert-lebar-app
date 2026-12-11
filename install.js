@@ -702,14 +702,14 @@ async function tagRows() {
   const hr = tb.querySelector('thead tr');
   if (hr && !hr.querySelector('th.vc')) hr.insertAdjacentHTML('beforeend', '<th class="vc">Catalogue</th>');
   /* Dec 11 (Albert): how many pieces are in each customer's catalogue */
-  if (hr && !hr.querySelector('th.ic')) hr.querySelector('th.vc').insertAdjacentHTML('beforebegin', '<th class="ic n">In catalogue</th>');
+  if (hr && !hr.querySelector('th.ic')) hr.querySelector('th.vc').insertAdjacentHTML('beforebegin', '<th class="ic n">Items</th>');
   if (hr && !hr.querySelector('th.pc') && hr.children[1]) hr.children[1].insertAdjacentHTML('afterend', '<th class="pc">Code</th>');
   tb.querySelectorAll('tr.row[data-t="customers"]').forEach(r => {
     let td = r.querySelector('td.vc');
     if (!td) { td = document.createElement('td'); td.className = 'vc'; td.dataset.l = 'Catalogue'; r.appendChild(td); }
     const id = +r.dataset.id, t = TOK[id];
     let ic = r.querySelector('td.ic');
-    if (!ic) { ic = document.createElement('td'); ic.className = 'ic n'; ic.dataset.l = 'In catalogue'; td.before(ic); }
+    if (!ic) { ic = document.createElement('td'); ic.className = 'ic n'; ic.dataset.l = 'Items'; td.before(ic); }
     ic.textContent = t ? String(NIC[id] || 0) : '—';
     ic.title = t ? (NIC[id] || 0) + (NIC[id] === 1 ? ' piece' : ' pieces') + ' in this customer\'s catalogue' : 'No catalogue yet';
     const wl = waLink(CUS[id], t, PIN[id], EXP[id]);
