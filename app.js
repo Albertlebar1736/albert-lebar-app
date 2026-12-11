@@ -347,7 +347,7 @@ const V = {
     {l:'Item', f:m => esc(m.item)}, {l:'Reason', f:m => esc(m.reason)}, {l:'Qty', n:1, f:m => esc(m.qty)}], S.stock_moves.slice(0, 50), 'No movements yet.')}</div>`;
  },
  catalogue() {
-  return head('Catalogue', 'Pieces marked "Show in catalogue", as a customer would see them.') +
+  return head('Catalogue', '') +
   `<div class="bar" style="margin-top:18px"><select id="cur" aria-label="Currency"><option value="ILS">Prices in ₪</option><option value="USD">Prices in $</option><option value="GBP">Prices in £</option></select></div><div id="catg"></div>`;
  },
  orders() {
