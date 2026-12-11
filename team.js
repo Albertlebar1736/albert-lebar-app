@@ -82,7 +82,7 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .tact .sp{flex:1}
 .tm .tb{min-height:56px;min-width:56px;padding:0 22px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 19px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .tm .tb.ic{width:64px;padding:0}
-.tm .ask{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-top:-2px}.tm .ask>span{flex:1 1 260px;font:400 15px Inter,system-ui,sans-serif;color:#5b7385}.tm .ask .tb{min-height:44px;padding:0 16px;font-size:16px;gap:8px;text-decoration:none}.tm .ask .tb b{font-weight:500}.tm .ask .rcv{display:block;font-style:normal;color:#2e7d32;font-weight:500;margin-top:4px}
+.tm .ask{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-top:-2px;padding-bottom:22px;border-bottom:1px solid #d3e3ee}.tm .ask>span{flex:1 1 260px;font:400 15px Inter,system-ui,sans-serif;color:#5b7385}.tm .ask .tb{min-height:44px;padding:0 16px;font-size:16px;gap:8px;text-decoration:none}.tm .ask .tb b{font-weight:500}.tm .ask .rcv{display:block;font-style:normal;color:#2e7d32;font-weight:500;margin-top:4px}
 .tm .tb.rm{color:#b3261e}.tm .tb.rm.sure{background:#b3261e;color:#fff;border-color:#b3261e}
 .tm .tb.sv{background:#8FCBEA;border-color:#8FCBEA;color:#0F2A3A;font-weight:500}
 .tm .tb:disabled{opacity:.6;cursor:default}
