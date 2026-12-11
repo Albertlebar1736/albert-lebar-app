@@ -36,8 +36,8 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 document.head.insertAdjacentHTML('beforeend', `<style>
 .phead .pacts:has(.invbar){flex:1;justify-content:flex-end;min-width:0;margin-left:32px}
 /* Dec 11 (Albert): filter order Category, Description, Size, Customer type, Search */
-@media(max-width:600px){#view .phead .pacts .invbar .sq{grid-column:1/-1}}
-.phead .pacts .invbar{width:100%;max-width:1100px;grid-template-columns:repeat(4,minmax(100px,1fr)) minmax(180px,2.2fr) auto;gap:12px;margin:0;align-items:end}
+@media(max-width:600px){#view .phead .pacts .invbar:not(.cpvbar) .sq{grid-column:2/-1}}
+.phead .pacts .invbar{width:100%;max-width:1180px;grid-template-columns:repeat(5,minmax(96px,1fr)) minmax(170px,2fr) auto;gap:12px;margin:0;align-items:end}
 .phead .pacts .invbar .fl{gap:4px;margin:0}
 .phead .pacts .invbar .fl span{font-size:11px;color:var(--ink)}
 .phead .pacts .invbar .fl input,.phead .pacts .invbar .fl select{min-height:36px;font-size:13px;padding:0 10px}
@@ -327,6 +327,7 @@ const V = {
   <label class="fl"><span>Description</span><select id="fc"><option value="">Select</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
   <label class="fl"><span>Size</span><select id="fz"><option value="">Select</option>${sizes.map(z => `<option>${esc(z)}</option>`).join('')}</select></label>
   <label class="fl"><span>Customer type</span><select id="fa"><option value="">Select</option>${AUDIENCES.map(a => `<option>${a}</option>`).join('')}</select></label>
+  <label class="fl"><span>Status</span><select id="fst"><option value="">Select</option>${PIECE_ST.map(x => `<option>${x}</option>`).join('')}</select></label>
   <label class="fl sq"><span>Search</span><input id="q" type="search" autocomplete="off" aria-label="Search by model, code or description"></label>
   <div class="ib">${addBtn('items', 'New Product')}</div></div>`) + `<div id="inv"></div>`;
  },
@@ -384,7 +385,8 @@ const V = {
  }
 };
 
-let AVAIL = null;
+let AVAIL = null, PST = null;
+const PIECE_ST = ['Available', 'Reserved', 'On approval', 'Sold', 'In workshop'];  /* same names as Stock (Dec 11: Inventory Status filter) */
 const after = {
  /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
  async dashboard() {
@@ -398,15 +400,15 @@ const after = {
  },
  inventory() {
   const draw = () => {
-   const q = $('#q').value.toLowerCase(), c = $('#fc').value, a = $('#fa').value, k = $('#fk').value, z = $('#fz').value;
-   const r = S.items.filter(i => (!c || i.category === c) && (!a || (i.audience || 'Hidden') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
+   const q = $('#q').value.toLowerCase(), c = $('#fc').value, a = $('#fa').value, k = $('#fk').value, z = $('#fz').value, st = ($('#fst') || {}).value || '';
+   const r = S.items.filter(i => (!st || (PST && PST.get(i.id) && PST.get(i.id).has(st))) && (!c || i.category === c) && (!a || (i.audience || 'Hidden') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
    $('#inv').innerHTML = r.length
     ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}${AVAIL ? ` · ${r.filter(i => AVAIL.has(i.id)).length} available` : ''}</p><div class="cards">${r.map(modelCard).join('')}</div>`
     : `<div class="empty">${S.items.length ? 'No products match.' : 'No products yet. Click "New Product" to start.'}</div>`;
   };
-  $('#q').oninput = draw; ['#fc','#fa','#fk','#fz'].forEach(s => $(s).onchange = draw); draw();
+  $('#q').oninput = draw; ['#fc','#fa','#fk','#fz','#fst'].forEach(s => $(s) && ($(s).onchange = draw)); draw();
   /* Dec 11 (Albert): "· N available" = designs with at least one piece in Stock with status Available */
-  sb.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data, error}) => { if (error || !data) return; AVAIL = new Set(data.filter(p => !p.status || p.status === 'Available').map(p => p.item_id)); if ($('#inv')) draw(); });
+  sb.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data, error}) => { if (error || !data) return; AVAIL = new Set(data.filter(p => !p.status || p.status === 'Available').map(p => p.item_id)); PST = new Map(); data.forEach(p => { const v = p.status || 'Available'; if (!PST.has(p.item_id)) PST.set(p.item_id, new Set()); PST.get(p.item_id).add(v); }); if ($('#inv')) draw(); });
   signPhotos(S.items.map(i => i.photo_path)).then(got => { if (got && $('#inv')) draw(); });
  },
  catalogue() {
