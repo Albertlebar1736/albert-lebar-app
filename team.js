@@ -102,6 +102,17 @@ dialog.pdlg{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-heig
 .tm .pdlg .dsub label{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;border-bottom:1px solid #e6eff5}.tm .pdlg .dsub label:last-child{border-bottom:0}
 .pdlg .pft{display:flex;justify-content:flex-end;gap:12px;padding:14px 24px 22px}.pdlg .pft .tb{min-height:48px;padding:0 22px;font-size:17px}.pdlg .pft .pdone{background:#2F5A3D;border-color:#2F5A3D;color:#fff;font-weight:500}
 @media(max-width:600px){.pdlg .pft .tb{flex:1}}
+/* computer: all Can see pages on one line */
+@media(min-width:1000px){
+dialog.tmdlg .tm .chks:not(.dsub){flex-wrap:nowrap;gap:10px;justify-content:space-between}
+dialog.tmdlg .tm .chks:not(.dsub) .ci{min-width:0;gap:6px}
+dialog.tmdlg .tm .chks:not(.dsub) .ci .cn{font-size:13.5px;white-space:nowrap}
+dialog.tmdlg .tm .chks:not(.dsub) .ci .cr{gap:5px;min-height:26px;align-items:center}
+dialog.tmdlg .tm .chks:not(.dsub) input{width:34px;height:20px}
+dialog.tmdlg .tm .chks:not(.dsub) input::after{top:3px;left:3px;width:14px;height:14px}
+dialog.tmdlg .tm .chks:not(.dsub) input:checked::after{left:17px;width:14px;height:14px}
+dialog.tmdlg .tm .chks:not(.dsub) .arw{min-height:24px;min-width:24px;padding:0 5px;gap:2px;border-radius:7px;font-size:12px}
+dialog.tmdlg .tm .chks:not(.dsub) .arw svg{width:12px;height:12px}}
 /* on/off switches instead of tick boxes in Can see and the selection windows */
 .tm .chks input{appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;width:40px;height:22px;border:0;border-radius:999px;background:#C0392B;display:block;position:relative;flex:none;transition:background .15s}
 .tm .chks input::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border:0;border-radius:50%;background:linear-gradient(135deg,transparent 45%,#6f808b 45%,#6f808b 55%,transparent 55%),radial-gradient(circle at 35% 30%,#ffffff 0%,#eef2f5 55%,#c9d3da 100%);box-shadow:0 1px 3px rgba(15,42,58,.3);transform:none;transition:left .15s}
