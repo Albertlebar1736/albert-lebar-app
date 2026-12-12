@@ -37,7 +37,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tdb.bg{width:30px;height:30px;font-size:12px}.tdb.none{background:#d8d8d8;color:#666}
 .tda{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;display:grid;gap:10px;margin-bottom:22px}
 .tda .t{width:100%;min-height:48px;border:1px solid var(--line);border-radius:8px;padding:0 14px;font-size:16px}
-.tda .r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr) auto;gap:10px;align-items:end}
+.tda .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(130px,.85fr) minmax(0,.9fr) minmax(0,1.4fr) auto;gap:10px;align-items:end}
 .tda label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
 .tda select,.tda input:not(.t){min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;background:#fff;color:var(--ink)}
 .tda .lk{position:relative}
@@ -121,12 +121,13 @@ function counts() {
 }
 const pass = r => (!T.who || r.assignee === T.who) && (T.v !== 'mine' || r.assignee === T.me) && (T.v !== 'today' || isToday(r));
 const pRank = r => ({High: 0, Normal: 1, Low: 2})[r.priority] ?? 1;
-const byDue = (a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')) || pRank(a) - pRank(b) || String(b.created_at).localeCompare(String(a.created_at));
+const byDue = (a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')) || String(a.due_time || '99').localeCompare(String(b.due_time || '99')) || pRank(a) - pRank(b) || String(b.created_at).localeCompare(String(a.created_at));
 
 /* ---------- drawing ---------- */
 function rowHtml(r) {
   const L = r.link_type && T.links[r.link_type + ':' + r.link_id];
-  const due = r.due_date ? `<span class="chip due${!r.done && isOver(r) ? ' over' : !r.done && isToday(r) ? ' tod' : ''}">${h(fmtDue(r.due_date))}</span>` : '';
+  const tm = r.due_time ? String(r.due_time).slice(0, 5) : '';
+  const due = r.due_date || tm ? `<span class="chip due${!r.done && isOver(r) ? ' over' : !r.done && isToday(r) ? ' tod' : ''}">${h([r.due_date ? fmtDue(r.due_date) : '', tm].filter(Boolean).join(' · '))}</span>` : '';
   const pri = `<span class="chip ${r.priority === 'High' ? 'hi' : r.priority === 'Low' ? 'lo' : ''}">${h(r.priority || 'Normal')}</span>`;
   const sub = r.subject ? `<span class="chip sub">${h(r.subject)}${r.page ? ' · ' + h(r.page) : ''}</span>` : '';
   const lnk = L ? `<button type="button" class="chip lnk" data-lk="${h(r.link_type)}:${r.link_id}" title="${h(L.title || 'Open')}">${h(L.label)}</button>` : '';
@@ -159,6 +160,7 @@ function addHtml() {
     <div class="r">
       <label>Assignee<select id="td_who"${T.staff.length ? ' data-ready="1"' : ''}><option value="">Nobody</option>${T.staff.map(p => `<option value="${h(p.email)}"${p.email === me ? ' selected' : ''}>${h(p.name)}${p.email === T.me ? ' (me)' : ''}</option>`).join('')}</select></label>
       <label>Due date<input type="date" id="td_due"></label>
+      <label>Time<input type="time" id="td_time" step="900"></label>
       <label>Priority<select id="td_pri">${PRI.map(p => `<option${p === 'Normal' ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
       <label class="lk">Link to piece / order / customer<input id="td_link" type="search" placeholder="Search by code or name"><div class="lr" id="td_lr" hidden></div></label>
       <button class="btn pri add" id="td_go">Add</button>
@@ -176,7 +178,7 @@ function draw() {
   <div class="pacts"><div class="tdc"><div class="c"><small>Open</small><b>${T.rows ? c.open : '…'}</b></div><div class="c"><small>Due today</small><b>${T.rows ? c.today : '…'}</b></div><div class="c red"><small>Overdue</small><b>${T.rows ? c.over : '…'}</b></div><div class="c green"><small>Done this week</small><b>${T.rows ? c.doneWeek : '…'}</b></div></div></div></div>`;
   view.insertBefore(tmp.children[0], root); view.insertBefore(tmp.children[0], root);
   const keep = {};
-  ['td_text', 'td_who', 'td_due', 'td_pri', 'td_link', 'td_note'].forEach(id => { const el = document.getElementById(id); if (el && (id !== 'td_who' || el.dataset.ready)) keep[id] = el.value; });
+  ['td_text', 'td_who', 'td_due', 'td_time', 'td_pri', 'td_link', 'td_note'].forEach(id => { const el = document.getElementById(id); if (el && (id !== 'td_who' || el.dataset.ready)) keep[id] = el.value; });
   const focus = document.activeElement && document.activeElement.id;
   root.innerHTML = `${T.err ? `<p class="err">Could not load tasks: ${h(T.err)}</p>` : ''}<div class="tdw"><nav class="tdm" aria-label="Task views">${menuHtml(c)}</nav>
     <div>${addHtml()}<div id="td_list">${listHtml()}</div></div></div>`;
@@ -195,13 +197,13 @@ function wire() {
     const text = document.getElementById('td_text').value.trim();
     if (!text) { document.getElementById('td_text').focus(); return; }
     const btn = document.getElementById('td_go'); btn.disabled = true;
-    const row = {text, done: false, assignee: document.getElementById('td_who').value || null, due_date: document.getElementById('td_due').value || null,
+    const row = {text, done: false, assignee: document.getElementById('td_who').value || null, due_date: document.getElementById('td_due').value || null, due_time: document.getElementById('td_time').value || null,
       priority: document.getElementById('td_pri').value || 'Normal', note: document.getElementById('td_note').value.trim() || null,
       link_type: T.pick ? T.pick.type : null, link_id: T.pick ? T.pick.id : null};
     const {error} = await db.from('todos').insert(row);
     btn.disabled = false;
     if (error) return say('Could not add the task: ' + error.message);
-    ['td_text', 'td_note', 'td_link', 'td_due'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['td_text', 'td_note', 'td_link', 'td_due', 'td_time'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     T.pick = null; say('Task added');
     await load(); const t = document.getElementById('td_text'); if (t) t.focus();
   };
