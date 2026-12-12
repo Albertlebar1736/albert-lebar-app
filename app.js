@@ -59,6 +59,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .mc .im .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}
 .mc .im .dots i{width:6px;height:6px;border-radius:50%;background:#d9dccf}
 .mc .im .dots i.on{background:#2F5D3A}
+.mc .im .v3i{position:absolute;top:10px;left:10px;z-index:3;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:rgba(20,20,20,.75);color:#fff;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.mc .im .v3i:hover{background:#141414}.mc .im .v3i:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+dialog.v3d{border:0;padding:0;border-radius:18px;background:#fff;width:min(560px,92vw);box-shadow:0 24px 60px rgba(0,0,0,.3)}dialog.v3d::backdrop{background:rgba(15,20,18,.6)}
+dialog.v3d .vh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0 18px;font:600 14px Inter,system-ui,sans-serif;color:#141414}
+dialog.v3d .vh button{width:40px;height:40px;border:1px solid #E3E6DA;border-radius:50%;background:#fff;font-size:18px;cursor:pointer}
+dialog.v3d video{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:0 0 18px 18px}
 .mc .tx{padding:12px 16px 4px}
 .mc .ln{display:flex;justify-content:space-between;gap:10px;font:400 15px/1.3 Inter,system-ui,sans-serif;color:#ABA89F}
 .mc .ln span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -264,7 +270,7 @@ const BAGPLUS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" str
 /* Dec 9: photo slider (main photo first, then More photos), code · brand and stock, Show in catalogue switch, 4 icon buttons */
 const photosOf = i => [i.photo_path, ...(Array.isArray(i.photos) ? i.photos : [])].filter((p, k, a) => p && a.indexOf(p) === k);
 const modelCard = i => { const ph = photosOf(i), many = ph.length > 1, sku = esc(i.sku); return `<div class="mc" title="${esc(i.name)}">
-  <div class="im" data-ph="${esc(JSON.stringify(ph))}" data-n="0">${ph[0] && PHOTO[ph[0]] ? `<img src="${esc(PHOTO[ph[0]])}" alt="${esc(i.name)}" loading="lazy" draggable="false">` : '<span class="no">No photo</span>'}${many ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">‹</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">›</button><div class="dots" aria-hidden="true">${ph.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
+  <div class="im" data-ph="${esc(JSON.stringify(ph))}" data-n="0">${ph[0] && PHOTO[ph[0]] ? `<img src="${esc(PHOTO[ph[0]])}" alt="${esc(i.name)}" loading="lazy" draggable="false">` : '<span class="no">No photo</span>'}${many ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">‹</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">›</button><div class="dots" aria-hidden="true">${ph.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}${i.video ? `<button type="button" class="v3i" data-v3i="${esc(i.video)}" data-v3n="${sku}" aria-label="Play the 360° video of ${sku}" title="360° video"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>360°</button>` : ''}</div>
   <div class="tx"><div class="ln"><span>${sku}${i.catalogue ? ' · ' + esc(i.catalogue) : ''}</span><span title="In stock">${num(i.qty)}</span></div>
   ${(i.name || '').trim() ? `<h3 class="tn" title="${esc(describe(i) + ' · ' + i.name.trim())}"><span class="tc">${esc(describe(i))}</span><span class="ts"> · </span><bdi class="tm">${esc(i.name.trim())}</bdi></h3>` : `<h3>${esc(describe(i))}</h3>`}</div>
   <label class="sw"><span>Show in catalogue</span><input type="checkbox" role="switch" data-cat="${i.id}"${i.in_catalogue ? ' checked' : ''}${ME.ro ? ' disabled' : ''} aria-label="Show ${sku} in catalogue"><i></i></label>
@@ -610,6 +616,19 @@ $('#bell').onclick = e => {
   const a = alerts(); p.innerHTML = a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="muted">No notifications.</p>';
   p.hidden = !open; $('#bell').setAttribute('aria-expanded', open);
 };
+/* Inventory card: ▶ 360° opens the piece's video (Albert, Dec 12) */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.mc .v3i'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const v = b.dataset.v3i; let url = /^(\/|https?:)/.test(v) ? v : '';
+  if (!url) { try { const {data} = await sb.storage.from(BUCKET).createSignedUrl(v, 60 * 60); url = data && data.signedUrl; } catch (x) {} }
+  if (!url) { toast('Video not available'); return; }
+  const d = document.createElement('dialog'); d.className = 'v3d';
+  d.innerHTML = `<div class="vh"><span>${esc(b.dataset.v3n)} · 360°</span><button type="button" aria-label="Close">×</button></div><video src="${esc(url)}" autoplay loop muted playsinline controls></video>`;
+  document.body.appendChild(d); const close = () => { d.close(); d.remove(); };
+  d.querySelector('button').onclick = close; d.addEventListener('click', ev => { if (ev.target === d) close(); }); d.addEventListener('close', () => d.remove());
+  d.showModal();
+}, true);
 document.addEventListener('click', e => { if (!e.target.closest('#pop')) { $('#pop').hidden = true; $('#bell').setAttribute('aria-expanded', 'false'); } });
 
 /* ---------- auth ---------- */
