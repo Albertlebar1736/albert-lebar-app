@@ -90,6 +90,7 @@ dialog.tmdlg #dlgForm .tm .tacts>.fx{position:static;margin:0}
 .tm .sgn{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border:1px solid #d3e3ee;border-radius:12px;background:#fff;font:400 17px Inter,system-ui,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tm .sgn svg{flex:none}
 .tm .cans{grid-column:1/-1}
+.tm .fld .opt{font-style:normal;color:#8a9aa5;font-size:.85em}
 .tm .chks{display:flex;flex-wrap:wrap;gap:18px 30px}
 .tm .chks .ci{display:inline-flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:96px}.tm .chks .ci .cn{font:500 16px Inter,system-ui,sans-serif;color:#0F2A3A;cursor:pointer;min-height:0}.tm .chks .ci .cr{display:flex;align-items:center;gap:8px}.tm .chks .ci .cs{min-height:0}.tm .chks .arw{display:inline-flex;align-items:center;gap:4px;min-height:28px;min-width:28px;padding:0 8px;border:1px solid #d3e3ee;border-radius:8px;background:#fff;color:#0F2A3A;cursor:pointer;font:400 13px Inter,system-ui,sans-serif}
 .tm .chks .arw svg{transition:transform .15s}.tm .chks .arw[aria-expanded="true"] svg{transform:rotate(90deg)}.tm .chks .arw em{font-style:normal;color:#5b7385}
@@ -179,7 +180,7 @@ const build = async () => {
  <p class="sec">Personal details</p>
  <div class="w4"><label class="fld"><span>Full name *</span><input type="text" id="tmName" required value="${h(r.name)}"></label>
  <label class="fld"><span>Job title *</span><input type="text" id="tmRole" required value="${h(r.role === 'Staff' && isNew ? '' : r.role)}"></label>
- <div class="fld"><span>Phone *</span><div class="phr"><label class="cc" id="tmCc"><span class="ccv"></span><select id="tmCcSel" aria-label="Country code">${ccList().map(o => `<option value="${o.k}"${o.k === cc ? ' selected' : ''}>${h(o.n)} (+${o.k})</option>`).join('')}</select></label><input type="tel" inputmode="tel" id="tmPhone" required placeholder="Phone number" aria-label="Phone" value="${h(r.phone)}"></div></div>
+ <div class="fld"><span>Phone${r.phone_optional ? ' <em class="opt">(optional)</em>' : ' *'}</span><div class="phr"><label class="cc" id="tmCc"><span class="ccv"></span><select id="tmCcSel" aria-label="Country code">${ccList().map(o => `<option value="${o.k}"${o.k === cc ? ' selected' : ''}>${h(o.n)} (+${o.k})</option>`).join('')}</select></label><input type="tel" inputmode="tel" id="tmPhone"${r.phone_optional ? '' : ' required'} placeholder="Phone number" aria-label="Phone" value="${h(r.phone)}"></div></div>
  <label class="fld"><span>Email (used to sign in) *</span><input type="email" id="tmEmail" required value="${h(r.email)}"${isNew ? '' : ' readonly'}></label></div>
  <div class="wad"><label class="fld"><span>City</span><input type="text" id="tmCity" placeholder="City" value="${h(r.city)}"></label>
  <label class="fld"><span>Address</span><input type="text" id="tmAddr" placeholder="Street and number" autocomplete="street-address" value="${h(r.address)}"></label>
