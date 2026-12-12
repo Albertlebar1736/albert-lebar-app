@@ -36,7 +36,7 @@ a.btn[href="#deleted"]{display:none}
 .card h2 .btn.pri:hover,#ctWa.btn.pri:hover,#waGo.btn.pri:hover{background:var(--panel);border-color:var(--line)}
 /* Page headers (Albert, Dec 7): logo lined up with the page content; all 10 tabs fit at ~1280; Inventory on phones: title first */
 header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
-@media(max-width:1400px){.tab{padding:0 13px;gap:7px}}
+@media(max-width:1500px){.tab{padding:0 13px;gap:7px}} /* Dec 12: 1400 -> 1500 so the To Do List tab still fits at 1440 with the BOM tab */
 @media(max-width:600px){
  #view>.phead:has(.invbar){flex-direction:column;align-items:stretch}
  .phead .pacts:has(.invbar){margin-left:0!important;width:100%}

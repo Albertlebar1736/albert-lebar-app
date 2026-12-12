@@ -94,9 +94,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .bom-lines .gl{display:block;font-size:11px;color:var(--gold);white-space:nowrap}
 .bom-pr dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0}
 .bom-pr dt{color:var(--mute)}.bom-pr dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
-.bom-pr dd.big{font:600 22px/1.2 "Cormorant Garamond",Georgia,serif}
+.bom-pr dd.big{font:600 20px/1.2 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .bom-pr hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:4px 0}
-.bom-pr .inp{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.bom-pr .inp{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;font-size:13px}
+#bomRoot a.btn{color:var(--ink);text-decoration:none}
 .bom-pr .inp input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
  .bom-lines.stack tr.sec,.bom-lines.stack tr.sub,.bom-lines.stack tr.tot{display:flex;justify-content:space-between;gap:10px}
@@ -120,7 +121,9 @@ dialog.bomdlg::backdrop{background:rgba(15,20,18,.45)}
 .bomdlg .hdr .w{grid-column:1/-1}
 @media(max-width:800px){.bomdlg .hdr{grid-template-columns:1fr 1fr}.bomdlg .hdr .f:first-child{grid-column:1/-1}}
 .bomdlg .lns{display:grid;gap:10px}
-.bomdlg .ln{display:grid;grid-template-columns:130px 100px minmax(160px,1fr) 128px 70px 64px 96px 120px 88px auto;gap:8px;align-items:end;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fbfdfa}
+.bomdlg .ln{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 10px;align-items:end;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfdfa}
+.bomdlg .ln .c2{grid-column:span 2}.bomdlg .ln .c1{grid-column:span 1}.bomdlg .ln .c3{grid-column:span 3}.bomdlg .ln .c5{grid-column:span 5}
+@media(max-width:600px){.bomdlg .ln{grid-template-columns:1fr 1fr}.bomdlg .ln>*{grid-column:span 1!important}.bomdlg .ln .c5,.bomdlg .ln .gold,.bomdlg .ln .mv{grid-column:1/-1!important}.bomdlg .ln .gph{display:none}}
 .bomdlg .ln .f span{font-size:11px}
 .bomdlg .ln input,.bomdlg .ln select{min-height:40px;padding:4px 8px;font-size:14px}
 .bomdlg .ln input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
@@ -128,11 +131,10 @@ dialog.bomdlg::backdrop{background:rgba(15,20,18,.45)}
 .bomdlg .ln .gold{display:flex;flex-direction:column;gap:4px;font-size:12px}
 .bomdlg .ln .gold label{display:flex;gap:6px;align-items:center}
 .bomdlg .ln .gold input[type=checkbox]{width:18px;height:18px;min-height:0}
-.bomdlg .ln .mv{display:flex;gap:4px;padding-bottom:3px}
+.bomdlg .ln .mv{display:flex;gap:4px;padding-bottom:3px;justify-content:flex-end}
 .bomdlg .ln .mv button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
 .bomdlg .ln .mv button.rm{color:var(--red)}
-@media(max-width:1100px){.bomdlg .ln{grid-template-columns:repeat(4,minmax(0,1fr))}.bomdlg .ln .desc{grid-column:span 2}.bomdlg .ln .cost{text-align:left;padding:0}.bomdlg .ln .mv{grid-column:1/-1;justify-content:flex-end}}
-@media(max-width:600px){.bomdlg .ln{grid-template-columns:1fr 1fr}.bomdlg .ln .desc{grid-column:1/-1}.bomdlg .bd-h,.bomdlg .bd-b,.bomdlg .bd-f{padding-left:14px;padding-right:14px}}
+@media(max-width:600px){.bomdlg .bd-h,.bomdlg .bd-b,.bomdlg .bd-f{padding-left:14px;padding-right:14px}}
 .bomdlg .pick{border:1px solid var(--line);border-radius:8px;max-height:220px;overflow:auto}
 .bomdlg .pick button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:8px 10px;cursor:pointer}
 .bomdlg .pick button:last-child{border-bottom:0}
@@ -221,7 +223,7 @@ function drawOne(id) {
      <div><dt>Last updated</dt><dd>${when(b.updated_at)}</dd></div>${b.name && it ? `<div><dt>BOM name</dt><dd dir="auto">${h(b.name)}</dd></div>` : ''}</dl></div>
      ${b.notes ? `<p class="muted bom-d" dir="auto" style="margin:14px 0 0">${h(b.notes)}</p>` : ''}${acts ? `<div class="bom-acts">${acts}</div>` : ''}</div>
    <div class="bom-grid"><div class="card" style="padding:0"><div class="scroll">${lines.length ? `<table class="stack bom-t bom-lines"><thead><tr><th>Part no.</th><th>Description</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n">Unit cost</th><th class="n">Cost</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="6" data-l="">Total production cost</td><td class="n" data-l="">${ils(c)}</td></tr></tbody></table>` : '<div class="empty" style="border:0">No lines yet. Use Edit to add parts, stones and labour.</div>'}</div>${anyLive && !goldOk ? '<p class="muted" style="padding:0 18px 14px">The live gold price is not available right now, so gold lines use their last saved price.</p>' : ''}</div>
-   ${showPrice() ? `<div class="card bom-pr"><h2>Pricing &amp; margin</h2>${may('Edit') ? `<label class="inp"><span class="muted" style="white-space:nowrap">Sale price excl. VAT ₪</span><input id="bprice" type="number" min="0" step="1" inputmode="decimal" value="${b.sale_price_ex_vat ?? ''}" aria-label="Sale price excluding VAT"></label>` : ''}<dl id="bprc">${prcHtml(p, b.vat_rate)}</dl></div>` : ''}</div>`;
+   ${showPrice() ? `<div class="card bom-pr"><h2>Pricing &amp; margin</h2>${may('Edit') ? `<label class="inp"><span class="muted">Sale price excl. VAT ₪</span><input id="bprice" type="number" min="0" step="1" inputmode="decimal" value="${b.sale_price_ex_vat ?? ''}" aria-label="Sale price excluding VAT"></label>` : ''}<dl id="bprc">${prcHtml(p, b.vat_rate)}</dl></div>` : ''}</div>`;
   const pi = document.getElementById('bprice');
   if (pi) {
    pi.oninput = () => { const v = pi.value === '' ? null : n(pi.value); document.getElementById('bprc').innerHTML = prcHtml(pricing(c, v, b.vat_rate), b.vat_rate); };
@@ -290,17 +292,17 @@ async function createBom(rec, lines, errEl) {
 }
 
 /* Edit: header fields and the lines; totals update while typing; Save writes boms and bom_lines only */
-const lineRow = (l, k) => `<div class="ln" data-k="${k}">
-  <label class="f"><span>Section</span><select data-c="section">${SECTIONS.map(s => `<option${s === l.section ? ' selected' : ''}>${h(s)}</option>`).join('')}</select></label>
-  <label class="f"><span>Part no.</span><input data-c="part_no" value="${h(l.part_no || '')}"></label>
-  <label class="f desc"><span>Description *</span><input data-c="description" dir="auto" required value="${h(l.description || '')}"></label>
-  <label class="f"><span>Type</span><select data-c="type">${TYPES.map(s => `<option${s === l.type ? ' selected' : ''}>${h(s)}</option>`).join('')}</select></label>
-  <label class="f"><span>Qty</span><input data-c="qty" type="number" min="0" step="any" inputmode="decimal" value="${l.qty ?? 1}"></label>
-  <label class="f"><span>Unit</span><select data-c="unit">${UNITS.map(s => `<option${s === l.unit ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
-  <label class="f"><span>Unit cost ₪</span><input data-c="unit_cost" type="number" min="0" step="any" inputmode="decimal" value="${l.unit_cost ?? 0}"${l.use_live_gold && l.unit === 'g' && liveGram(l.karat) != null ? ' disabled' : ''}></label>
-  <div class="gold"${l.unit === 'g' ? '' : ' hidden'}><label><input type="checkbox" data-c="use_live_gold"${l.use_live_gold ? ' checked' : ''}> Use today's gold price</label><select data-c="karat" aria-label="Karat">${KARATS.map(s => `<option${s === (l.karat || '14K') ? ' selected' : ''}>${s}</option>`).join('')}</select></div>${l.unit === 'g' ? '' : '<span></span>'}
-  <div class="cost" data-cost>${ils(lineCost(l))}</div>
-  <div class="mv"><button type="button" data-up aria-label="Move up">↑</button><button type="button" data-dn aria-label="Move down">↓</button><button type="button" class="rm" data-rm aria-label="Remove line">×</button></div></div>`;
+const lineRow = (l, k) => { const live = l.use_live_gold && l.unit === 'g' && liveGram(l.karat) != null; return `<div class="ln" data-k="${k}">
+  <label class="f c2"><span>Section</span><select data-c="section">${SECTIONS.map(s => `<option${s === l.section ? ' selected' : ''}>${h(s)}</option>`).join('')}</select></label>
+  <label class="f c2"><span>Part no.</span><input data-c="part_no" value="${h(l.part_no || '')}"></label>
+  <label class="f c5 desc"><span>Description *</span><input data-c="description" dir="auto" required value="${h(l.description || '')}"></label>
+  <label class="f c3"><span>Type</span><select data-c="type">${TYPES.map(s => `<option${s === l.type ? ' selected' : ''}>${h(s)}</option>`).join('')}</select></label>
+  <label class="f c2"><span>Qty</span><input data-c="qty" type="number" min="0" step="any" inputmode="decimal" value="${l.qty ?? 1}"></label>
+  <label class="f c1"><span>Unit</span><select data-c="unit">${UNITS.map(s => `<option${s === l.unit ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+  <label class="f c2"><span>Unit cost ₪</span><input data-c="unit_cost" type="number" min="0" step="any" inputmode="decimal" value="${live ? Math.round(unitCost(l) * 100) / 100 : (l.unit_cost ?? 0)}"${live ? ' disabled title="Today\'s gold price"' : ''}></label>
+  ${l.unit === 'g' ? `<div class="gold c3"><label><input type="checkbox" data-c="use_live_gold"${l.use_live_gold ? ' checked' : ''}> Use today's gold price</label><select data-c="karat" aria-label="Karat">${KARATS.map(s => `<option${s === (l.karat || '14K') ? ' selected' : ''}>${s}</option>`).join('')}</select></div>` : '<span class="gph c3"></span>'}
+  <div class="cost c2" data-cost>${ils(lineCost(l))}</div>
+  <div class="mv c2"><button type="button" data-up aria-label="Move up">↑</button><button type="button" data-dn aria-label="Move down">↓</button><button type="button" class="rm" data-rm aria-label="Remove line">×</button></div></div>`; };
 function editBom(b) {
   const L = (b.bom_lines || []).map(l => ({...l}));
   const d = dialog('', `<form novalidate><div class="bd-h"><h2>Edit BOM · ${h(designName(b))}</h2><button type="button" class="bd-x" data-x aria-label="Close">×</button></div><div class="bd-b">
