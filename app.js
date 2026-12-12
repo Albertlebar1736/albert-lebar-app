@@ -148,7 +148,7 @@ let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
 const SEE_OF = {dashboard:'Dashboard', inventory:'Inventory', stock:'Inventory', deleted:'Inventory', supplier:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
-{ const st = document.createElement('style'); st.textContent = 'body.h-newp [data-add="items"]{display:none!important}body.h-cat .mc .sw{display:none!important}body.h-cart .mc .ib2.cart,body.h-cart .ib [data-bag]{display:none!important}body.h-edit .mc [data-edit]{display:none!important}body.h-cam .mc .ib2.cam{display:none!important}body.h-bin .mc .ib2.bin{display:none!important}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = 'body.h-newp [data-add="items"]{display:none!important}body.h-cat .mc .sw{display:none!important}body.h-cart .mc .ib2.cart,body.h-cart .ib [data-bag]{display:none!important}body.h-edit .mc [data-edit]{display:none!important}body.h-cam .mc .ib2.cam{display:none!important}body.h-bin .mc .ib2.bin{display:none!important}body.h-ssum .stk-band{display:none!important}body.h-sraw #stkOld>.card:nth-child(1){display:none!important}body.h-smov #stkOld>.card:nth-child(2){display:none!important}body.h-sscan #stkScan{display:none!important}body.h-sadd #stkAdd{display:none!important}body.h-sfind #stkFind{display:none!important}'; document.head.appendChild(st); }
 const INV_SUB = {stock: 'Stock page', supplier: 'Supplier page', deleted: 'Recently deleted'};
 const allowed = k => k === 'changes' ? ME.admin : (!ME.sees || ((!SEE_OF[k] || ME.sees.includes(SEE_OF[k])) && !(INV_SUB[k] && ME.sees.includes('-Inventory/' + INV_SUB[k]))));
 let R = {usd:null, gbp:null, gold:null};
@@ -682,6 +682,7 @@ async function boot(session) {
   document.body.classList.toggle('ro', ME.ro);
   document.body.classList.toggle('no-rfid', !!ME.sees && !ME.sees.includes('RFID scan'));
   /* Inventory parts switched off for this person in Team > Can see > Inventory */
+  Object.entries({'Summary cards': 'h-ssum', 'Raw materials': 'h-sraw', 'Movements': 'h-smov', 'Scan RFID': 'h-sscan', 'Add Item': 'h-sadd', 'Scan to find': 'h-sfind'}).forEach(([p, c]) => document.body.classList.toggle(c, !!ME.sees && ME.sees.includes('-Stock/' + p)));
   Object.entries({'New Product': 'h-newp', 'Show in catalogue': 'h-cat', 'Add to cart': 'h-cart', 'Edit': 'h-edit', 'Photos': 'h-cam', 'Delete': 'h-bin'}).forEach(([p, c]) => document.body.classList.toggle(c, !!ME.sees && ME.sees.includes('-Inventory/' + p)));
   drawTabs();
   show();
