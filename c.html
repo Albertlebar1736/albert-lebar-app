@@ -425,7 +425,6 @@ const login = (msg) => {
   main.innerHTML = `<form class="login" id="lf" autocomplete="on">
     <h2>Your private catalogue</h2>
     <p>Enter your phone number or email, and the 4-digit code we sent you.</p>
-    <p class="he">הזינו מספר טלפון או מייל, ואת הקוד בן 4 הספרות ששלחנו לכם.</p>
     <label>Phone number or email<input id="lp" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="050-1234567 or name@email.com"></label>
     <label>Personal code<input id="lc" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required placeholder="••••"></label>
     <div class="err" id="le" role="alert">${h(msg || '')}</div>

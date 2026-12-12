@@ -349,7 +349,7 @@ async function openPicker(cust) {
      <div class="cs"><h3>Link expires</h3><div class="cexp" role="radiogroup" aria-label="Link expires">${[['none', 'No expiry'], ['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-checked="false" data-exp="${k}">${l}</button>`).join('')}</div>
       <input type="datetime-local" id="ctExp" aria-label="Expiry date and time" hidden><p class="cexpn" id="ctExpN"></p></div>
      <div class="cs"><h3>Send on WhatsApp</h3><div class="cwa"><select id="ctCc" aria-label="Country code">${ccs.map(([k, n]) => `<option value="${k}"${k === cc0 ? ' selected' : ''}>+${k} ${h(n)}</option>`).join('')}</select><input type="tel" id="ctTel" dir="ltr" inputmode="tel" value="${h(num0)}" placeholder="050-1234567" aria-label="WhatsApp number"></div>
-      <textarea id="ctMsg" dir="rtl" aria-label="Message">שלום ${h(nm1)}, הכנו עבורך קטלוג תכשיטים מ-Albert Lebar:</textarea></div>
+      <textarea id="ctMsg" aria-label="Message">Hi ${h(nm1)}, we have prepared a jewellery catalogue for you from Albert Lebar:</textarea></div>
      <p class="msg" id="ctErr" role="status"></p>
      <div class="cact"><button type="button" class="cmainbtn" id="ctSend">${WA_SVG.replace('width="15" height="15"', 'width="20" height="20"').replace('margin-right:5px', 'margin:0')}Save &amp; send on WhatsApp</button>
       <div class="c2"><button type="button" class="btn" id="ctGo">Save only</button><button type="button" class="btn" id="ctPv">Preview</button></div>
@@ -391,7 +391,7 @@ async function openPicker(cust) {
   /* the customer's link and code (saving keeps the same link and the same code) */
   let cur = ex ? {token: ex.token, pin: ex.pin} : null;
   const linkUrl = () => cur ? CAT_BASE + '/c.html?c=' + cur.token : '';
-  const waUrl = () => { const u = linkUrl(); const txt = $c('#ctMsg').value.trim() + (u ? '\n' + u : '') + (cur && cur.pin ? '\nהקוד האישי שלך: ' + cur.pin : '') + (savedExp ? '\nבתוקף עד: ' + fmtDT(savedExp) : ''); return 'https://wa.me/' + waFull($c('#ctCc').value, $c('#ctTel').value) + '?text=' + encodeURIComponent(txt); };
+  const waUrl = () => { const u = linkUrl(); const txt = $c('#ctMsg').value.trim() + (u ? '\n' + u : '') + (cur && cur.pin ? '\nYour personal code: ' + cur.pin : '') + (savedExp ? '\nValid until: ' + fmtDT(savedExp) : ''); return 'https://wa.me/' + waFull($c('#ctCc').value, $c('#ctTel').value) + '?text=' + encodeURIComponent(txt); };
   const showLink = note => {
     const u = linkUrl();
     $c('#ctOpen').href = u;
@@ -534,7 +534,7 @@ function attach() {
       w.style.opacity = l ? '' : '.35'; w.style.pointerEvents = l ? '' : 'none';
       w.title = l ? (tok ? 'Send the catalogue on WhatsApp' : 'Open a WhatsApp chat') : 'The phone number is missing or incomplete';
       const em = ((form.querySelector('#f_email') || {}).value || '').trim(), okm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
-      m.href = 'https://mail.google.com/mail/?view=cm&fs=1' + (okm ? '&to=' + encodeURIComponent(em) : '') + '&su=' + encodeURIComponent(tok ? 'הקטלוג שלך מ-Albert Lebar' : 'Albert Lebar') + '&body=' + encodeURIComponent(catMsg(nm, tok, pin, exp));
+      m.href = 'https://mail.google.com/mail/?view=cm&fs=1' + (okm ? '&to=' + encodeURIComponent(em) : '') + '&su=' + encodeURIComponent(tok ? 'Your catalogue from Albert Lebar' : 'Albert Lebar') + '&body=' + encodeURIComponent(catMsg(nm, tok, pin, exp));
       m.title = (tok ? 'Send the catalogue in Gmail' : 'Write an email in Gmail') + (okm ? '' : ' (no email address saved: type it in Gmail)');
     };
     upd();
@@ -684,8 +684,8 @@ const drawOnline = id => { const sp = document.querySelector(`[data-ol="${id}"]`
 const WA_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="margin-right:5px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
 const WA_ICO = WA_SVG.replace('width="15" height="15"', 'width="20" height="20"').replace('margin-right:5px', 'margin:0');
 const MAIL_ICO = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>';
-const catMsg = (name, t, pin, exp) => t ? `שלום ${name}, הכנו עבורך קטלוג תכשיטים מ-Albert Lebar:\n${CAT_BASE}/c.html?c=${t}${pin ? '\nהקוד האישי שלך: ' + pin : ''}${exp ? '\nבתוקף עד: ' + fmtDT(String(exp)) : ''}` : `שלום ${name}, `;
-const waLink = (c, t, pin, exp) => { const n = waNumber(c && c.phone); if (n.length < 9 || n.length > 15 || (n.startsWith('9725') && n.length !== 12)) return ''; const msg = t ? `שלום ${c.name}, הכנו עבורך קטלוג תכשיטים מ-Albert Lebar:\n${CAT_BASE}/c.html?c=${t}${pin ? '\nהקוד האישי שלך: ' + pin : ''}${exp ? '\nבתוקף עד: ' + fmtDT(String(exp)) : ''}` : `שלום ${c.name}, `; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); };
+const catMsg = (name, t, pin, exp) => t ? `Hi ${name}, we have prepared a jewellery catalogue for you from Albert Lebar:\n${CAT_BASE}/c.html?c=${t}${pin ? '\nYour personal code: ' + pin : ''}${exp ? '\nValid until: ' + fmtDT(String(exp)) : ''}` : `Hi ${name}, `;
+const waLink = (c, t, pin, exp) => { const n = waNumber(c && c.phone); if (n.length < 9 || n.length > 15 || (n.startsWith('9725') && n.length !== 12)) return ''; const msg = t ? `Hi ${c.name}, we have prepared a jewellery catalogue for you from Albert Lebar:\n${CAT_BASE}/c.html?c=${t}${pin ? '\nYour personal code: ' + pin : ''}${exp ? '\nValid until: ' + fmtDT(String(exp)) : ''}` : `Hi ${c.name}, `; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); };
 async function tagRows() {
   const tb = document.querySelector('#cus table');
   if (!tb || busy) return;

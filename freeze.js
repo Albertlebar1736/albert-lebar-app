@@ -117,7 +117,7 @@ const DOWN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke
 const UP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 const SRCH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 let ROWS = [], F = {q: '', s: '', a: ''}, OPEN_D = new Set(), OPEN_C = new Set(), box = null;
-const pill = a => { const k = apOf(a); return k === 'ok' ? '<span class="pill ok">✓ <bdi dir="rtl">מאשר</bdi></span>' : k === 'go' ? '<span class="pill go">⚡ do it</span>' : '<span class="pill pl">✓ Approved</span>'; };
+const pill = a => { const k = apOf(a); return k === 'ok' ? '<span class="pill ok">✓ Approved</span>' : k === 'go' ? '<span class="pill go">⚡ do it</span>' : '<span class="pill pl">✓ Approved</span>'; };
 const match = r => (!F.s || r.sec[0] === F.s) && (!F.a || apOf(r.approved_by) === F.a) && (!F.q || (r.title + ' ' + (r.details || '')).toLowerCase().includes(F.q));
 const draw = () => {
   if (!box || !box.isConnected) return;
@@ -145,13 +145,13 @@ const build = async (old) => {
   ROWS = (data || []).map(r => ({...r, d: new Date(r.created_at), sec: sectOf(r.title)}));
   const today = dayKey(new Date()), tr = ROWS.filter(r => dayKey(r.d) === today);
   const acts = document.querySelector('#view>.phead .pacts');
-  if (acts && !acts.querySelector('.chn-cnt')) acts.insertAdjacentHTML('beforeend', `<div class="chn-cnt"><div><b>${tr.length}</b><span>Today</span></div><div><b class="ok">${tr.filter(r => apOf(r.approved_by) === 'ok').length}</b><span>Today with <bdi dir="rtl">מאשר</bdi></span></div><div><b class="go">${tr.filter(r => apOf(r.approved_by) === 'go').length}</b><span>Today with "do it"</span></div></div>`);
+  if (acts && !acts.querySelector('.chn-cnt')) acts.insertAdjacentHTML('beforeend', `<div class="chn-cnt"><div><b>${tr.length}</b><span>Today</span></div><div><b class="ok">${tr.filter(r => apOf(r.approved_by) === 'ok').length}</b><span>Today approved</span></div><div><b class="go">${tr.filter(r => apOf(r.approved_by) === 'go').length}</b><span>Today with "do it"</span></div></div>`);
   const used = [...new Set(ROWS.map(r => r.sec[0]))];
   const ORDER = ['Catalogue', 'Customer catalogue', 'Inventory', 'Stock', 'Customers', 'Orders', 'Team', 'Dashboard', 'To Do List'];
   const chips = [...ORDER.map(n => SECT.find(s => s[0] === n)).map(s => [s[0], s[1]]), OTHER].filter(s => used.includes(s[0]));
   box.innerHTML = `<div class="fr"><label class="q">${SRCH}<input type="search" placeholder="Search changes…" aria-label="Search changes" autocomplete="off" value="${h(F.q)}"></label>
     <button type="button" class="chip${F.s ? '' : ' on'}" data-s="">All</button>${chips.map(([n, c]) => `<button type="button" class="chip${F.s === n ? ' on' : ''}" data-s="${h(n)}"><i style="background:${c}"></i>${h(n)}</button>`).join('')}
-    <select class="ap" aria-label="Approved"><option value="">Approved: All</option><option value="ok">Approved: מאשר</option><option value="go">Approved: do it</option></select></div><div class="res"></div>`;
+    <select class="ap" aria-label="Approved"><option value="">Approved: All</option><option value="ok">Approved: DONE</option><option value="go">Approved: do it</option></select></div><div class="res"></div>`;
   box.querySelector('.ap').value = F.a;
   box.querySelector('.q input').addEventListener('input', e => { F.q = e.target.value.trim().toLowerCase(); refilter(); });
   box.querySelector('.ap').addEventListener('change', e => { F.a = e.target.value; refilter(); });
