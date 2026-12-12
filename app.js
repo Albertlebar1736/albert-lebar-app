@@ -157,7 +157,8 @@ const SEE_OF = {dashboard:'Dashboard', inventory:'Inventory', stock:'Inventory',
 { const st = document.createElement('style'); st.textContent = 'body.h-newp [data-add="items"]{display:none!important}body.h-cat .mc .sw{display:none!important}body.h-cart .mc .ib2.cart,body.h-cart .ib [data-bag]{display:none!important}body.h-edit .mc [data-edit]{display:none!important}body.h-cam .mc .ib2.cam{display:none!important}body.h-bin .mc .ib2.bin{display:none!important}body.h-ssum .stk-band{display:none!important}body.h-sraw #stkOld>.card:nth-child(1){display:none!important}body.h-smov #stkOld>.card:nth-child(2){display:none!important}body.h-sscan #stkScan{display:none!important}body.h-sadd #stkAdd{display:none!important}body.h-sfind #stkFind{display:none!important}body.h-cfil .cpvbar>:not(.cpvcur){display:none!important}body.h-ccur .cpvbar .cpvcur{display:none!important}body.h-cpr .cpv .pr,body.h-cpr .cpv .pz{display:none!important}body.h-ccart .cpv .abtn,body.h-ccart .cpv .cib.ad,body.h-ccart .cpv [data-bag]{display:none!important}body.h-oreq #rqRoot{display:none!important}body.h-onew [data-add="orders"]{display:none!important}body.h-cuadd [data-add="customers"]{display:none!important}body.h-cuedit #view table [data-edit]{display:none!important}body.h-suadd [data-add="suppliers"]{display:none!important}body.h-tcl #cltab_checklist{display:none!important}body.h-tppl #view h3:has(+[data-who]),body.h-tppl [data-who]{display:none!important}body.h-tedl [data-cledit]{display:none!important}body.h-tnew [data-clnew]{display:none!important}'; document.head.appendChild(st); }
 /* pages switched off inside another page's box (Team > Can see): Stock/Supplier/Recently deleted need Inventory, Orders needs Customers */
 const SUB_OFF = {stock: '-Inventory/Stock page', supplier: '-Inventory/Supplier page', deleted: '-Inventory/Recently deleted', orders: '-Customers/Orders page'};
-const allowed = k => k === 'changes' ? ME.admin || (!!ME.sees && ME.sees.includes('Changes')) : k === 'todo' ? !ME.sees || !ME.sees.includes('-To Do List') :
+/* BOM (Albert, Dec 12): needs both "Inventory" and "BOM" ticked in Can see; owner and Admins always */
+const allowed = k => k === 'bom' ? !ME.sees || (ME.sees.includes('Inventory') && ME.sees.includes('BOM')) : k === 'changes' ? ME.admin || (!!ME.sees && ME.sees.includes('Changes')) : k === 'todo' ? !ME.sees || !ME.sees.includes('-To Do List') :
   (!ME.sees || ((!SEE_OF[k] || ME.sees.includes(SEE_OF[k])) && !(SUB_OFF[k] && ME.sees.includes(SUB_OFF[k]))));
 let R = {usd:null, gbp:null, gold:null};
 
@@ -383,6 +384,8 @@ const V = {
    {l:'Name', f:s => `<b>${esc(s.name)}</b>` + (s.is_owner ? ' <span class="pill gold">Owner</span>' : '')}, {l:'Email', f:s => esc(s.email)},
    {l:'Role', f:s => esc(s.role)}, {l:'Access', f:s => esc(s.access)}], S.staff, 'No team members.') + '</div>';
  },
+ /* BOM (Albert, Dec 12): bom.js draws this page */
+ bom() { return '<div id="bomRoot"><p class="muted">Loading…</p></div>'; },
  changes() {
   return head('Changes', 'Every change to this app: what changed, when it went live and who approved it.') + '<div id="chg" style="margin-top:18px"><p class="muted">Loading…</p></div>';
  },
@@ -455,6 +458,7 @@ const after = {
   };
   $('#cq').oninput = draw; draw();
  },
+ bom() { window.dispatchEvent(new CustomEvent('al:bom')); },
  async changes() {
   const {data, error} = await sb.from('app_changes').select('*').order('created_at', {ascending: false});
   const el = $('#chg'); if (!el) return;
@@ -488,14 +492,15 @@ const ic = {
  supplier:'<path d="M1 6h13v10H1zM14 10h5l3 3v3h-8M5 19a2 2 0 1 0 0-.1M18 19a2 2 0 1 0 0-.1"/>',
  team:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>',
- changes:'<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/>'};
-const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['changes','Changes'],['todo','To Do List']];
+ changes:'<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/>',
+ bom:'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h7M9 12h7M9 16h4M7.5 8h.01M7.5 12h.01M7.5 16h.01"/>'};
+const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['bom','BOM'],['changes','Changes'],['todo','To Do List']];
 const drawTabs = () => $('#tabs').innerHTML = TABS.filter(([k]) => allowed(k)).map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
 drawTabs();
 
 function show() {
   /* a page the person may not see opens their first allowed page instead (Dec 8: Dashboard is a Can see box too) */
-  const k = location.hash.slice(1), key = V[k] && allowed(k) ? k : (TABS.find(([t]) => allowed(t)) || ['todo'])[0];
+  const k = location.hash.slice(1).split('/')[0], key = V[k] && allowed(k) ? k : (TABS.find(([t]) => allowed(t)) || ['todo'])[0];
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.k === (key === 'deleted' ? 'inventory' : key); t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
   const vals = {}; ['q','fc','fa','fk','fz','cur','fs','cq','ts','tsn','tp'].forEach(id => { const el = $('#' + id); if (el) vals[id] = el.value; });
@@ -506,6 +511,9 @@ function show() {
   const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length;
 }
 window.addEventListener('hashchange', show);
+/* BOM (Dec 12): read-only view of what bom.js needs. Nothing here can change the app's data. */
+window.ALX = Object.freeze({me: () => ({email: ME.email, admin: ME.admin, ro: ME.ro, sees: ME.sees ? ME.sees.slice() : null}), rates: () => ({gold: R.gold, usd: R.usd}),
+  items: () => S.items, photo: p => PHOTO[p], signPhotos, head, show, preview: () => !!PV});
 /* every minute: quietly check for team details sent back, so the bell updates without a refresh */
 setInterval(async () => {
   if (!ME.admin || $('#appScreen').hidden) return;
