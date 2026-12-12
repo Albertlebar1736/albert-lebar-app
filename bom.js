@@ -105,6 +105,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
  .bom-lines.stack tr.sec td::before,.bom-lines.stack tr.sub td::before,.bom-lines.stack tr.tot td::before{display:none}
  .bom-lines.stack tr.sec{background:var(--panel)}
  .bom-head .bom-ph{width:72px;height:72px}
+ #bomRoot .bom-t.stack tbody tr{padding-inline:14px}
 }
 /* edit window */
 dialog.bomdlg{border:0;padding:0;border-radius:14px;background:#fff;width:min(1180px,96vw);max-height:92vh;box-shadow:0 24px 60px rgba(0,0,0,.3)}
