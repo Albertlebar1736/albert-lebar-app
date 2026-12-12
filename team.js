@@ -9,9 +9,23 @@ if (!form) return;
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const SEES = ['Dashboard', 'Inventory', 'Customers', 'Catalogue', 'RFID scan', 'Team'];
 const PERMS = ['Admin', 'Edit', 'View only'];
-const PARTS = {Dashboard: ['Stock weight', 'Gold content value today', 'Open orders', 'Balance to collect', 'Open orders by due date', 'Needs attention'], Inventory: ['Supplier page', 'Recently deleted', 'New Product', 'Show in catalogue', 'Add to cart', 'Edit', 'Photos', 'Delete'], Stock: ['Summary cards', 'Raw materials', 'Movements', 'Scan RFID', 'Add Item', 'Scan to find'], Team: ['Status', 'Email', 'Role', 'Access']};
-/* Stock has its own switch; it lives on the Inventory data, so it needs Inventory on (stored as "-Inventory/Stock page" when off) */
-const ROW = SEES.flatMap(x => x === 'Inventory' ? ['Inventory', 'Stock'] : [x]);
+const PARTS = {
+  Dashboard: ['Stock weight', 'Gold content value today', 'Open orders', 'Balance to collect', 'Open orders by due date', 'Needs attention'],
+  Inventory: ['Recently deleted', 'New Product', 'Show in catalogue', 'Add to cart', 'Edit', 'Photos', 'Delete'],
+  Stock: ['Summary cards', 'Raw materials', 'Movements', 'Scan RFID', 'Add Item', 'Scan to find'],
+  Catalogue: ['Filters', 'Prices selector', 'Prices', 'Add to cart'],
+  Orders: ['Order requests', 'New order', 'Item', 'Status', 'Due', 'Total', 'Paid', 'Balance'],
+  Customers: ['Add customer', 'Phone', 'Code', 'City', 'Sizes', 'Orders', 'Lifetime spend', 'Notes', 'Items', 'Catalogue', 'Edit'],
+  Supplier: ['Add supplier', 'Supplies', 'Phone', 'Terms', 'We owe'],
+  Team: ['Status', 'Email', 'Role', 'Access'],
+  'To Do List': ['Checklist tab', 'People', 'Edit lists', 'New checklist']};
+/* every page has a switch. Stock, Supplier and Orders live on another page's data, so they need that page on
+   (stored as "-Inventory/Stock page" etc. when off). To Do List is on unless "-To Do List"; Changes is off unless "Changes". */
+const ROW = ['Dashboard', 'Inventory', 'Stock', 'Catalogue', 'Orders', 'Customers', 'Supplier', 'RFID scan', 'Team', 'Changes', 'To Do List'];
+const DEP = {Stock: ['Inventory', '-Inventory/Stock page'], Supplier: ['Inventory', '-Inventory/Supplier page'], Orders: ['Customers', '-Customers/Orders page']};
+const NEG = {'To Do List': '-To Do List'};
+const isOn = (x, sees) => DEP[x] ? sees.includes(DEP[x][0]) && !sees.includes(DEP[x][1]) : NEG[x] ? !sees.includes(NEG[x]) : sees.includes(x);
+const sid = x => 'tmSee' + x.replace(/\W/g, '');
 const ICON = {
   user: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#a07c3a" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>',
   cam: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.3"/></svg>',
@@ -168,7 +182,7 @@ const build = async () => {
  <p class="sec">App access</p>
  <div class="fld"><span>Permission level</span><div class="seg" id="tmPerm">${PERMS.map(x => `<button type="button" data-v="${x}"${perm === x ? ' class="on"' : ''}${owner ? ' disabled' : ''}>${x}</button>`).join('')}</div></div>
  <div class="fld"><span>Sign-in</span><div class="sgn" id="tmSgn">${ICON.g}<span>Google · ${h(r.email || 'email above')}</span></div></div>
- <div class="fld cans"><span>Can see</span><div class="chks">${ROW.map(x => `<span class="ci"><label class="cn" for="tmSee${x.replace(/\W/g, '')}">${x}</label><span class="cr"><label class="cs"><input type="checkbox" id="tmSee${x.replace(/\W/g, '')}" value="${x}" aria-label="${x}"${(x === 'Stock' ? sees.includes('Inventory') && !sees.includes('-Inventory/Stock page') : sees.includes(x)) ? ' checked' : ''}${owner ? ' disabled' : ''}></label>${PARTS[x] ? `<button type="button" class="arw" data-arw="${x}" aria-expanded="false" title="Choose what they see on ${x}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em></em></button>` : ''}</span></span>`).join('')}</div>
+ <div class="fld cans"><span>Can see</span><div class="chks">${ROW.map(x => `<span class="ci"><label class="cn" for="tmSee${x.replace(/\W/g, '')}">${x}</label><span class="cr"><label class="cs"><input type="checkbox" id="tmSee${x.replace(/\W/g, '')}" value="${x}" aria-label="${x}"${isOn(x, sees) ? ' checked' : ''}${owner ? ' disabled' : ''}></label>${PARTS[x] ? `<button type="button" class="arw" data-arw="${x}" aria-expanded="false" title="Choose what they see on ${x}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><em></em></button>` : ''}</span></span>`).join('')}</div>
  ${Object.keys(PARTS).map(pg => `<dialog class="pdlg" data-dlg="${pg}"><div class="pdh"><button type="button" class="pbk" data-x="cancel" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><div><h3>${pg}</h3><p>Choose what ${h(first(r.name))} can see on the ${pg} page</p></div></div>
  <div class="pall"><button type="button" data-x="all">Select all</button><button type="button" data-x="none">Clear all</button><span class="pcnt"></span></div>
  <div class="chks dsub" data-pnl="${pg}">${PARTS[pg].map(x => `<label><input type="checkbox" data-part="${x}"${sees.includes('-' + pg + '/' + x) ? '' : ' checked'}${owner ? ' disabled' : ''}><span>${x}</span></label>`).join('')}</div>
@@ -201,8 +215,9 @@ const build = async () => {
   const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
   ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
   ['#tmAskWa', '#tmAskMail'].forEach(k => $(k) && $(k).addEventListener('click', () => { if ($(k).getAttribute('href') !== '#' && email) db.from('staff').update({details_asked_at: new Date().toISOString()}).eq('email', email).then(() => {}, () => {}); }));
-  { const inv = form.querySelector('#tmSeeInventory'), stk = form.querySelector('#tmSeeStock');
-    if (inv && stk) { const sync = () => { if (!inv.checked) stk.checked = false; stk.disabled = !inv.checked || inv.disabled; stk.dispatchEvent(new Event('change')); }; inv.addEventListener('change', sync); const was = stk.checked; sync(); stk.checked = was && inv.checked; stk.dispatchEvent(new Event('change')); } }
+  Object.entries(DEP).forEach(([k, [need]]) => { const par = form.querySelector('#' + sid(need)), ch = form.querySelector('#' + sid(k));
+    if (!par || !ch) return; const sync = () => { if (!par.checked) ch.checked = false; ch.disabled = !par.checked || par.disabled; ch.dispatchEvent(new Event('change')); };
+    par.addEventListener('change', sync); const was = ch.checked; sync(); ch.checked = was && par.checked; ch.dispatchEvent(new Event('change')); });
   form.querySelectorAll('.arw[data-arw]').forEach(arw => { const k = arw.dataset.arw, dlg = form.querySelector(`.pdlg[data-dlg="${k}"]`), pg = form.querySelector(`.chks:not(.dsub) input[value="${k}"]`);
     if (!dlg || !pg) return;
     const ins = () => [...dlg.querySelectorAll('.dsub input')];
@@ -265,7 +280,7 @@ const build = async () => {
     const rec = {name: $('#tmName').value.trim(), role: $('#tmRole').value.trim() || 'Staff', phone: $('#tmPhone').value.trim() || null, phone_cc: $('#tmCcSel').value,
       city: $('#tmCity').value.trim() || null, address: $('#tmAddr').value.trim() || null, zip_code: $('#tmZip').value.trim() || null, emergency_contact: $('#tmEmg').value.trim() || null, start_date: $('#tmStart').value || null,
       employment: emp ? emp.v : null, working_days: $('#tmDays').value.trim() || null, access: $('#tmAcc').value.trim() || null, notes: $('#tmNotes').value.trim() || null};
-    if (!owner) { rec.permission = pm; rec.view_only = pm === 'View only'; rec.can_see = [...form.querySelectorAll('.chks:not(.dsub) input:checked')].map(x => x.value).filter(v => v !== 'Stock').concat(form.querySelector('#tmSeeStock') && !form.querySelector('#tmSeeStock').checked ? ['-Inventory/Stock page'] : []).concat([...form.querySelectorAll('.dsub input:not(:checked)')].map(x => '-' + x.closest('.dsub').dataset.pnl + '/' + x.dataset.part)); }
+    if (!owner) { rec.permission = pm; rec.view_only = pm === 'View only'; rec.can_see = [...form.querySelectorAll('.chks:not(.dsub) input:checked')].map(x => x.value).filter(v => !DEP[v] && !NEG[v]).concat([...form.querySelectorAll('.chks:not(.dsub) input:not(:checked)')].map(x => DEP[x.value] ? DEP[x.value][1] : NEG[x.value]).filter(Boolean)).concat([...form.querySelectorAll('.dsub input:not(:checked)')].map(x => '-' + x.closest('.dsub').dataset.pnl + '/' + x.dataset.part)); }
     $('#tmSave').disabled = true;
     if (isNew) { rec.email = em; if (newFile) { const ph = await upPhoto(em, newFile); if (ph) rec.photo_path = ph; } }
     const {error} = isNew ? await db.from('staff').insert(rec) : await db.from('staff').update(rec).eq('email', email);

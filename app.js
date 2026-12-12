@@ -148,9 +148,11 @@ let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
 const SEE_OF = {dashboard:'Dashboard', inventory:'Inventory', stock:'Inventory', deleted:'Inventory', supplier:'Inventory', customers:'Customers', orders:'Customers', catalogue:'Catalogue', team:'Team'};
-{ const st = document.createElement('style'); st.textContent = 'body.h-newp [data-add="items"]{display:none!important}body.h-cat .mc .sw{display:none!important}body.h-cart .mc .ib2.cart,body.h-cart .ib [data-bag]{display:none!important}body.h-edit .mc [data-edit]{display:none!important}body.h-cam .mc .ib2.cam{display:none!important}body.h-bin .mc .ib2.bin{display:none!important}body.h-ssum .stk-band{display:none!important}body.h-sraw #stkOld>.card:nth-child(1){display:none!important}body.h-smov #stkOld>.card:nth-child(2){display:none!important}body.h-sscan #stkScan{display:none!important}body.h-sadd #stkAdd{display:none!important}body.h-sfind #stkFind{display:none!important}'; document.head.appendChild(st); }
-const INV_SUB = {stock: 'Stock page', supplier: 'Supplier page', deleted: 'Recently deleted'};
-const allowed = k => k === 'changes' ? ME.admin : (!ME.sees || ((!SEE_OF[k] || ME.sees.includes(SEE_OF[k])) && !(INV_SUB[k] && ME.sees.includes('-Inventory/' + INV_SUB[k]))));
+{ const st = document.createElement('style'); st.textContent = 'body.h-newp [data-add="items"]{display:none!important}body.h-cat .mc .sw{display:none!important}body.h-cart .mc .ib2.cart,body.h-cart .ib [data-bag]{display:none!important}body.h-edit .mc [data-edit]{display:none!important}body.h-cam .mc .ib2.cam{display:none!important}body.h-bin .mc .ib2.bin{display:none!important}body.h-ssum .stk-band{display:none!important}body.h-sraw #stkOld>.card:nth-child(1){display:none!important}body.h-smov #stkOld>.card:nth-child(2){display:none!important}body.h-sscan #stkScan{display:none!important}body.h-sadd #stkAdd{display:none!important}body.h-sfind #stkFind{display:none!important}body.h-cfil .cpvbar>:not(.cpvcur){display:none!important}body.h-ccur .cpvbar .cpvcur{display:none!important}body.h-cpr .cpv .pr,body.h-cpr .cpv .pz{display:none!important}body.h-ccart .cpv .abtn,body.h-ccart .cpv .cib.ad,body.h-ccart .cpv [data-bag]{display:none!important}body.h-oreq #rqRoot{display:none!important}body.h-onew [data-add="orders"]{display:none!important}body.h-cuadd [data-add="customers"]{display:none!important}body.h-cuedit #view table [data-edit]{display:none!important}body.h-suadd [data-add="suppliers"]{display:none!important}body.h-tcl #cltab_checklist{display:none!important}body.h-tppl #view h3:has(+[data-who]),body.h-tppl [data-who]{display:none!important}body.h-tedl [data-cledit]{display:none!important}body.h-tnew [data-clnew]{display:none!important}'; document.head.appendChild(st); }
+/* pages switched off inside another page's box (Team > Can see): Stock/Supplier/Recently deleted need Inventory, Orders needs Customers */
+const SUB_OFF = {stock: '-Inventory/Stock page', supplier: '-Inventory/Supplier page', deleted: '-Inventory/Recently deleted', orders: '-Customers/Orders page'};
+const allowed = k => k === 'changes' ? ME.admin || (!!ME.sees && ME.sees.includes('Changes')) : k === 'todo' ? !ME.sees || !ME.sees.includes('-To Do List') :
+  (!ME.sees || ((!SEE_OF[k] || ME.sees.includes(SEE_OF[k])) && !(SUB_OFF[k] && ME.sees.includes(SUB_OFF[k]))));
 let R = {usd:null, gbp:null, gold:null};
 
 /* ---------- photos (private bucket, signed links) ---------- */
@@ -511,12 +513,13 @@ setInterval(async () => {
 /* hide table columns a team member is not allowed to see, e.g. "-Team/Email" in their Can see list */
 const hideCols = () => {
   if (!ME.sees) return;
-  const k = (location.hash || '#dashboard').slice(1).split(/[/?]/)[0], pg = (k === 'team' ? 'Team' : null);
+  const k = (location.hash || '#dashboard').slice(1).split(/[/?]/)[0], pg = {team: 'Team', customers: 'Customers', orders: 'Orders', supplier: 'Supplier'}[k] || null;
   if (!pg) return;
   const off = ME.sees.filter(x => x.startsWith('-' + pg + '/')).map(x => x.slice(pg.length + 2).toLowerCase());
   if (!off.length) return;
   document.querySelectorAll('#view table').forEach(t => { const hs = [...t.querySelectorAll('thead th, tr:first-child th')];
     hs.forEach((th, i) => { if (off.includes(th.textContent.trim().toLowerCase())) t.querySelectorAll('tr').forEach(tr => { const c = tr.children[i]; if (c) c.style.display = 'none'; }); }); });
+  if (pg === 'Supplier' && off.includes('we owe')) document.querySelectorAll('#view p.muted').forEach(p => { if (/Total owed/.test(p.textContent)) p.style.display = 'none'; });
 };
 new MutationObserver(() => hideCols()).observe(document.getElementById('view') || document.body, {childList: true, subtree: true});
 window.addEventListener('al:detailsSeen', e => { const z = S.staff.find(x => x.email === e.detail); if (z) z.details_seen_at = new Date().toISOString(); const a = alerts(); $('#badge').hidden = !a.length; $('#badge').textContent = a.length; });
@@ -682,6 +685,9 @@ async function boot(session) {
   document.body.classList.toggle('ro', ME.ro);
   document.body.classList.toggle('no-rfid', !!ME.sees && !ME.sees.includes('RFID scan'));
   /* Inventory parts switched off for this person in Team > Can see > Inventory */
+  [['Catalogue', {'Filters': 'h-cfil', 'Prices selector': 'h-ccur', 'Prices': 'h-cpr', 'Add to cart': 'h-ccart'}], ['Orders', {'Order requests': 'h-oreq', 'New order': 'h-onew'}],
+   ['Customers', {'Add customer': 'h-cuadd', 'Edit': 'h-cuedit'}], ['Supplier', {'Add supplier': 'h-suadd'}], ['To Do List', {'Checklist tab': 'h-tcl', 'People': 'h-tppl', 'Edit lists': 'h-tedl', 'New checklist': 'h-tnew'}]]
+    .forEach(([pg, m]) => Object.entries(m).forEach(([p, c]) => document.body.classList.toggle(c, !!ME.sees && ME.sees.includes('-' + pg + '/' + p))));
   Object.entries({'Summary cards': 'h-ssum', 'Raw materials': 'h-sraw', 'Movements': 'h-smov', 'Scan RFID': 'h-sscan', 'Add Item': 'h-sadd', 'Scan to find': 'h-sfind'}).forEach(([p, c]) => document.body.classList.toggle(c, !!ME.sees && ME.sees.includes('-Stock/' + p)));
   Object.entries({'New Product': 'h-newp', 'Show in catalogue': 'h-cat', 'Add to cart': 'h-cart', 'Edit': 'h-edit', 'Photos': 'h-cam', 'Delete': 'h-bin'}).forEach(([p, c]) => document.body.classList.toggle(c, !!ME.sees && ME.sees.includes('-Inventory/' + p)));
   drawTabs();
