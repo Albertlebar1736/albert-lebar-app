@@ -9,7 +9,7 @@ if (!form) return;
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const SEES = ['Dashboard', 'Inventory', 'Customers', 'Catalogue', 'RFID scan', 'Team'];
 const PERMS = ['Admin', 'Edit', 'View only'];
-const PARTS = {Dashboard: ['Stock weight', 'Gold content value today', 'Open orders', 'Balance to collect', 'Open orders by due date', 'Needs attention'], Team: ['Status', 'Email', 'Role', 'Access']};
+const PARTS = {Dashboard: ['Stock weight', 'Gold content value today', 'Open orders', 'Balance to collect', 'Open orders by due date', 'Needs attention'], Inventory: ['Stock page', 'Supplier page', 'Recently deleted', 'New Product', 'Show in catalogue', 'Add to cart', 'Edit', 'Photos', 'Delete'], Team: ['Status', 'Email', 'Role', 'Access']};
 const ICON = {
   user: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#a07c3a" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>',
   cam: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.3"/></svg>',
