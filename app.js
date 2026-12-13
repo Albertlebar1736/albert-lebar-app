@@ -467,7 +467,7 @@ const after = {
   const all = (data || []).filter(p => !/^sold$/i.test(p.status || '')), q = p => (p.qty == null ? 1 : num(p.qty));
   const live = all.filter(p => /^18k$/i.test(String(p.metal || '').trim())), rest = all.filter(p => !live.includes(p));
   const grams = live.reduce((a, p) => a + num(p.gram) * q(p), 0), pcs = live.reduce((a, p) => a + q(p), 0);
-  const fmtG = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' g';
+  const fmtG = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' gr';   // Dec 13 (Albert): gr
   g.textContent = fmtG(grams);
   const og = rest.reduce((a, p) => a + num(p.gram) * q(p), 0), op = rest.reduce((a, p) => a + q(p), 0);
   n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces') + (op ? ` · other metals ${fmtG(og)} (${op} pcs)` : '');
