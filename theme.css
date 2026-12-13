@@ -81,3 +81,5 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .lchk:has(input:checked){border-color:var(--green);background:#eef6ef}
 .lsel .ladd{border:1px dashed var(--green);border-radius:999px;padding:6px 12px;background:none;color:var(--green);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .lsel .lnew{display:inline-flex;gap:6px;align-items:center}.lsel .lnew input{min-height:36px;width:150px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px}
+/* Product window wider on the computer, so Items fits without scrolling sideways (Albert, Dec 13) */
+@media(min-width:1000px){#dlg:has(#f_sku){width:min(1100px,92vw)}}

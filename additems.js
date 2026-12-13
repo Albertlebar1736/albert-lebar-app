@@ -274,6 +274,52 @@ function foldParts(code, r, it, o) {
   const body = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
   return {css, body};
 }
+/* ---------- Dec 13 (Albert): print straight to the Zebra (ZD421) in ZPL, through Zebra Browser Print ----------
+   Browser Print is Zebra's free helper app on the computer; it listens on 127.0.0.1 (https 9101 / http 9100).
+   No print window, no margins or scaling: the label is drawn by the printer itself. */
+const getDpi = () => { try { return localStorage.getItem('al_zebra_dpi') === '300' ? 300 : 203; } catch (e) { return 203; } };
+const keepDpi = v => { try { localStorage.setItem('al_zebra_dpi', String(v)); } catch (e) {} };
+const zTxt = t => String(t).replace(/₪/g, 'NIS ').replace(/[·•]/g, '-').replace(/[×]/g, 'x').replace(/[\^~\\]/g, '').replace(/[^\x20-\x7E]/g, '');
+const c128Modules = code => 11 * (code.length + 3) + 2;   /* start + data + check + stop, code set B */
+function zplLabel(z, code, r, it, o, info, dpi) {
+  const d = dpi === 300 ? 12 : 8, W = Math.round(z.w * d), H = Math.round(z.h * d), out = [`^XA^CI28^PW${W}^LL${H}^LH0,0^MMT`];
+  const bar = (x0, w, y, h) => {   /* centred Code 128 inside [x0, x0+w] */
+    const mods = c128Modules(code), m = Math.max(1, Math.min(4, Math.floor((w - 2 * d * 0.5) / mods))), bw = mods * m;
+    out.push(`^FO${Math.round(x0 + (w - bw) / 2)},${y}^BY${m}^BCN,${h},N,N,N^FD${code}^FS`);
+  };
+  const text = (x0, w, y, hDots, t, bold) => { const h = Math.max(10, Math.round(hDots)); out.push(`^FO${x0},${y}^FB${w},1,0,C^A0N,${h},${Math.round(h * (bold ? 0.95 : 0.85))}^FD${zTxt(t)}^FS`); };
+  if (isFold(z)) {
+    const half = Math.round(W / 2);
+    if (o.bar) { const bh = Math.round(6.6 * d); bar(0, half, Math.round(0.9 * d), bh); text(0, half, Math.round(0.9 * d) + bh + Math.round(0.4 * d), 1.9 * d, code, true); }
+    const L = fitLines(sideB(code, r, it, o)), PT = 0.3528, hs = L.map(l => l.s * PT * d * 1.12), tot = hs.reduce((a, b) => a + b, 0);
+    let y = Math.max(0, Math.round((H - tot) / 2));
+    L.forEach((l, i) => { text(half, half, y, l.s * PT * d, l.t, l.b); y += Math.round(hs[i]); });
+  } else {
+    const small = z.h < 15, pad = Math.round(1 * d), codeH = Math.round(Math.min(3.5, z.h * 0.3) * d * 0.85), infoH = small ? 0 : Math.round(Math.min(2.8, z.h * 0.25) * d * 0.85);
+    let y = pad;
+    if (!small) { text(0, W, y, infoH, info, false); y += infoH + Math.round(0.6 * d); }
+    const bh = Math.max(Math.round(4 * d), H - y - codeH - pad - Math.round(0.6 * d));
+    bar(0, W, y, bh); text(0, W, y + bh + Math.round(0.5 * d), codeH, code, true);
+  }
+  out.push(`^PQ${Math.max(1, Math.min(50, o.copies || 1))}^XZ`);
+  return out.join('\n');
+}
+const ZBP = ['https://127.0.0.1:9101/', 'http://127.0.0.1:9100/'];
+async function zebraSend(zpl) {
+  let lastErr = '';
+  for (const base of ZBP) {
+    try {
+      const res = await fetch(base + 'default?type=printer', {method: 'GET'});
+      const txt = (await res.text()).trim();
+      if (!txt) return {ok: false, msg: 'Zebra Browser Print is running but has no default printer. Open it on the computer and choose the ZD421 as Default Printer.'};
+      const device = JSON.parse(txt);
+      const w = await fetch(base + 'write', {method: 'POST', headers: {'Content-Type': 'text/plain;charset=UTF-8'}, body: JSON.stringify({device, data: zpl})});
+      if (!w.ok) return {ok: false, msg: 'The Zebra did not accept the label (' + w.status + '). Check the printer is on and has labels.'};
+      return {ok: true, name: device.name || 'Zebra'};
+    } catch (e) { lastErr = String(e && e.message || e); }
+  }
+  return {ok: false, msg: 'Could not reach Zebra Browser Print on this computer. Install it from zebra.com (search "Zebra Browser Print") and open it. If Chrome asks to allow access to devices on your local network, tap Allow. Then try again.', err: lastErr};
+}
 let lblDlg;
 async function printLabel(r, it) {
   const code = String((r && r.code) || '').trim();
@@ -290,7 +336,7 @@ async function printLabel(r, it) {
     lblDlg = document.createElement('dialog'); lblDlg.id = 'lblDlg';
     document.body.appendChild(lblDlg);
     document.head.insertAdjacentHTML('beforeend', `<style>
-      #lblDlg{border:0;border-radius:22px;padding:0;width:min(820px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 24px 70px rgba(0,0,0,.28);overflow:hidden}
+      #lblDlg{border:0;border-radius:22px;padding:0;width:min(1000px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 24px 70px rgba(0,0,0,.28);overflow:hidden}
       #lblDlg::backdrop{background:rgba(20,24,20,.45)}
       #lblDlg .lw{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
       #lblDlg .lh{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #E3E6DA}
@@ -322,14 +368,14 @@ async function printLabel(r, it) {
       #lblDlg .cp button{width:46px;height:46px;border:0;background:none;font-size:20px;cursor:pointer;color:#141414}
       #lblDlg .cp button:disabled{color:#C9CDC2;cursor:default}
       #lblDlg .cp output{min-width:46px;text-align:center;font:600 18px Inter,system-ui,sans-serif}
-      #lblDlg .lf{display:flex;align-items:center;gap:12px;padding:14px 22px;background:#FAFBF8;border-top:1px solid #E3E6DA}
-      #lblDlg .lf .rem{color:#2F5D3A;font-size:14px;margin-right:auto}
-      #lblDlg .lf button{height:48px;padding:0 22px;border-radius:12px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+      #lblDlg .lf{display:flex;align-items:center;gap:12px;padding:14px 22px;background:#FAFBF8;border-top:1px solid #E3E6DA;flex-wrap:wrap}
+      #lblDlg .lf .rem{color:#2F5D3A;font-size:14px;margin-right:auto;flex:1 1 280px;min-width:0}
+      #lblDlg .lf button{height:48px;padding:0 18px;border-radius:12px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
       #lblDlg .lf .cn{background:#fff;border:1px solid #DDE3D6;color:#141414}
       #lblDlg .lf .go{background:#2F5D3A;border:1px solid #2F5D3A;color:#fff;display:inline-flex;align-items:center;gap:8px}
       #lblDlg .lf .go:disabled{opacity:.5;cursor:default}
       @media(max-width:700px){#lblDlg .lb{grid-template-columns:minmax(0,1fr)}#lblDlg .lp,#lblDlg .ls{padding:16px}#lblDlg .lh{padding:14px 16px}#lblDlg .lh h3{font-size:20px}
-        #lblDlg .lf{flex-wrap:wrap;padding:12px 16px}#lblDlg .lf .rem{flex:1 1 100%;font-size:13px}#lblDlg .lf .cn,#lblDlg .lf .go{flex:1;justify-content:center;padding:0 12px}}
+        #lblDlg .lf{flex-wrap:wrap;padding:12px 16px}#lblDlg .lf .rem{flex:1 1 100%;font-size:13px}#lblDlg .lf .cn,#lblDlg .lf .go{flex:1;justify-content:center;padding:0 12px}#lblDlg .lf .go{flex:1 1 100%;order:3}#lblDlg .lf .cn{order:2}}
     </style>`);
   }
   const cur = getSize(), o = getOpts();
@@ -341,9 +387,10 @@ async function printLabel(r, it) {
     <div class="ls"><div><span class="lab">Sticker size</span><select data-size aria-label="Sticker size">${SIZES.map(([w, h]) => `<option value="${w}x${h}"${w === cur.w && h === cur.h ? ' selected' : ''}>${w} × ${h} mm</option>`).join('')}<option value="custom"${isPreset ? '' : ' selected'}>Other size…</option></select>
       <div class="cu"${isPreset ? ' hidden' : ''}><label>Width (mm)<input data-w type="number" min="15" max="104" step="1" inputmode="numeric" value="${cur.w}"></label><label>Height (mm)<input data-h type="number" min="8" max="150" step="1" inputmode="numeric" value="${cur.h}"></label></div></div>
       <fieldset style="border:0;margin:0;padding:0"><legend class="lab" style="padding:0">Print on the tag</legend>${CK.map(([k, l, s]) => `<label class="ck"><input type="checkbox" data-o="${k}"${o[k] ? ' checked' : ''}>${l}${s ? ` <small>${s}</small>` : ''}</label>`).join('')}<p class="onlyf" hidden>These choices are for the 44 × 11 mm folded tag. Other sizes print the standard label.</p></fieldset>
+      <div><span class="lab">Zebra printer resolution</span><select data-dpi aria-label="Zebra printer resolution"><option value="203"${getDpi() === 203 ? ' selected' : ''}>203 dpi (most ZD421)</option><option value="300"${getDpi() === 300 ? ' selected' : ''}>300 dpi</option></select></div>
       <div><span class="lab" id="lblCpL">Copies</span><div class="cp" role="group" aria-labelledby="lblCpL"><button type="button" data-cp="-1" aria-label="One copy less">−</button><output data-cpn aria-live="polite">${o.copies}</output><button type="button" data-cp="1" aria-label="One copy more">+</button></div></div>
     </div></div>
-    <div class="lf"><span class="rem">✓ Settings are remembered for next time</span><button type="button" class="cn" data-x2>Cancel</button><button type="button" class="go" data-print>${PRN}<span></span></button></div></div>`;
+    <div class="lf"><span class="rem">✓ Settings are remembered for next time</span><button type="button" class="cn" data-x2>Cancel</button><button type="button" class="cn" data-print>${PRN}<span></span></button><button type="button" class="go" data-zebra>${PRN}<span>Print to Zebra</span></button></div></div>`;
   const sel = lblDlg.querySelector('[data-size]'), cu = lblDlg.querySelector('.cu'), wi = lblDlg.querySelector('[data-w]'), hi = lblDlg.querySelector('[data-h]');
   const size = () => {
     if (sel.value !== 'custom') { const [w, h] = sel.value.split('x').map(Number); return {w, h}; }
@@ -357,11 +404,12 @@ async function printLabel(r, it) {
     o.copies = Math.max(1, Math.min(50, Math.round(o.copies) || 1));
     lblDlg.querySelector('[data-cpn]').textContent = o.copies;
     lblDlg.querySelector('[data-cp="-1"]').disabled = o.copies <= 1; lblDlg.querySelector('[data-cp="1"]').disabled = o.copies >= 50;
-    pb.querySelector('span').textContent = `Print ${o.copies} tag${o.copies === 1 ? '' : 's'}`;
+    pb.querySelector('span').textContent = `Print window`;
+    lblDlg.querySelector('[data-zebra] span').textContent = `Print ${o.copies} to Zebra`;
     lblDlg.querySelectorAll('.ck').forEach(c => c.classList.toggle('off', !fold)); lblDlg.querySelectorAll('[data-o]').forEach(c => c.disabled = !fold);
     lblDlg.querySelector('.onlyf').hidden = fold || !z;
-    if (!z) { pv.innerHTML = '<p class="note">Width 15–104 mm, height 8–150 mm.</p>'; pb.disabled = true; return; }
-    pb.disabled = false;
+    if (!z) { pv.innerHTML = '<p class="note">Width 15–104 mm, height 8–150 mm.</p>'; pb.disabled = true; lblDlg.querySelector('[data-zebra]').disabled = true; return; }
+    pb.disabled = false; lblDlg.querySelector('[data-zebra]').disabled = false;
     const k = parts(z), px = 3.78;
     const sc = Math.min(fold ? 2.6 : 2.2, (Math.min(pv.clientWidth || 460, 520) - 44) / (z.w * px), 230 / (z.h * px));
     const W = z.w * px * sc, H = z.h * px * sc;
@@ -369,12 +417,23 @@ async function printLabel(r, it) {
       <div class="zoom" style="width:${W}px;height:${H}px;margin-top:${fold ? 14 : 0}px"><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>${fold ? '<span class="fold" aria-hidden="true"></span><span class="fl" aria-hidden="true">fold</span>' : ''}</div>
       ${fold ? `<div class="sides" style="width:${W}px"><span>Side A · 22 mm · barcode</span><span>Side B · 22 mm · details</span></div>
       <div class="rp"><span>Real proportions</span><span class="real" style="width:${z.w * px}px;height:${z.h * px}px"><span style="display:block">${k.body(svg)}</span><span class="fold" aria-hidden="true"></span></span><span>44 × 11 mm, folds at 22 mm</span></div>` : ''}
-      <p class="note"><b>First time only:</b> set ${z.w} × ${z.h} mm in the Zebra driver (Printing Preferences → Page Setup). In the print window choose Margins: None, Scale: 100%.</p>`;
+      <p class="note"><b>Print to Zebra</b> sends the tag straight to the ZD421 (needs the free Zebra Browser Print app on this computer). <b>Print window</b> uses the normal print window: set ${z.w} × ${z.h} mm in the Zebra driver and choose Margins: None, Scale: 100%.</p>`;
   };
   sel.onchange = draw; wi.oninput = draw; hi.oninput = draw;
   lblDlg.querySelectorAll('[data-o]').forEach(c => c.onchange = () => { o[c.dataset.o] = c.checked; keepOpts(o); draw(); });
   lblDlg.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { o.copies += Number(b.dataset.cp); draw(); keepOpts(o); });
   lblDlg.querySelectorAll('[data-x],[data-x2]').forEach(b => b.onclick = () => lblDlg.close());
+  lblDlg.querySelector('[data-dpi]').onchange = e => keepDpi(e.target.value);
+  lblDlg.querySelector('[data-zebra]').onclick = async () => {
+    const z = size(); if (!z) return;
+    keepSize(z); keepOpts(o);
+    const zb = lblDlg.querySelector('[data-zebra]'), rem = lblDlg.querySelector('.rem');
+    zb.disabled = true; rem.textContent = 'Sending to the Zebra…'; rem.style.color = '';
+    const res = await zebraSend(zplLabel(z, code, r, it, o, info, getDpi()));
+    zb.disabled = false;
+    if (res.ok) { rem.textContent = `✓ Sent ${o.copies} tag${o.copies === 1 ? '' : 's'} to ${res.name}`; rem.style.color = '#2F5D3A'; }
+    else { rem.textContent = res.msg; rem.style.color = '#B03A2E'; }
+  };
   lblDlg.querySelector('[data-print]').onclick = () => {
     const z = size(); if (!z) return;
     keepSize(z); keepOpts(o);
