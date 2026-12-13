@@ -12,7 +12,9 @@ st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min
 .msp label{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;white-space:nowrap}
 .msp label:hover{background:var(--bg)}
 .msp input{width:18px;height:18px;margin:0;accent-color:var(--green);flex:none}
-.msp label.on{font-weight:600}`;
+.msp label.on{font-weight:600}
+.msp .msh,.msp label.rg{display:grid;grid-template-columns:18px 44px 56px 44px;gap:10px;align-items:center}
+.msp .msh{padding:4px 14px 2px;color:var(--mute);font-size:13px;font-weight:600;position:sticky;top:-6px;background:#fff}`;
 document.head.appendChild(st);
 
 let panel = null, cur = null;
@@ -28,11 +30,19 @@ const label = sel => {
 };
 const close = () => { if (panel) { panel.remove(); panel = null; } if (cur) { cur.setAttribute('aria-expanded', 'false'); cur = null; } };
 const changed = sel => { label(sel); sel.dispatchEvent(new Event('change', {bubbles: true})); };
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+const RING = /^EU (\S+) · UK (\S+) · US (\S+)$/;   // Dec 13 (Albert): ring chart lines show as columns EU | UK | US
 const paint = sel => {
-  const v = vals(sel.id);
+  const v = vals(sel.id), list = opts(sel);
+  let head = false;
   panel.innerHTML = `<div class="mst"><button type="button" data-all>Select all</button><button type="button" data-clr>Clear all</button></div>` +
-    opts(sel).map(o => { const on = v.includes(o); return `<label class="${on ? 'on' : ''}"><input type="checkbox" value="${o.replace(/"/g, '&quot;')}"${on ? ' checked' : ''}><span></span></label>`; }).join('');
-  panel.querySelectorAll('label span').forEach((s, i) => { s.textContent = opts(sel)[i]; });
+    list.map(o => {
+      const on = v.includes(o), m = o.match(RING), box = `<input type="checkbox" value="${esc(o)}"${on ? ' checked' : ''}>`;
+      if (!m) return `<label class="${on ? 'on' : ''}">${box}<span>${esc(o)}</span></label>`;
+      const h = head ? '' : '<div class="msh"><span></span><span>EU</span><span>UK</span><span>US</span></div>';
+      head = true;
+      return h + `<label class="rg${on ? ' on' : ''}">${box}<span>${esc(m[1])}</span><span>${esc(m[2])}</span><span>${esc(m[3])}</span></label>`;
+    }).join('');
 };
 const open = sel => {
   if (cur === sel) { close(); return; }
