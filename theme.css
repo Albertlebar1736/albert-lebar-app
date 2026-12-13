@@ -102,3 +102,9 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .kpi .sclines{gap:0}
 .kpi .sclines b{font-size:clamp(15px,1.45vw,19px)}
 .kpi .sclines b,.kpi .sclines b.scpure{font-size:clamp(15px,1.4vw,18px);line-height:1.12;font-weight:600}
+/* Dashboard: eye button to hide a box, "Show hidden boxes" link (Albert, Dec 13) */
+.kpi small .khide{border:0;background:none;cursor:pointer;color:var(--muted,#8a948c);padding:0 2px;margin:-4px 0 -4px 6px;line-height:0;vertical-align:middle;opacity:.7}
+.kpi small .khide:hover{opacity:1;color:var(--green)}
+.kshow{margin-top:8px}
+.kshow:empty{display:none}
+.kshow .kshowb{border:0;background:none;cursor:pointer;color:var(--green);font:inherit;font-size:13px;padding:2px 0;text-decoration:underline}
