@@ -350,7 +350,7 @@ const V = {
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`,
+  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`,
   false && /* Dec 13 (Albert): "middle no need" — Gold content value card removed */ ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
   ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
@@ -466,13 +466,15 @@ const after = {
   /* Dec 13 (Albert): "Stock weight 18K" counts the 18K pieces; other metals are named on the line below */
   const all = (data || []).filter(p => !/^sold$/i.test(p.status || '')), q = p => (p.qty == null ? 1 : num(p.qty));
   const isK = k => p => String(p.metal || '').trim().toLowerCase() === k;
-  const live = all.filter(isK('18k')), k14 = all.filter(isK('14k')), rest = all.filter(p => !live.includes(p) && !k14.includes(p));   /* Dec 13 (Albert): second card for 14K */
+  const live = all.filter(isK('18k')), k14 = all.filter(isK('14k')), sil = all.filter(isK('silver')), rest = all.filter(p => !live.includes(p) && !k14.includes(p) && !sil.includes(p));   /* Dec 13 (Albert): Silver card too */   /* Dec 13 (Albert): second card for 14K */
   const grams = live.reduce((a, p) => a + num(p.gram) * q(p), 0), pcs = live.reduce((a, p) => a + q(p), 0);
   const fmtG = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' gr';   // Dec 13 (Albert): gr
   g.textContent = fmtG(grams);
   const og = rest.reduce((a, p) => a + num(p.gram) * q(p), 0), op = rest.reduce((a, p) => a + q(p), 0);
   n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces') + (op ? ` · other metals ${fmtG(og)} (${op} pcs)` : '');
   const g14 = $('#st14G'), n14 = $('#st14N');
+  const gS = $('#stSG'), nS = $('#stSN');
+  if (gS && nS) { const gg = sil.reduce((a, p) => a + num(p.gram) * q(p), 0), pp = sil.reduce((a, p) => a + q(p), 0); gS.textContent = fmtG(gg); nS.textContent = pp + (pp === 1 ? ' piece' : ' pieces'); }
   if (g14 && n14) { const gg = k14.reduce((a, p) => a + num(p.gram) * q(p), 0), pp = k14.reduce((a, p) => a + q(p), 0); g14.textContent = fmtG(gg); n14.textContent = pp + (pp === 1 ? ' piece' : ' pieces'); }
  },
  inventory() {
