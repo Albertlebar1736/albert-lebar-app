@@ -403,6 +403,17 @@ const V = {
 
 let AVAIL = null, PST = null;
 const PIECE_ST = ['Available', 'Reserved', 'On approval', 'Sold', 'In workshop'];  /* same names as Stock (Dec 11: Inventory Status filter) */
+/* Dec 13 (Albert): ring size chart for the Inventory Size filter, shown EU · UK · US (EU = inside circumference in mm) */
+const RING_SIZES = [[39,'B',1],[40,'C',1.5],[42,'D',2],[43,'E',2.5],[44,'F',3],[45,'G',3.5],[47,'H',4],[48,'I',4.5],[49,'J½',5],[51,'K½',5.5],[52,'L½',6],[53,'M½',6.5],[54,'N½',7],[56,'O½',7.5],[57,'P½',8],[58,'Q½',8.5],[60,'R½',9],[61,'S½',9.5],[62,'T½',10],[63,'U½',10.5],[65,'V½',11],[66,'W½',11.5],[67,'Y',12],[68,'Z',12.5],[70,'Z+1',13],[71,'Z+1½',13.5],[72,'Z+2',14],[74,'Z+3',14.5],[75,'Z+3½',15],[76,'Z+4',15.5],[77,'Z+5',16]]
+ .map(([eu, uk, us]) => ({eu, uk, us, label: `EU ${eu} · UK ${uk} · US ${String(us).replace('.5', '½')}`}));
+/* a ring's saved size ("EU 54", "54", "US 7", "UK N½") → its row in the chart */
+const ringRow = sz => {
+ const t = String(sz || '').trim(); let m;
+ if ((m = t.match(/^(?:EU\s*)?(\d{2}(?:\.\d+)?)\s*(?:mm)?$/i)) || (m = t.match(/EU\s*(\d{2}(?:\.\d+)?)/i))) { const v = Math.round(parseFloat(m[1])); return RING_SIZES.find(r => r.eu === v) || null; }
+ if ((m = t.match(/US\s*(\d{1,2}(?:\.5)?)\s*(½)?/i))) { const v = parseFloat(m[1]) + (m[2] ? .5 : 0); return RING_SIZES.find(r => r.us === v) || null; }
+ if ((m = t.match(/UK\s*([A-Z](?:\+\d)?)\s*(½|1\/2)?/i))) { const v = m[1].toUpperCase() + (m[2] ? '½' : ''); return RING_SIZES.find(r => r.uk === v) || null; }
+ return null;
+};
 const after = {
  /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
  async dashboard() {
@@ -419,15 +430,18 @@ const after = {
    /* Dec 13 (Albert): each filter can tick several values (msel.js keeps them in window.MSEL) */
    const mv = id => ((window.MSEL || {})[id] || []).slice(), q = $('#q').value.toLowerCase(), c = mv('fc'), a = mv('fa'), k = mv('fk'), st = mv('fst');
    /* Dec 13 (Albert): the Size list shows only the sizes of the ticked Description(s), e.g. Rings → finger sizes */
-   const fz = $('#fz');
+   /* Dec 13 (Albert): with Rings ticked, Size lists the ring size chart (EU · UK · US) */
+   const rings = c.includes('Rings'), fz = $('#fz');
    if (fz) {
-    const zs = [...new Set(S.items.filter(i => !c.length || c.includes(i.category)).map(i => i.size).filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), undefined, {numeric: true}));
+    const plain = [...new Set(S.items.filter(i => (!c.length || c.includes(i.category)) && !(rings && i.category === 'Rings')).map(i => i.size).filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), undefined, {numeric: true}));
+    const zs = rings ? [...RING_SIZES.map(r => r.label), ...plain] : plain;
     const have = [...fz.options].slice(1).map(o => o.value);
     if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); }
     if (window.MSEL && window.MSEL.fz) window.MSEL.fz = window.MSEL.fz.filter(v => zs.includes(v));
    }
    const z = mv('fz');
-   const r = S.items.filter(i => (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x)))) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && (!k.length || k.includes(i.catalogue || 'Lebar')) && (!z.length || z.includes(i.size)) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
+   const zOk = i => { if (!z.length || z.includes(i.size)) return true; if (i.category !== 'Rings') return false; const rr = ringRow(i.size); return !!rr && z.includes(rr.label); };
+   const r = S.items.filter(i => (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x)))) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && (!k.length || k.includes(i.catalogue || 'Lebar')) && zOk(i) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
    $('#inv').innerHTML = r.length
     ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}${AVAIL ? ` · ${r.filter(i => AVAIL.has(i.id)).length} available` : ''}</p><div class="cards">${r.map(modelCard).join('')}</div>`
     : `<div class="empty">${S.items.length ? 'No products match.' : 'No products yet. Click "New Product" to start.'}</div>`;

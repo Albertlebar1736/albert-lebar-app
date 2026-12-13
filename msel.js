@@ -21,7 +21,7 @@ const opts = sel => [...sel.options].slice(1).map(o => o.value || o.textContent)
 const label = sel => {
   const v = vals(sel.id), o0 = sel.options[0];
   if (!o0) return;
-  const t = !v.length ? 'Select' : v.length === 1 ? v[0] : v.length + (innerWidth < 700 ? ' ✓' : ' selected');   // phone: "2 ✓" fits the narrow box
+  const t = !v.length ? 'Select' : v.length === 1 ? v[0].split(' · ')[0] : v.length + (innerWidth < 700 ? ' ✓' : ' selected');   // phone: "2 ✓" fits the narrow box
   if (o0.textContent !== t) o0.textContent = t;
   if (sel.selectedIndex !== 0) sel.selectedIndex = 0;
   sel.title = v.join(', ');
