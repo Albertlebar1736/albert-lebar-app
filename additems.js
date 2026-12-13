@@ -72,7 +72,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .pcsT .psv:disabled{opacity:.5}
 .pcsT tr.on td,.pcsT tr.on td.act{background:#F5FFF7}
 .pcsT tr.on input,.pcsT tr.on select{min-height:36px;border:1px solid #E3E6DA;border-radius:8px;padding:0 8px;background:#fff;font-size:14px;width:84px}
-.pcsT tr.on input.w1{width:58px}.pcsT tr.on input[data-k=qty]{width:40px;padding:0 4px;text-align:center}.pcsT tr.on input.w2{width:72px}.pcsT tr.on select{width:auto;min-width:86px}
+.pcsT tr.on input.w1{width:58px}.pcsT tr.on input[data-k=qty]{width:40px;padding:0 4px;text-align:center}.pcsT tr.on input.w-cd{width:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}.pcsT tr.on input.w2{width:72px}.pcsT tr.on select{width:auto;min-width:86px}
 .pcsT tr.on input:focus,.pcsT tr.on select:focus,.pcsT .pb:focus-visible,.pcsT .psv:focus-visible,#dlgForm .padd:focus-visible{outline:2px solid #9C814D;outline-offset:1px}
 .pcsT tr.on input[type=number]{-moz-appearance:textfield}.pcsT tr.on input::-webkit-inner-spin-button,.pcsT tr.on input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .pcsT .dsh{color:#ABA89F}.pcsT td.nt{max-width:180px;overflow:hidden;text-overflow:ellipsis}
@@ -140,7 +140,7 @@ function render(note, bad) {
   const edit = (r, isNew) => {
     const st = stOf(r), stList = [...ST_EDIT, ...(st && !ST_EDIT.includes(st) ? [st] : []), 'No status'];
     const mList = [...(r.metal && !METALS.includes(r.metal) ? [r.metal] : []), ...METALS], cList = [...(r.colour && !COLOURS.includes(r.colour) ? [r.colour] : []), ...COLOURS];
-    return `<tr class="on" data-pid="${isNew ? 'new' : r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td>
+    return `<tr class="on" data-pid="${isNew ? 'new' : r.id}"><td>${day(r.added_on)}</td><td>${isNew ? `<input data-k="code" type="text" value="${esc(r.code)}" aria-label="Code" class="w-cd" autocomplete="off" spellcheck="false">` : `<code>${esc(r.code)}</code>`}</td>
     <td><input data-k="qty" type="number" min="0" step="1" inputmode="numeric" value="${esc(r.qty ?? '')}" aria-label="Qty" class="w1"></td>
     <td><input data-k="gram" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(r.gram ?? '')}" placeholder="—" aria-label="Gram" class="w2"></td>
     <td>${sel('metal', ['', ...mList], r.metal || '', 'Metal')}</td>
@@ -174,7 +174,7 @@ function render(note, bad) {
   const tr = sec.querySelector('tr.on');
   if (tr) tr.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); saveRow(sec, say); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); L.open = null; render(); } });
 }
-const focusRow = () => { const f = form.querySelector('.pcs tr.on [data-k="qty"]'); if (f) { f.focus(); f.select && f.select(); } };
+const focusRow = () => { const f = form.querySelector('.pcs tr.on [data-k="code"]') || form.querySelector('.pcs tr.on [data-k="qty"]'); if (f) { f.focus(); f.select && f.select(); } };
 async function saveRow(sec, say) {
   const tr = sec.querySelector('tr.on'); if (!tr) return;
   const v = {}; tr.querySelectorAll('[data-k]').forEach(el => v[el.dataset.k] = el.value.trim());
@@ -186,6 +186,9 @@ async function saveRow(sec, say) {
   const b = sec.querySelector('[data-sv]'); b.disabled = true; say('Saving…');
   let delta, error, label;
   if (L.open === 'new') {
+    const code = (v.code || '').trim() || L.draft.code;
+    if (L.list.some(r => String(r.code || '').toLowerCase() === code.toLowerCase())) { b.disabled = false; say('Code ' + code + ' is already used for this product. Type another code.', 1); return tr.querySelector('[data-k="code"]').focus(); }
+    L.draft.code = code;
     label = L.draft.code;
     ({error} = await db.from('item_pieces').insert({...row, item_id: L.it.id, code: L.draft.code, added_on: L.draft.added_on}));
     delta = qty;
