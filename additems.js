@@ -52,7 +52,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #addDlg td{padding:0;vertical-align:middle}
 #addDlg td.dt{font-size:13px;color:var(--mute);white-space:nowrap;text-align:center;min-width:76px}
 #addDlg input,#addDlg select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);font-size:14px}
-#addDlg .w-code{min-width:118px}#addDlg .w-qty{min-width:56px}#addDlg .w-num{min-width:66px}#addDlg .w-sel{min-width:100px}#addDlg .w-cus{min-width:124px}#addDlg .w-date{min-width:128px}#addDlg .w-note{min-width:110px}
+#addDlg .w-code{min-width:118px}#addDlg .w-qty{min-width:44px;width:44px}#addDlg .w-qty input{width:40px;padding:0 4px;text-align:center}#addDlg .w-num{min-width:66px}#addDlg .w-sel{min-width:100px}#addDlg .w-cus{min-width:124px}#addDlg .w-date{min-width:128px}#addDlg .w-note{min-width:110px}
 #addDlg .rm{min-width:36px;min-height:36px;padding:0;color:var(--red)}
 #addDlg .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #addDlg .acts .sv{margin-left:auto}
@@ -72,7 +72,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .pcsT .psv:disabled{opacity:.5}
 .pcsT tr.on td,.pcsT tr.on td.act{background:#F5FFF7}
 .pcsT tr.on input,.pcsT tr.on select{min-height:36px;border:1px solid #E3E6DA;border-radius:8px;padding:0 8px;background:#fff;font-size:14px;width:84px}
-.pcsT tr.on input.w1{width:58px}.pcsT tr.on input.w2{width:72px}.pcsT tr.on select{width:auto;min-width:86px}
+.pcsT tr.on input.w1{width:58px}.pcsT tr.on input[data-k=qty]{width:40px;padding:0 4px;text-align:center}.pcsT tr.on input.w2{width:72px}.pcsT tr.on select{width:auto;min-width:86px}
 .pcsT tr.on input:focus,.pcsT tr.on select:focus,.pcsT .pb:focus-visible,.pcsT .psv:focus-visible,#dlgForm .padd:focus-visible{outline:2px solid #9C814D;outline-offset:1px}
 .pcsT tr.on input[type=number]{-moz-appearance:textfield}.pcsT tr.on input::-webkit-inner-spin-button,.pcsT tr.on input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .pcsT .dsh{color:#ABA89F}.pcsT td.nt{max-width:180px;overflow:hidden;text-overflow:ellipsis}
@@ -83,7 +83,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #pcDel .pd{padding:22px;display:grid;gap:10px}#pcDel h3{margin:0;font-size:19px}#pcDel p{margin:0;color:var(--mute)}
 #pcDel .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
 #pcDel .pdx{background:#A4302A;border-color:#A4302A;color:#fff}#pcDel .pdx:hover{background:#8d2823}
-@media(max-width:600px){.pcsT tr.on input.w1{width:48px}.pcsT tr.on input.w2,.pcsT tr.on input{width:60px}.pcsT tr.on select{min-width:72px;padding:0 4px}.pcsT .act{padding-left:6px}.pcsT .pb{width:32px;height:32px}.pcsT td.act>div{gap:4px}.pcsT .psv{padding:0 10px}}
+@media(max-width:600px){.pcsT tr.on input.w1{width:48px}.pcsT tr.on input.w2,.pcsT tr.on input{width:60px}.pcsT tr.on input[data-k=qty]{width:36px}.pcsT tr.on select{min-width:72px;padding:0 4px}.pcsT .act{padding-left:6px}.pcsT .pb{width:32px;height:32px}.pcsT td.act>div{gap:4px}.pcsT .psv{padding:0 10px}}
 </style>`);
 
 const curItem = async () => {
