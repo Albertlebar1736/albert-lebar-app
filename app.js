@@ -132,7 +132,9 @@ const E = {
   {k:'item',l:'Item or material',req:1},{k:'qty',l:'Quantity',req:1},{k:'reason',l:'Reason',w:1}]},
  customers: {name:'contact', order:'name', fields:[
   {k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
-  {k:'sizes',l:'Sizes',w:1},{k:'notes',l:'Notes',t:'area'}]},
+  {k:'sizes',l:'Sizes',w:1},{k:'lists',l:'Lists',t:'lists'},{k:'notes',l:'Notes',t:'area'}]},
+ /* Dec 13 (Albert): "+ Add a list" on Contacts; a contact can be in several lists */
+ contact_lists: {name:'list', order:'name', fields:[{k:'name',l:'List name',req:1}]},
  suppliers: {name:'supplier', order:'name', fields:[
   {k:'name',l:'Supplier',req:1},{k:'supplies',l:'Supplies'},{k:'contact',l:'Contact person'},{k:'phone',l:'Phone'},
   {k:'terms',l:'Terms'},{k:'balance',l:'We owe (₪)',t:'num'},{k:'notes',l:'Notes',t:'area'}]},
@@ -196,6 +198,7 @@ const loadAll = () => Promise.all(Object.keys(E).map(load));
 function fieldHtml(f, v) {
   const id = 'f_' + f.k, req = f.req ? ' required' : '', w = (f.w || f.t === 'area') ? ' w' : '';
   if (f.t === 'bool') return `<label class="f chk${w}"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${f.l}</span></label>`;
+  if (f.t === 'lists') { const L = S.contact_lists || [], have = Array.isArray(v) ? v : []; return `<div class="f w"><span>${f.l}</span><div class="lsel" id="${id}">${L.map(l => `<label class="lchk"><input type="checkbox" value="${esc(l.name)}"${have.includes(l.name) ? ' checked' : ''}><span>${esc(l.name)}</span></label>`).join('') }<button type="button" class="ladd" data-ladd>+ Add a list</button></div></div>`; }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
   if (f.t === 'select') input = `<select id="${id}"${req}>${f.req ? '' : '<option value=""></option>'}${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -208,6 +211,28 @@ function fieldHtml(f, v) {
   }
   return `<label class="f${w}"><span>${f.l}${f.req ? ' *' : ''}</span>${input}</label>`;
 }
+/* Dec 13 (Albert): "+ Add a list" inside New / Edit contact: type a name, it is saved and ticked */
+document.addEventListener('click', async e => {
+ const b = e.target.closest('[data-ladd]'); if (!b) return;
+ const box = b.closest('.lsel');
+ if (!box.querySelector('.lnew')) { b.insertAdjacentHTML('beforebegin', '<span class="lnew"><input type="text" placeholder="List name" aria-label="New list name"><button type="button" class="btn sm" data-lsave>Add</button></span>'); b.hidden = true; box.querySelector('.lnew input').focus(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.lnew')) { e.preventDefault(); e.target.closest('.lnew').querySelector('[data-lsave]').click(); } });
+document.addEventListener('click', async e => {
+ const sv = e.target.closest('[data-lsave]'); if (!sv) return;
+ const nw = sv.closest('.lnew'), box = nw.closest('.lsel'), name = nw.querySelector('input').value.trim();
+ if (!name) { nw.querySelector('input').focus(); return; }
+ if (!(S.contact_lists || []).some(l => l.name.toLowerCase() === name.toLowerCase())) {
+  sv.disabled = true;
+  const {error} = await sb.from('contact_lists').insert({name});
+  if (error) { sv.disabled = false; toast('Could not add the list: ' + error.message); return; }
+  await load('contact_lists');
+ }
+ const nm = ((S.contact_lists || []).find(l => l.name.toLowerCase() === name.toLowerCase()) || {name}).name;
+ let ex = [...box.querySelectorAll('input[type=checkbox]')].find(i => i.value === nm);
+ if (!ex) { nw.insertAdjacentHTML('beforebegin', `<label class="lchk"><input type="checkbox" value="${esc(nm)}" checked><span>${esc(nm)}</span></label>`); } else ex.checked = true;
+ nw.remove(); box.querySelector('[data-ladd]').hidden = false;
+});
 function openForm(t, row, preset) {
   const c = E[t], key = c.key || 'id', isNew = !row;
   row = row || Object.assign({}, preset);
@@ -240,6 +265,7 @@ function openForm(t, row, preset) {
         rec[x.k] = path;
         continue;
       }
+      if (x.t === 'lists') { rec[x.k] = el ? [...el.querySelectorAll('input:checked')].map(i => i.value) : (row[x.k] || []); continue; }
       let v = x.t === 'bool' ? el.checked : el.value.trim();
       if (x.t !== 'bool' && v === '') v = null;
       if (v !== null && (x.t === 'num' || x.t === 'int' || x.t === 'customer')) v = Number(v);
@@ -370,8 +396,8 @@ const V = {
   `<div class="bar" style="margin-top:18px"><select id="fs" aria-label="Status"><option value="open">All open</option><option value="">Everything</option>${STATUSES.map(s => `<option>${s}</option>`).join('')}</select></div><div id="ord"></div>`;
  },
  customers() {
-  return head('Contacts', 'Contacts, sizes and order history.', addBtn('customers', 'Add contact')) +
-  `<div class="bar" style="margin-top:18px"><input id="cq" type="search" placeholder="Search name, phone or city" aria-label="Search customers"></div><div id="cus"></div>`;
+  return head('Contacts', 'Contacts, sizes and order history.', `<div class="ib2s" style="display:flex;gap:10px;flex-wrap:wrap">${addBtn('contact_lists', 'Add a list')}${addBtn('customers', 'Add contact')}</div>`) +
+  `<div class="bar" style="margin-top:18px"><select id="cl" aria-label="List"><option value="">Select</option>${(S.contact_lists || []).map(l => `<option>${esc(l.name)}</option>`).join('')}</select><input id="cq" type="search" placeholder="Search name, phone or city" aria-label="Search customers"></div><div id="cus"></div>`;
  },
  supplier() {
   return head('Supplier', 'Who supplies what, terms and what we owe.', addBtn('suppliers', 'Add supplier')) + '<div style="margin-top:18px">' + table('suppliers', [
@@ -488,14 +514,15 @@ const after = {
  customers() {
   const draw = () => {
    const q = $('#cq').value.toLowerCase();
-   const r = S.customers.filter(c => [c.name, c.phone, c.city, c.email].join(' ').toLowerCase().includes(q));
+   const L = ((window.MSEL || {}).cl || []);   // Dec 13 (Albert): List filter, tick one or more
+   const r = S.customers.filter(c => (!L.length || (c.lists || []).some(x => L.includes(x))) && [c.name, c.phone, c.city, c.email].join(' ').toLowerCase().includes(q));
    const st = id => S.orders.filter(o => o.customer_id === id && o.status !== 'Cancelled');
    $('#cus').innerHTML = table('customers', [
-    {l:'Name', f:c => `<b>${esc(c.name)}</b>`}, {l:'Phone', f:c => esc(c.phone)}, {l:'City', f:c => esc(c.city)}, {l:'Sizes', f:c => esc(c.sizes)},
+    {l:'Name', f:c => `<b>${esc(c.name)}</b>`}, {l:'Phone', f:c => esc(c.phone)}, {l:'City', f:c => esc(c.city)}, {l:'Sizes', f:c => esc(c.sizes)}, {l:'Lists', f:c => (c.lists || []).map(x => `<span class="pill">${esc(x)}</span>`).join(' ')},
     {l:'Orders', n:1, f:c => st(c.id).length}, {l:'Lifetime spend', n:1, f:c => ils(st(c.id).reduce((a, o) => a + toIls(o.total, o.currency), 0))},
     {l:'Notes', f:c => esc(c.notes)}], r, S.customers.length ? 'No customers match.' : 'No customers yet.');
   };
-  $('#cq').oninput = draw; draw();
+  $('#cq').oninput = draw; $('#cl') && ($('#cl').onchange = draw); draw();
  },
  bom() { window.dispatchEvent(new CustomEvent('al:bom')); },
  async changes() {

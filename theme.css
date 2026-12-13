@@ -74,3 +74,10 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
  #view .phead .pacts .invbar .fl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:600px){#view>.phead .sendapps{flex-wrap:nowrap;gap:8px}#view>.phead .sendapps .btn{min-height:40px;padding:0 12px;font-size:14px}#view>.phead>div:has(.sendapps){gap:10px}}
+/* Contacts: list chips in the contact window (Albert, Dec 13) */
+.lsel{display:flex;flex-wrap:wrap;gap:8px}
+.lchk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--card);cursor:pointer;font-size:15px}
+.lchk input{accent-color:var(--green);width:16px;height:16px;margin:0}
+.lchk:has(input:checked){border-color:var(--green);background:#eef6ef}
+.lsel .ladd{border:1px dashed var(--green);border-radius:999px;padding:6px 12px;background:none;color:var(--green);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.lsel .lnew{display:inline-flex;gap:6px;align-items:center}.lsel .lnew input{min-height:36px;width:150px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px}
