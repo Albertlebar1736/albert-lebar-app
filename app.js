@@ -388,7 +388,7 @@ const V = {
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kscrap"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Open scrap log" title="Scrap log">✎</button></small><b id="scG">…</b><span id="scN">&nbsp;</span></div>`,
+  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kscrap"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Open scrap log" title="Scrap log">✎</button></small><div id="scG" class="sclines">…</div><span id="scN">&nbsp;</span></div>`,
   false && /* Dec 13 (Albert): "middle no need" — Gold content value card removed */ ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
   ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
@@ -517,7 +517,10 @@ const after = {
    const {data: sc} = await sb.from('scrap_moves').select('direction,karat,grams,cost');
    const v = k => (sc || []).filter(r => r.karat === k).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.grams), 0);
    const cost = (sc || []).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.cost), 0);   /* Dec 13 (Albert): cost in minus cost out */
-   scG.textContent = fmtG(v('18k') + v('14k')); scN.textContent = `18K ${fmtG(v('18k'))} · 14K ${fmtG(v('14k'))}` + ((sc || []).some(r => r.cost != null) ? ` · cost ${ils(cost)}` : '');
+   /* Dec 13 (Albert): one line per karat, no total; lowest karat on top, highest at the bottom */
+   const ks = [...new Set(['14k', '18k', ...(sc || []).map(r => String(r.karat || '').toLowerCase())])].filter(k => /^\d+k$/.test(k)).sort((a, b) => parseInt(a) - parseInt(b));
+   scG.innerHTML = ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('');
+   scN.textContent = (sc || []).some(r => r.cost != null) ? `cost ${ils(cost)}` : '';
   }
   const gS = $('#stSG'), nS = $('#stSN');
   if (gS && nS) { const gg = sil.reduce((a, p) => a + num(p.gram) * q(p), 0), pp = sil.reduce((a, p) => a + q(p), 0); gS.textContent = fmtG(gg); nS.textContent = pp + (pp === 1 ? ' piece' : ' pieces'); }

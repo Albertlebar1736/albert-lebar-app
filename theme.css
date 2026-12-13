@@ -94,3 +94,7 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 #scrapDlg .pill.pi{background:#E7F2E8;color:#2F5D3A}#scrapDlg .pill.po{background:#F7E6E3;color:#B03A2E}#scrapDlg .ldel{border:0;background:none;font-size:20px;color:#B03A2E;cursor:pointer}
 #scrapDlg .sca label{min-width:0}#scrapDlg .sca .flatpickr-wrapper{width:100%;display:block}#scrapDlg .sca input,#scrapDlg .sca select{width:100%;box-sizing:border-box;min-width:0}
 @media(max-width:700px){#scrapDlg .scl td,#scrapDlg .scl th{font-size:14px;padding:8px 4px}}
+/* Scrap box: one bold line per karat, sized so two lines fit the box height (Albert, Dec 13) */
+.kpi .sclines{display:grid;gap:2px;margin:2px 0}
+.kpi .sclines b{font-size:clamp(16px,1.6vw,21px);line-height:1.2;font-weight:600;color:var(--ink)}
+.kpi.kscrap span:empty::before{content:"\00a0"}
