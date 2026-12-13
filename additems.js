@@ -18,7 +18,8 @@ const BAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke=
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const day = d => d ? new Date(d + (String(d).length === 10 ? 'T00:00' : '')).toLocaleDateString('en-GB', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
 const today = () => new Date().toISOString().slice(0, 10);
-const opts = (list, v) => '<option value="">Select</option>' + list.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+const kLbl = o => /^\d+k$/.test(o) ? o.toUpperCase() : o;   /* Dec 13 (Albert): show 18K in the lists; the saved value stays 18k */
+const opts = (list, v) => '<option value="">Select</option>' + list.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(kLbl(o))}</option>`).join('');
 let customers = null;
 const loadCustomers = async () => {
   if (customers) return customers;
@@ -133,10 +134,10 @@ function render(note, bad) {
   const list = L.list, it = L.it, ed = canEdit();
   const total = list.reduce((a, r) => a + (Number(r.qty) || 0), 0);
   const stOf = r => ST_OLD[r.status] || r.status || '';
-  const view = r => `<tr data-pid="${r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${dash(r.qty)}</td><td class="n">${dash(r.gram)}</td><td>${dash(r.metal)}</td><td>${dash(r.size)}</td><td>${dash(r.colour)}</td><td class="n">${dash(r.ct)}</td><td class="n">${dash(r.pcs)}</td>
+  const view = r => `<tr data-pid="${r.id}"><td>${day(r.added_on)}</td><td><code>${esc(r.code)}</code></td><td class="n">${dash(r.qty)}</td><td class="n">${dash(r.gram)}</td><td>${dash(r.metal ? kLbl(r.metal) : r.metal)}</td><td>${dash(r.size)}</td><td>${dash(r.colour)}</td><td class="n">${dash(r.ct)}</td><td class="n">${dash(r.pcs)}</td>
     <td>${stOf(r) ? `<span class="pst ${ST_CLS[stOf(r)] || ''}">${esc(stOf(r))}</span>` : '<span class="pst none">No status</span>'}</td><td>${esc(L.cn(r.customer_id))}</td><td>${day(r.status_date)}</td><td class="nt">${esc(r.note)}</td>
     <td class="act"><div>${r.code ? `<button type="button" class="pb" data-bar="${r.id}" title="Print a barcode label for this code" aria-label="Barcode for ${esc(r.code)}">${BAR}</button>` : ''}${ed ? `<button type="button" class="pb" data-ed="${r.id}" title="Edit" aria-label="Edit ${esc(r.code || 'row')}">${PEN}</button><button type="button" class="pb del" data-del="${r.id}" title="Delete" aria-label="Delete ${esc(r.code || 'row')}">${BIN}</button>` : ''}</div></td></tr>`;
-  const sel = (k, list2, v, label) => `<select data-k="${k}" aria-label="${label}">${list2.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const sel = (k, list2, v, label) => `<select data-k="${k}" aria-label="${label}">${list2.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(kLbl(o))}</option>`).join('')}</select>`;
   const edit = (r, isNew) => {
     const st = stOf(r), stList = [...ST_EDIT, ...(st && !ST_EDIT.includes(st) ? [st] : []), 'No status'];
     const mList = [...(r.metal && !METALS.includes(r.metal) ? [r.metal] : []), ...METALS], cList = [...(r.colour && !COLOURS.includes(r.colour) ? [r.colour] : []), ...COLOURS];

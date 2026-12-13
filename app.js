@@ -201,7 +201,7 @@ function fieldHtml(f, v) {
   if (f.t === 'lists') { const L = S.contact_lists || [], have = Array.isArray(v) ? v : []; return `<div class="f w"><span>${f.l}</span><div class="lsel" id="${id}">${L.map(l => `<label class="lchk"><input type="checkbox" value="${esc(l.name)}"${have.includes(l.name) ? ' checked' : ''}><span>${esc(l.name)}</span></label>`).join('') }<button type="button" class="ladd" data-ladd>+ Add a list</button></div></div>`; }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
-  if (f.t === 'select') input = `<select id="${id}"${req}>${f.req ? '' : '<option value=""></option>'}${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  if (f.t === 'select') input = `<select id="${id}"${req}>${f.req ? '' : '<option value=""></option>'}${f.o.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(/^\d+k$/.test(o) ? o.toUpperCase() : o)}</option>`).join('')}</select>`;   // Dec 13: 18K in the lists, value stays 18k
   else if (f.t === 'customer') input = `<select id="${id}"><option value="">(none)</option>${S.customers.map(c => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
   else if (f.t === 'area') input = `<textarea id="${id}">${esc(v)}</textarea>`;
   else {
