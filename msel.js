@@ -13,7 +13,8 @@ st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min
 .msp label:hover{background:var(--bg)}
 .msp input{width:18px;height:18px;margin:0;accent-color:var(--green);flex:none}
 .msp label.on{font-weight:600}
-.msp .msh,.msp label.rg{display:grid;grid-template-columns:18px 44px 56px 44px;gap:10px;align-items:center}
+.msp .msh,.msp label.rg{display:grid;grid-template-columns:18px 30px 10px 44px 10px 40px;gap:8px;align-items:center}
+.msp .msh span,.msp label.rg span{text-align:center}.msp label.rg i{font-style:normal;color:var(--mute);text-align:center}
 .msp .msh{padding:4px 14px 2px;color:var(--mute);font-size:13px;font-weight:600;position:sticky;top:-6px;background:#fff}`;
 document.head.appendChild(st);
 
@@ -39,9 +40,9 @@ const paint = sel => {
     list.map(o => {
       const on = v.includes(o), m = o.match(RING), box = `<input type="checkbox" value="${esc(o)}"${on ? ' checked' : ''}>`;
       if (!m) return `<label class="${on ? 'on' : ''}">${box}<span>${esc(o)}</span></label>`;
-      const h = head ? '' : '<div class="msh"><span></span><span>EU</span><span>UK</span><span>US</span></div>';
+      const h = head ? '' : '<div class="msh"><span></span><span>EU</span><i></i><span>UK</span><i></i><span>US</span></div>';
       head = true;
-      return h + `<label class="rg${on ? ' on' : ''}">${box}<span>${esc(m[1])}</span><span>${esc(m[2])}</span><span>${esc(m[3])}</span></label>`;
+      return h + `<label class="rg${on ? ' on' : ''}">${box}<span>${esc(m[1])}</span><i>-</i><span>${esc(m[2])}</span><i>-</i><span>${esc(m[3])}</span></label>`;   // Dec 13 (Albert): "39 - B - 1"
     }).join('');
 };
 const open = sel => {
