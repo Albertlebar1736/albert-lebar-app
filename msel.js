@@ -30,7 +30,7 @@ const close = () => { if (panel) { panel.remove(); panel = null; } if (cur) { cu
 const changed = sel => { label(sel); sel.dispatchEvent(new Event('change', {bubbles: true})); };
 const paint = sel => {
   const v = vals(sel.id);
-  panel.innerHTML = `<div class="mst"><span>${v.length ? v.length + ' selected' : 'Pick one or more'}</span><button type="button" data-clr>Clear all</button></div>` +
+  panel.innerHTML = `<div class="mst"><button type="button" data-all>Select all</button><button type="button" data-clr>Clear all</button></div>` +
     opts(sel).map(o => { const on = v.includes(o); return `<label class="${on ? 'on' : ''}"><input type="checkbox" value="${o.replace(/"/g, '&quot;')}"${on ? ' checked' : ''}><span></span></label>`; }).join('');
   panel.querySelectorAll('label span').forEach((s, i) => { s.textContent = opts(sel)[i]; });
 };
@@ -51,10 +51,12 @@ const open = sel => {
     const v = vals(sel.id), x = e.target.value;
     if (e.target.checked) { if (!v.includes(x)) v.push(x); } else v.splice(v.indexOf(x), 1);
     e.target.closest('label').classList.toggle('on', e.target.checked);
-    panel.querySelector('.mst span').textContent = v.length ? v.length + ' selected' : 'Pick one or more';
     changed(sel);
   });
-  panel.addEventListener('click', e => { if (e.target.closest('[data-clr]')) { window.MSEL[sel.id] = []; paint(sel); changed(sel); } });
+  panel.addEventListener('click', e => {
+    if (e.target.closest('[data-clr]')) { window.MSEL[sel.id] = []; paint(sel); changed(sel); }
+    else if (e.target.closest('[data-all]')) { window.MSEL[sel.id] = opts(sel); paint(sel); changed(sel); }   // Dec 13 (Albert): "Select all" ticks every option
+  });
 };
 const isF = el => el && el.tagName === 'SELECT' && IDS.includes(el.id) && el.closest('#view');
 document.addEventListener('mousedown', e => { if (isF(e.target)) { e.preventDefault(); e.target.focus(); open(e.target); } else if (panel && !panel.contains(e.target)) close(); }, true);
