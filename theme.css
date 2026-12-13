@@ -83,3 +83,6 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .lsel .lnew{display:inline-flex;gap:6px;align-items:center}.lsel .lnew input{min-height:36px;width:150px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px}
 /* Product window wider on the computer, so Items fits without scrolling sideways (Albert, Dec 13) */
 @media(min-width:1000px){#dlg:has(#f_sku){width:min(1100px,92vw)}}
+/* Scrap box edit button and window (Albert, Dec 13) */
+.kpi small .kedit{border:0;background:none;cursor:pointer;color:var(--green);font-size:15px;padding:0 4px;margin-left:4px}
+#scrapDlg .scf{padding:22px;display:grid;gap:14px}#scrapDlg h2{margin:0}#scrapDlg .row{display:flex;gap:10px;justify-content:flex-end}#scrapDlg .err{color:#B03A2E;margin:0;min-height:1em}
