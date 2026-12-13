@@ -471,7 +471,7 @@ async function openPicker(cust) {
 
 function attach() {
   const t = form.querySelector('h2');
-  if (!t || t.textContent.trim() !== 'Edit customer' || form.querySelector('#mkCat')) return;
+  if (!t || !/^Edit (customer|contact)$/.test(t.textContent.trim()) || form.querySelector('#mkCat')) return;
   const act = form.querySelector('.dact'); if (!act) return;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'btn'; b.id = 'mkCat';
@@ -601,7 +601,7 @@ let RN = null; try { RN = new Intl.DisplayNames(['en'], {type: 'region'}); } cat
 const flagHTML = raw => { const c = country(raw); return c ? `<img class="fl" src="https://flagcdn.com/w40/${c.toLowerCase()}.png" alt="${c}" title="${RN ? RN.of(c) : c}" width="22" height="16" loading="lazy">` : ''; };
 const CLIST = Object.entries(DIAL).map(([k, c]) => ({k, c, n: RN ? RN.of(c) : c})).sort((a, b) => a.c === 'IL' ? -1 : b.c === 'IL' ? 1 : a.n.localeCompare(b.n));
 const phoneCountry = () => {
-  if (!/customer/i.test((form.querySelector('h2') || {}).textContent || '')) return;
+  if (!/customer|contact/i.test((form.querySelector('h2') || {}).textContent || '')) return;   // Dec 13: the window is now "Edit contact"
   const ph = form.querySelector('#f_phone');
   if (!ph || form.querySelector('#phCc')) return;
   const row = document.createElement('div'); row.className = 'phrow';

@@ -130,7 +130,7 @@ const E = {
  stock_moves: {name:'movement', order:'moved_on', desc:1, fields:[
   {k:'moved_on',l:'Date',t:'date',def:todayStr},{k:'direction',l:'In / out',t:'select',o:['In','Out'],req:1},
   {k:'item',l:'Item or material',req:1},{k:'qty',l:'Quantity',req:1},{k:'reason',l:'Reason',w:1}]},
- customers: {name:'customer', order:'name', fields:[
+ customers: {name:'contact', order:'name', fields:[
   {k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
   {k:'sizes',l:'Sizes',w:1},{k:'notes',l:'Notes',t:'area'}]},
  suppliers: {name:'supplier', order:'name', fields:[
@@ -370,7 +370,7 @@ const V = {
   `<div class="bar" style="margin-top:18px"><select id="fs" aria-label="Status"><option value="open">All open</option><option value="">Everything</option>${STATUSES.map(s => `<option>${s}</option>`).join('')}</select></div><div id="ord"></div>`;
  },
  customers() {
-  return head('Customers', 'Contacts, sizes and order history.', addBtn('customers', 'Add customer')) +
+  return head('Contacts', 'Contacts, sizes and order history.', addBtn('customers', 'Add contact')) +
   `<div class="bar" style="margin-top:18px"><input id="cq" type="search" placeholder="Search name, phone or city" aria-label="Search customers"></div><div id="cus"></div>`;
  },
  supplier() {
@@ -533,7 +533,7 @@ const ic = {
  todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>',
  changes:'<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/>',
  bom:'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h7M9 12h7M9 16h4M7.5 8h.01M7.5 12h.01M7.5 16h.01"/>'};
-const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Customers'],['supplier','Supplier'],['team','Team'],['bom','BOM'],['changes','Changes'],['todo','To Do List']];
+const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Contacts'],['supplier','Supplier'],['team','Team'],['bom','BOM'],['changes','Changes'],['todo','To Do List']];
 const drawTabs = () => $('#tabs').innerHTML = TABS.filter(([k]) => allowed(k)).map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
 drawTabs();
 
