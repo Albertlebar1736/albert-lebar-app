@@ -45,7 +45,7 @@ const paint = sel => {
     if (b) {
       let pre = '';
       if (!bdone) { bdone = true; const h = '<div class="msh bg"><span></span><span>cm</span><i>-</i><span>inch</span></div>'; if (!head) head = h; else pre = h.replace('msh bg', 'msh bg mid'); }
-      return pre + `<label class="bg${on ? ' on' : ''}">${box}<span>${esc(b[1])}</span><i>-</i><span>${esc(b[2])}</span></label>`;   // "16 - 6.3"
+      return pre + `<label class="bg${on ? ' on' : ''}">${box}<span>${esc(b[1])}</span><i>-</i><span>${esc(b[2])}&quot;</span></label>`;   // "16 - 6.3\"" (Dec 13: with the inch sign)
     }
     if (!m) return `<label class="${on ? 'on' : ''}">${box}<span>${esc(o)}</span></label>`;
     head = head || '<div class="msh"><span></span><span>EU</span><i>-</i><span>UK</span><i>-</i><span>US</span></div>';
