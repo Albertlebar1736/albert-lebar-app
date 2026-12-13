@@ -211,23 +211,43 @@ function fieldHtml(f, v) {
   }
   return `<label class="f${w}"><span>${f.l}${f.req ? ' *' : ''}</span>${input}</label>`;
 }
-/* Dec 13 (Albert): edit the Scrap box (18K and 14K grams) */
-document.addEventListener('click', e => {
- if (!e.target.closest('[data-scrap]')) return;
+/* Dec 13 (Albert): Scrap log, add scrap in / out (date, In/Out, karat, grams, note); the Dashboard box shows the balance */
+const scrapLog = async () => {
  let d = document.getElementById('scrapDlg');
  if (!d) { d = document.createElement('dialog'); d.id = 'scrapDlg'; document.body.appendChild(d); }
- const cur = window.__scrap || {k18: 0, k14: 0};
- d.innerHTML = `<form method="dialog" class="scf"><h2>Scrap</h2><label class="f"><span>18K scrap (gr)</span><input id="sc18" type="number" step="0.01" min="0" inputmode="decimal" value="${cur.k18}"></label><label class="f"><span>14K scrap (gr)</span><input id="sc14" type="number" step="0.01" min="0" inputmode="decimal" value="${cur.k14}"></label><p class="err" id="scErr"></p><div class="row"><button type="button" class="btn" data-sccancel>Cancel</button><button type="submit" class="btn primary" style="background:var(--green);color:#fff;border-color:var(--green)">Save</button></div></form>`;
- d.querySelector('[data-sccancel]').onclick = () => d.close();
- d.querySelector('form').onsubmit = async ev => {
+ const {data: rows, error} = await sb.from('scrap_moves').select('*').order('moved_on', {ascending: false}).order('id', {ascending: false}).limit(200);
+ const L = rows || [], bal = k => L.filter(r => r.karat === k).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.grams), 0);
+ const g = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' gr';
+ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+ d.innerHTML = `<div class="scf"><div class="sch"><h2>Scrap log</h2><button type="button" class="dx" data-scx aria-label="Close">&times;</button></div>
+  <div class="scb"><span>18K <b>${g(bal('18k'))}</b></span><span>14K <b>${g(bal('14k'))}</b></span></div>
+  <form class="sca"><label><span>Date</span><input id="scD" type="date" value="${today}" required></label>
+   <label><span>In / Out</span><select id="scDir"><option value="in">In</option><option value="out">Out</option></select></label>
+   <label><span>Karat</span><select id="scK"><option value="18k">18K</option><option value="14k">14K</option></select></label>
+   <label><span>Grams</span><input id="scGr" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label>
+   <label class="wide"><span>Note</span><input id="scNote" type="text" placeholder="e.g. from customer, to refinery"></label>
+   <button type="submit" class="btn" style="background:var(--green);color:#fff;border-color:var(--green)">Add</button></form>
+  <p class="err" id="scErr">${error ? 'Could not load: ' + esc(error.message) : ''}</p>
+  <div class="scl">${L.length ? `<table><thead><tr><th>Date</th><th>In/Out</th><th>Karat</th><th class="n">Grams</th><th>Note</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(fmtDay(r.moved_on))}</td><td><span class="pill ${r.direction === 'out' ? 'po' : 'pi'}">${r.direction === 'out' ? 'Out' : 'In'}</span></td><td>${esc(String(r.karat).toUpperCase())}</td><td class="n">${g(num(r.grams))}</td><td>${esc(r.note || '')}</td><td><button type="button" class="ldel" data-scdel="${r.id}" aria-label="Delete" title="Delete">&times;</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No scrap yet. Add the first one above.</p>'}</div></div>`;
+ d.querySelector('[data-scx]').onclick = () => d.close();
+ d.querySelector('.sca').onsubmit = async ev => {
   ev.preventDefault();
-  const a = num(d.querySelector('#sc18').value), b = num(d.querySelector('#sc14').value), who = (ME && (ME.name || ME.email)) || null;
-  const {error} = await sb.from('scrap_stock').upsert([{karat: '18k', grams: a, updated_at: new Date().toISOString(), updated_by: who}, {karat: '14k', grams: b, updated_at: new Date().toISOString(), updated_by: who}]);
-  if (error) { d.querySelector('#scErr').textContent = 'Could not save: ' + error.message; return; }
-  d.close(); after.dashboard && after.dashboard();
+  const rec = {moved_on: d.querySelector('#scD').value, direction: d.querySelector('#scDir').value, karat: d.querySelector('#scK').value, grams: num(d.querySelector('#scGr').value), note: d.querySelector('#scNote').value.trim() || null, created_by: ME.email || null};
+  if (!(rec.grams > 0)) { d.querySelector('#scErr').textContent = 'Type the grams.'; return; }
+  const {error: e2} = await sb.from('scrap_moves').insert(rec);
+  if (e2) { d.querySelector('#scErr').textContent = 'Could not save: ' + e2.message; return; }
+  await scrapLog(); after.dashboard && after.dashboard();
  };
- d.showModal(); d.querySelector('#sc18').select();
-});
+ d.querySelectorAll('[data-scdel]').forEach(b => b.onclick = async () => {
+  if (!confirm('Delete this scrap line?')) return;
+  const {error: e3} = await sb.from('scrap_moves').delete().eq('id', b.dataset.scdel);
+  if (e3) { d.querySelector('#scErr').textContent = 'Could not delete: ' + e3.message; return; }
+  await scrapLog(); after.dashboard && after.dashboard();
+ });
+ if (!d.open) d.showModal();
+ d.querySelector('#scGr').focus();
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-scrap]')) scrapLog(); });
 /* Dec 13 (Albert): "+ Add a list" inside New / Edit contact: type a name, it is saved and ticked */
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ladd]'); if (!b) return;
@@ -367,7 +387,7 @@ const V = {
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kscrap"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Edit scrap" title="Edit scrap">✎</button></small><b id="scG">…</b><span id="scN">&nbsp;</span></div>`,
+  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kscrap"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Open scrap log" title="Scrap log">✎</button></small><b id="scG">…</b><span id="scN">&nbsp;</span></div>`,
   false && /* Dec 13 (Albert): "middle no need" — Gold content value card removed */ ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
   ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
@@ -490,12 +510,11 @@ const after = {
   const og = rest.reduce((a, p) => a + num(p.gram) * q(p), 0), op = rest.reduce((a, p) => a + q(p), 0);
   n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces') + (op ? ` · other metals ${fmtG(og)} (${op} pcs)` : '');
   const g14 = $('#st14G'), n14 = $('#st14N');
-  /* Dec 13 (Albert): Scrap box, 18K and 14K grams typed in (table scrap_stock) */
+  /* Dec 13 (Albert): Scrap box = scrap log (in minus out), per karat (table scrap_moves) */
   const scG = $('#scG'), scN = $('#scN');
   if (scG && scN) {
-   const {data: sc} = await sb.from('scrap_stock').select('karat,grams');
-   const v = k => num(((sc || []).find(r => r.karat === k) || {}).grams);
-   window.__scrap = {k18: v('18k'), k14: v('14k')};
+   const {data: sc} = await sb.from('scrap_moves').select('direction,karat,grams');
+   const v = k => (sc || []).filter(r => r.karat === k).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.grams), 0);
    scG.textContent = fmtG(v('18k') + v('14k')); scN.textContent = `18K ${fmtG(v('18k'))} · 14K ${fmtG(v('14k'))}`;
   }
   const gS = $('#stSG'), nS = $('#stSN');
