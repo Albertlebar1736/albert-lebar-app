@@ -158,7 +158,7 @@ async function attach() {
   box.className = 'rfid';
   const nameLbl = (form.querySelector('#f_name') || {}).closest ? form.querySelector('#f_name').closest('label') : null;
   if (nameLbl) nameLbl.after(box); else skuEl.closest('label').after(box);
-  if (/^New /.test(title.textContent)) { box.innerHTML = '<div class="rh"><b>RFID</b></div><p class="muted" style="margin:0">Save the product first, then open it again to add an RFID tag.</p>'; return; }
+  if (/^New /.test(title.textContent)) { box.innerHTML = '<div class="rh"><b>RFID</b><span class="muted" style="flex:1 1 0;min-width:0">Save the product first, then open it again to add an RFID tag.</span></div>'; return; }   // Dec 13 (Albert): on one line
   box.innerHTML = '<div class="rh"><b>RFID</b><span class="muted">Loading…</span></div>';
   const {data: item, error} = await db.from('items').select('id,sku,name').eq('sku', skuEl.value.trim()).is('deleted_at', null).maybeSingle();
   if (error || !item) { box.innerHTML = '<div class="rh"><b>RFID</b></div><p class="msg bad">Could not find this product.</p>'; return; }
