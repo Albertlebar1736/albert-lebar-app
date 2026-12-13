@@ -351,7 +351,7 @@ const V = {
   const al = alerts();
   return head('Dashboard') +
   (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`,
-  ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
+  false && /* Dec 13 (Albert): "middle no need" — Gold content value card removed */ ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
   ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
   return k.length ? `<div class="kpis" style="margin-top:20px">${k.join('')}</div>` : ''; })() +
