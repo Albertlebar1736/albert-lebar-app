@@ -98,3 +98,7 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .kpi .sclines{display:grid;gap:2px;margin:2px 0}
 .kpi .sclines b{font-size:clamp(16px,1.6vw,21px);line-height:1.2;font-weight:600;color:var(--ink)}
 .kpi.kscrap span:empty::before{content:"\00a0"}
+/* Scrap box: Pure (24K content) line under the karat lines (Albert, Dec 13) */
+.kpi .sclines{gap:0}
+.kpi .sclines b{font-size:clamp(15px,1.45vw,19px)}
+.kpi .sclines b,.kpi .sclines b.scpure{font-size:clamp(15px,1.4vw,18px);line-height:1.12;font-weight:600}

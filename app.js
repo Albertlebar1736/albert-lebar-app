@@ -519,7 +519,8 @@ const after = {
    const cost = (sc || []).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.cost), 0);   /* Dec 13 (Albert): cost in minus cost out */
    /* Dec 13 (Albert): one line per karat, no total; lowest karat on top, highest at the bottom */
    const ks = [...new Set(['14k', '18k', ...(sc || []).map(r => String(r.karat || '').toLowerCase())])].filter(k => /^\d+k$/.test(k)).sort((a, b) => parseInt(a) - parseInt(b));
-   scG.innerHTML = ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('');
+   const fine = k => ({9: .375, 14: .585, 18: .75, 22: .916})[parseInt(k)] ?? parseInt(k) / 24;
+   scG.innerHTML = ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('') + `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0))}</b>`;
    scN.textContent = (sc || []).some(r => r.cost != null) ? `cost ${ils(cost)}` : '';
   }
   const gS = $('#stSG'), nS = $('#stSN');
