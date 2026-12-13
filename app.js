@@ -521,7 +521,7 @@ const after = {
    const ks = [...new Set(['14k', '18k', ...(sc || []).map(r => String(r.karat || '').toLowerCase())])].filter(k => /^\d+k$/.test(k)).sort((a, b) => parseInt(a) - parseInt(b));
    const fine = k => ({9: .375, 14: .585, 18: .75, 22: .916})[parseInt(k)] ?? parseInt(k) / 24;
    scG.innerHTML = ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('') + `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0))}</b>`;
-   scN.textContent = (sc || []).some(r => r.cost != null) ? `cost ${ils(cost)}` : '';
+   scN.textContent = '';   /* Dec 13 (Albert): no cost line in the box (cost stays in the scrap log) */
   }
   const gS = $('#stSG'), nS = $('#stSN');
   if (gS && nS) { const gg = sil.reduce((a, p) => a + num(p.gram) * q(p), 0), pp = sil.reduce((a, p) => a + q(p), 0); gS.textContent = fmtG(gg); nS.textContent = pp + (pp === 1 ? ' piece' : ' pieces'); }
