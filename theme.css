@@ -25,6 +25,12 @@ a.btn[href="#deleted"]{display:none}
 #dlgForm:has(#f_sku)>label:has(#f_name){grid-column:span 4}
 #dlgForm:has(#f_sku)>:is(h2,.w,.rfid,.dact,.err){grid-column:1/-1}
 @media(max-width:600px){#dlgForm:has(#f_sku)>*:not(label:has(#f_sku)):not(label:has(#f_name)){grid-column:1/-1}}
+/* Thin line under the window title (Edit product / New product) (Albert, Dec 13) */
+#dlgForm:has(#f_sku)>h2{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:0}
+/* Internal reference, Category and Metal on one line, phone too (Albert, Dec 13) */
+#dlgForm:has(#f_sku)>label:is(:has(#f_catalogue),:has(#f_category),:has(#f_karat)){grid-column:span 2!important;align-self:end}
+@media(min-width:601px){#dlgForm:has(#f_sku)>label:is(:has(#f_color),:has(#f_weight_g),:has(#f_size)){grid-column:span 2!important}}   /* Colour, Weight, Size then fill the next line */
+@media(max-width:600px){#dlgForm:has(#f_sku)>label:is(:has(#f_catalogue),:has(#f_category),:has(#f_karat)) select{padding-left:8px;padding-right:4px}}
 #f_sku[readonly]{background:var(--panel);color:var(--mute);cursor:not-allowed}
 #f_sku[readonly]:focus-visible{outline:none}
 /* One primary button style, same as "+ New Product" (Albert, Dec 7) */
