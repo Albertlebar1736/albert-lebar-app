@@ -6,7 +6,7 @@
 const IDS = ['fk', 'fc', 'fz', 'fa', 'fst'];
 window.MSEL = window.MSEL || {};
 const st = document.createElement('style');
-st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min(320px,92vw);max-height:min(360px,60vh);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,20,.18);padding:6px 0;font-size:15px}
+st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min(320px,92vw);max-height:min(360px,60vh);overflow:hidden;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,20,.18);padding:6px 0;font-size:15px}
 .msp .mst{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 14px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;color:var(--mute);font-size:13px}
 .msp .mst button{border:0;background:none;color:var(--green);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
 .msp label{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;white-space:nowrap}
@@ -16,7 +16,8 @@ st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min
 .msp .msh,.msp label.rg{display:grid;grid-template-columns:18px 30px 10px 44px 10px 40px;gap:8px;align-items:center}
 .msp .msh span,.msp label.rg span{text-align:center}.msp label.rg i{font-style:normal;color:var(--mute);text-align:center}
 .msp .msh{padding:2px 14px 8px;color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line);margin-bottom:4px}
-.msp .msh i{font-style:normal;text-align:center}.msp .mst.wh{border-bottom:0;margin-bottom:0}`;
+.msp .msh i{font-style:normal;text-align:center}.msp .mst.wh{border-bottom:0;margin-bottom:0}
+.msp .msl{overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain}.msp .mst,.msp .msh{flex:none}`;
 document.head.appendChild(st);
 
 let panel = null, cur = null;
@@ -36,19 +37,15 @@ const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;',
 const RING = /^EU (\S+) · UK (\S+) · US (\S+)$/;   // Dec 13 (Albert): ring chart lines show as columns EU | UK | US
 const paint = sel => {
   const v = vals(sel.id), list = opts(sel);
-  let head = false;
-  const top = `<div class="mst"><button type="button" data-all>Select all</button><button type="button" data-clr>Clear all</button></div>`;
-  panel.innerHTML = top +
-    list.map(o => {
-      const on = v.includes(o), m = o.match(RING), box = `<input type="checkbox" value="${esc(o)}"${on ? ' checked' : ''}>`;
-      if (!m) return `<label class="${on ? 'on' : ''}">${box}<span>${esc(o)}</span></label>`;
-      const h = head ? '' : '<div class="msh"><span></span><span>EU</span><i>-</i><span>UK</span><i>-</i><span>US</span></div>';
-      head = true;
-      return h + `<label class="rg${on ? ' on' : ''}">${box}<span>${esc(m[1])}</span><i>-</i><span>${esc(m[2])}</span><i>-</i><span>${esc(m[3])}</span></label>`;   // Dec 13 (Albert): "39 - B - 1"
-    }).join('');
-  /* Dec 13 (Albert): the EU - UK - US heading sits above the line, under Select all / Clear all */
-  const h = panel.querySelector('.msh'), t = panel.querySelector('.mst');
-  if (h && t) { t.classList.add('wh'); t.after(h); }
+  let head = '';
+  const rows = list.map(o => {
+    const on = v.includes(o), m = o.match(RING), box = `<input type="checkbox" value="${esc(o)}"${on ? ' checked' : ''}>`;
+    if (!m) return `<label class="${on ? 'on' : ''}">${box}<span>${esc(o)}</span></label>`;
+    head = '<div class="msh"><span></span><span>EU</span><i>-</i><span>UK</span><i>-</i><span>US</span></div>';
+    return `<label class="rg${on ? ' on' : ''}">${box}<span>${esc(m[1])}</span><i>-</i><span>${esc(m[2])}</span><i>-</i><span>${esc(m[3])}</span></label>`;   // "39 - B - 1"
+  }).join('');
+  /* Dec 13 (Albert): Select all / Clear all and the EU - UK - US heading stay put; only the sizes scroll */
+  panel.innerHTML = `<div class="mst${head ? ' wh' : ''}"><button type="button" data-all>Select all</button><button type="button" data-clr>Clear all</button></div>${head}<div class="msl">${rows}</div>`;
 };
 const open = sel => {
   if (cur === sel) { close(); return; }
