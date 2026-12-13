@@ -350,7 +350,7 @@ const V = {
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`,
+  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`,
   ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
   ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
@@ -460,13 +460,17 @@ window.SIZE_CHARTS = Object.freeze({RING_SIZES, ringRow, BRACELET_SIZES, bracele
 const after = {
  /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
  async dashboard() {
-  const {data, error} = await sb.from('item_pieces').select('gram,qty,status').is('deleted_at', null);
+  const {data, error} = await sb.from('item_pieces').select('gram,qty,status,metal').is('deleted_at', null);
   const g = $('#stG'), n = $('#stN'); if (!g || !n) return;
   if (error) { g.textContent = '—'; n.textContent = 'could not load'; return; }
-  const live = (data || []).filter(p => !/^sold$/i.test(p.status || '')), q = p => (p.qty == null ? 1 : num(p.qty));
+  /* Dec 13 (Albert): "Stock weight 18K" counts the 18K pieces; other metals are named on the line below */
+  const all = (data || []).filter(p => !/^sold$/i.test(p.status || '')), q = p => (p.qty == null ? 1 : num(p.qty));
+  const live = all.filter(p => /^18k$/i.test(String(p.metal || '').trim())), rest = all.filter(p => !live.includes(p));
   const grams = live.reduce((a, p) => a + num(p.gram) * q(p), 0), pcs = live.reduce((a, p) => a + q(p), 0);
-  g.textContent = grams.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' g';
-  n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces');
+  const fmtG = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' g';
+  g.textContent = fmtG(grams);
+  const og = rest.reduce((a, p) => a + num(p.gram) * q(p), 0), op = rest.reduce((a, p) => a + q(p), 0);
+  n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces') + (op ? ` · other metals ${fmtG(og)} (${op} pcs)` : '');
  },
  inventory() {
   const draw = () => {
