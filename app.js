@@ -220,19 +220,20 @@ const scrapLog = async () => {
  const g = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' gr';
  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
  d.innerHTML = `<div class="scf"><div class="sch"><h2>Scrap log</h2><button type="button" class="dx" data-scx aria-label="Close">&times;</button></div>
-  <div class="scb"><span>18K <b>${g(bal('18k'))}</b></span><span>14K <b>${g(bal('14k'))}</b></span></div>
+  <div class="scb"><span>18K <b>${g(bal('18k'))}</b></span><span>14K <b>${g(bal('14k'))}</b></span><span>Cost in <b>${ils(L.filter(r => r.direction !== 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span><span>Cost out <b>${ils(L.filter(r => r.direction === 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span></div>
   <form class="sca"><label><span>Date</span><input id="scD" type="date" value="${today}" required></label>
    <label><span>In / Out</span><select id="scDir"><option value="in">In</option><option value="out">Out</option></select></label>
    <label><span>Karat</span><select id="scK"><option value="18k">18K</option><option value="14k">14K</option></select></label>
    <label><span>Grams</span><input id="scGr" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label>
+   <label><span>Cost (₪)</span><input id="scCost" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
    <label class="wide"><span>Note</span><input id="scNote" type="text" placeholder="e.g. from customer, to refinery"></label>
    <button type="submit" class="btn" style="background:var(--green);color:#fff;border-color:var(--green)">Add</button></form>
   <p class="err" id="scErr">${error ? 'Could not load: ' + esc(error.message) : ''}</p>
-  <div class="scl">${L.length ? `<table><thead><tr><th>Date</th><th>In/Out</th><th>Karat</th><th class="n">Grams</th><th>Note</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(fmtDay(r.moved_on))}</td><td><span class="pill ${r.direction === 'out' ? 'po' : 'pi'}">${r.direction === 'out' ? 'Out' : 'In'}</span></td><td>${esc(String(r.karat).toUpperCase())}</td><td class="n">${g(num(r.grams))}</td><td>${esc(r.note || '')}</td><td><button type="button" class="ldel" data-scdel="${r.id}" aria-label="Delete" title="Delete">&times;</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No scrap yet. Add the first one above.</p>'}</div></div>`;
+  <div class="scl">${L.length ? `<table><thead><tr><th>Date</th><th>In/Out</th><th>Karat</th><th class="n">Grams</th><th class="n">Cost</th><th>Note</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(fmtDay(r.moved_on))}</td><td><span class="pill ${r.direction === 'out' ? 'po' : 'pi'}">${r.direction === 'out' ? 'Out' : 'In'}</span></td><td>${esc(String(r.karat).toUpperCase())}</td><td class="n">${g(num(r.grams))}</td><td class="n">${r.cost == null ? '—' : ils(num(r.cost))}</td><td>${esc(r.note || '')}</td><td><button type="button" class="ldel" data-scdel="${r.id}" aria-label="Delete" title="Delete">&times;</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No scrap yet. Add the first one above.</p>'}</div></div>`;
  d.querySelector('[data-scx]').onclick = () => d.close();
  d.querySelector('.sca').onsubmit = async ev => {
   ev.preventDefault();
-  const rec = {moved_on: d.querySelector('#scD').value, direction: d.querySelector('#scDir').value, karat: d.querySelector('#scK').value, grams: num(d.querySelector('#scGr').value), note: d.querySelector('#scNote').value.trim() || null, created_by: ME.email || null};
+  const rec = {moved_on: d.querySelector('#scD').value, direction: d.querySelector('#scDir').value, karat: d.querySelector('#scK').value, grams: num(d.querySelector('#scGr').value), cost: d.querySelector('#scCost').value === '' ? null : num(d.querySelector('#scCost').value), note: d.querySelector('#scNote').value.trim() || null, created_by: ME.email || null};
   if (!(rec.grams > 0)) { d.querySelector('#scErr').textContent = 'Type the grams.'; return; }
   const {error: e2} = await sb.from('scrap_moves').insert(rec);
   if (e2) { d.querySelector('#scErr').textContent = 'Could not save: ' + e2.message; return; }
@@ -513,9 +514,10 @@ const after = {
   /* Dec 13 (Albert): Scrap box = scrap log (in minus out), per karat (table scrap_moves) */
   const scG = $('#scG'), scN = $('#scN');
   if (scG && scN) {
-   const {data: sc} = await sb.from('scrap_moves').select('direction,karat,grams');
+   const {data: sc} = await sb.from('scrap_moves').select('direction,karat,grams,cost');
    const v = k => (sc || []).filter(r => r.karat === k).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.grams), 0);
-   scG.textContent = fmtG(v('18k') + v('14k')); scN.textContent = `18K ${fmtG(v('18k'))} · 14K ${fmtG(v('14k'))}`;
+   const cost = (sc || []).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.cost), 0);   /* Dec 13 (Albert): cost in minus cost out */
+   scG.textContent = fmtG(v('18k') + v('14k')); scN.textContent = `18K ${fmtG(v('18k'))} · 14K ${fmtG(v('14k'))}` + ((sc || []).some(r => r.cost != null) ? ` · cost ${ils(cost)}` : '');
   }
   const gS = $('#stSG'), nS = $('#stSN');
   if (gS && nS) { const gg = sil.reduce((a, p) => a + num(p.gram) * q(p), 0), pp = sil.reduce((a, p) => a + q(p), 0); gS.textContent = fmtG(gg); nS.textContent = pp + (pp === 1 ? ' piece' : ' pieces'); }
