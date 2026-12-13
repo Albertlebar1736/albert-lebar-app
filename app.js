@@ -416,8 +416,9 @@ const after = {
  },
  inventory() {
   const draw = () => {
-   const q = $('#q').value.toLowerCase(), c = $('#fc').value, a = $('#fa').value, k = $('#fk').value, z = $('#fz').value, st = ($('#fst') || {}).value || '';
-   const r = S.items.filter(i => (!st || (PST && PST.get(i.id) && PST.get(i.id).has(st))) && (!c || i.category === c) && (!a || (i.audience || 'Hidden') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
+   /* Dec 13 (Albert): each filter can tick several values (msel.js keeps them in window.MSEL) */
+   const mv = id => ((window.MSEL || {})[id] || []).slice(), q = $('#q').value.toLowerCase(), c = mv('fc'), a = mv('fa'), k = mv('fk'), z = mv('fz'), st = mv('fst');
+   const r = S.items.filter(i => (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x)))) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && (!k.length || k.includes(i.catalogue || 'Lebar')) && (!z.length || z.includes(i.size)) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
    $('#inv').innerHTML = r.length
     ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}${AVAIL ? ` · ${r.filter(i => AVAIL.has(i.id)).length} available` : ''}</p><div class="cards">${r.map(modelCard).join('')}</div>`
     : `<div class="empty">${S.items.length ? 'No products match.' : 'No products yet. Click "New Product" to start.'}</div>`;

@@ -1,0 +1,75 @@
+/* ---------- Inventory filters: pick several with tick boxes ----------
+   Dec 13 (Albert): "add tick box with selected, so I pick few not only one".
+   The filter keeps its normal look. Tapping it opens a list with a tick box per option.
+   The ticked values live in window.MSEL[<select id>]; app.js filters with them. */
+(() => {
+const IDS = ['fk', 'fc', 'fz', 'fa', 'fst'];
+window.MSEL = window.MSEL || {};
+const st = document.createElement('style');
+st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min(320px,92vw);max-height:min(360px,60vh);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,20,.18);padding:6px 0;font-size:15px}
+.msp .mst{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 14px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;color:var(--mute);font-size:13px}
+.msp .mst button{border:0;background:none;color:var(--green);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
+.msp label{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;white-space:nowrap}
+.msp label:hover{background:var(--bg)}
+.msp input{width:18px;height:18px;margin:0;accent-color:var(--green);flex:none}
+.msp label.on{font-weight:600}`;
+document.head.appendChild(st);
+
+let panel = null, cur = null;
+const vals = id => window.MSEL[id] || (window.MSEL[id] = []);
+const opts = sel => [...sel.options].slice(1).map(o => o.value || o.textContent).filter(Boolean);
+const label = sel => {
+  const v = vals(sel.id), o0 = sel.options[0];
+  if (!o0) return;
+  const t = !v.length ? 'Select' : v.length === 1 ? v[0] : v.length + (innerWidth < 700 ? ' ✓' : ' selected');   // phone: "2 ✓" fits the narrow box
+  if (o0.textContent !== t) o0.textContent = t;
+  if (sel.selectedIndex !== 0) sel.selectedIndex = 0;
+  sel.title = v.join(', ');
+};
+const close = () => { if (panel) { panel.remove(); panel = null; } if (cur) { cur.setAttribute('aria-expanded', 'false'); cur = null; } };
+const changed = sel => { label(sel); sel.dispatchEvent(new Event('change', {bubbles: true})); };
+const paint = sel => {
+  const v = vals(sel.id);
+  panel.innerHTML = `<div class="mst"><span>${v.length ? v.length + ' selected' : 'Pick one or more'}</span><button type="button" data-clr>Clear all</button></div>` +
+    opts(sel).map(o => { const on = v.includes(o); return `<label class="${on ? 'on' : ''}"><input type="checkbox" value="${o.replace(/"/g, '&quot;')}"${on ? ' checked' : ''}><span></span></label>`; }).join('');
+  panel.querySelectorAll('label span').forEach((s, i) => { s.textContent = opts(sel)[i]; });
+};
+const open = sel => {
+  if (cur === sel) { close(); return; }
+  close();
+  cur = sel; sel.setAttribute('aria-expanded', 'true');
+  panel = document.createElement('div');
+  panel.className = 'msp'; panel.setAttribute('role', 'listbox'); panel.setAttribute('aria-multiselectable', 'true');
+  paint(sel);
+  document.body.appendChild(panel);
+  const r = sel.getBoundingClientRect();
+  panel.style.minWidth = Math.max(180, r.width) + 'px';
+  const w = panel.offsetWidth, h = panel.offsetHeight;
+  panel.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  panel.style.top = (r.bottom + 4 + h > innerHeight && r.top - 4 - h > 0 ? r.top - 4 - h : r.bottom + 4) + 'px';
+  panel.addEventListener('change', e => {
+    const v = vals(sel.id), x = e.target.value;
+    if (e.target.checked) { if (!v.includes(x)) v.push(x); } else v.splice(v.indexOf(x), 1);
+    e.target.closest('label').classList.toggle('on', e.target.checked);
+    panel.querySelector('.mst span').textContent = v.length ? v.length + ' selected' : 'Pick one or more';
+    changed(sel);
+  });
+  panel.addEventListener('click', e => { if (e.target.closest('[data-clr]')) { window.MSEL[sel.id] = []; paint(sel); changed(sel); } });
+};
+const isF = el => el && el.tagName === 'SELECT' && IDS.includes(el.id) && el.closest('#view');
+document.addEventListener('mousedown', e => { if (isF(e.target)) { e.preventDefault(); e.target.focus(); open(e.target); } else if (panel && !panel.contains(e.target)) close(); }, true);
+document.addEventListener('touchstart', e => { if (panel && !panel.contains(e.target) && !isF(e.target)) close(); }, {capture: true, passive: true});
+document.addEventListener('touchend', e => { if (isF(e.target)) { e.preventDefault(); open(e.target); } }, {capture: true, passive: false});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && panel) { const s = cur; close(); s && s.focus(); return; }
+  if (isF(e.target) && [' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open(e.target); const f = panel && panel.querySelector('input'); f && f.focus(); }
+}, true);
+window.addEventListener('resize', () => { close(); relabel(); });
+window.addEventListener('scroll', e => { if (panel && !panel.contains(e.target)) close(); }, true);
+/* a new page clears the ticks; Inventory redraws keep them */
+window.addEventListener('hashchange', () => { if (!/^#inventory\b/.test(location.hash)) IDS.forEach(id => { window.MSEL[id] = []; }); close(); });
+const relabel = () => IDS.forEach(id => { const s = document.getElementById(id); if (s && s.closest('#view')) { label(s); s.setAttribute('aria-haspopup', 'listbox'); } });
+const view = document.getElementById('view');
+if (view) new MutationObserver(relabel).observe(view, {childList: true, subtree: true});
+relabel();
+})();
