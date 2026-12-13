@@ -119,9 +119,9 @@ const E = {
  items: {name:'product', order:'sku', fields:[
   {k:'sku',l:'SKU',req:1},{k:'name',l:'Name'},
   {k:'category',l:'Category',t:'select',o:CATS},{k:'catalogue',l:'Catalogue',t:'select',o:CATALOGUES,req:1},{k:'karat',l:'Metal',t:'select',o:KARATS},
-  {k:'color',l:'Colour',t:'select',o:['Yellow','White','Rose','Two-tone']},{k:'weight_g',l:'Weight (g)',t:'num'},
+  {k:'color',l:'Colour',t:'select',o:['Yellow','White','Rose','Two-tone']},{k:'weight_g',l:'Weight (g)',t:'num'},{k:'size',l:'Size'},
   {k:'stones',l:'Stones',w:1},{k:'dia_ct',l:'Diamond carats (ct)',t:'num'},{k:'dia_pcs',l:'Number of stones (pcs)',t:'int'},{k:'dia_quality',l:'Diamond quality'},{k:'cost',l:'Cost (₪)',t:'num'},{k:'price',l:'Price (₪)',t:'num'},
-  {k:'qty',l:'Quantity',t:'int'},{k:'size',l:'Size'},{k:'location',l:'Location'},
+  {k:'qty',l:'Quantity',t:'int'},{k:'location',l:'Location'},
   {k:'audience',l:'Customer type',t:'select',o:AUDIENCES,req:1},
   {k:'in_catalogue',l:'Show in catalogue',t:'bool'},{k:'photo_path',l:'Photo',t:'photo',w:1},{k:'notes',l:'Notes',t:'area'}]},
  materials: {name:'material', order:'name', fields:[
@@ -427,6 +427,8 @@ const braceletRow = sz => {
  const r = Math.round(cm * 2) / 2;
  return BRACELET_SIZES.find(b => b.cm === r) || null;
 };
+/* Dec 13 (Albert): the product window's Size field (sizefield.js) uses the same charts */
+window.SIZE_CHARTS = Object.freeze({RING_SIZES, ringRow, BRACELET_SIZES, braceletRow});
 const after = {
  /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
  async dashboard() {
