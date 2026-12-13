@@ -118,7 +118,7 @@ const CATALOGUES = ['Lebar','Van Cleef'];
 const E = {
  items: {name:'product', order:'sku', fields:[
   {k:'sku',l:'SKU',req:1},{k:'name',l:'Name'},
-  {k:'category',l:'Category',t:'select',o:CATS},{k:'catalogue',l:'Catalogue',t:'select',o:CATALOGUES,req:1},{k:'karat',l:'Metal',t:'select',o:KARATS},
+  {k:'catalogue',l:'Catalogue',t:'select',o:CATALOGUES,req:1},{k:'category',l:'Category',t:'select',o:CATS},{k:'karat',l:'Metal',t:'select',o:KARATS},
   {k:'color',l:'Colour',t:'select',o:['Yellow','White','Rose','Two-tone']},{k:'weight_g',l:'Weight (g)',t:'num'},{k:'size',l:'Size'},
   {k:'stones',l:'Stones',w:1},{k:'dia_ct',l:'Diamond carats (ct)',t:'num'},{k:'dia_pcs',l:'Number of stones (pcs)',t:'int'},{k:'dia_quality',l:'Diamond quality'},{k:'cost',l:'Cost (₪)',t:'num'},{k:'price',l:'Price (₪)',t:'num'},
   {k:'qty',l:'Quantity',t:'int'},{k:'location',l:'Location'},
