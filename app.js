@@ -414,6 +414,19 @@ const ringRow = sz => {
  if ((m = t.match(/UK\s*([A-Z](?:\+\d)?)\s*(½|1\/2)?/i))) { const v = m[1].toUpperCase() + (m[2] ? '½' : ''); return RING_SIZES.find(r => r.uk === v) || null; }
  return null;
 };
+/* Dec 13 (Albert): bracelet length chart for the Size filter, shown cm - inch (14 to 22 cm, every 0.5 cm) */
+const BRACELET_SIZES = Array.from({length: 17}, (_, n) => 14 + n / 2).map(cm => ({cm, inch: Math.round(cm / 2.54 * 10) / 10, label: `CM ${cm} · IN ${(Math.round(cm / 2.54 * 10) / 10).toFixed(1)}`}));
+/* a bracelet's saved size ("17 cm", "170mm", "17", "6.7 in", 6.7") → its row (nearest half cm) */
+const braceletRow = sz => {
+ const t = String(sz || '').trim().toLowerCase(); let m, cm = null;
+ if ((m = t.match(/(\d+(?:\.\d+)?)\s*mm/))) cm = parseFloat(m[1]) / 10;
+ else if ((m = t.match(/(\d+(?:\.\d+)?)\s*cm/))) cm = parseFloat(m[1]);
+ else if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:in|inch|inches|"|″)/))) cm = parseFloat(m[1]) * 2.54;
+ else if ((m = t.match(/^(\d+(?:\.\d+)?)$/))) { const v = parseFloat(m[1]); cm = v >= 100 ? v / 10 : v >= 12 ? v : v * 2.54; }
+ if (cm == null) return null;
+ const r = Math.round(cm * 2) / 2;
+ return BRACELET_SIZES.find(b => b.cm === r) || null;
+};
 const after = {
  /* Dec 11 (Albert): the first card shows the stock in grams (all pieces in Stock that are not sold), not the retail price */
  async dashboard() {
@@ -431,16 +444,16 @@ const after = {
    const mv = id => ((window.MSEL || {})[id] || []).slice(), q = $('#q').value.toLowerCase(), c = mv('fc'), a = mv('fa'), k = mv('fk'), st = mv('fst');
    /* Dec 13 (Albert): the Size list shows only the sizes of the ticked Description(s), e.g. Rings → finger sizes */
    /* Dec 13 (Albert): with Rings ticked, Size lists the ring size chart (EU · UK · US) */
-   const rings = c.includes('Rings'), fz = $('#fz');
+   const rings = c.includes('Rings'), brace = c.includes('Bracelets'), chart = cat => (rings && cat === 'Rings') || (brace && cat === 'Bracelets'), fz = $('#fz');
    if (fz) {
-    const plain = [...new Set(S.items.filter(i => (!c.length || c.includes(i.category)) && !(rings && i.category === 'Rings')).map(i => i.size).filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), undefined, {numeric: true}));
-    const zs = rings ? [...RING_SIZES.map(r => r.label), ...plain] : plain;
+    const plain = [...new Set(S.items.filter(i => (!c.length || c.includes(i.category)) && !chart(i.category)).map(i => i.size).filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), undefined, {numeric: true}));
+    const zs = [...(rings ? RING_SIZES.map(r => r.label) : []), ...(brace ? BRACELET_SIZES.map(b => b.label) : []), ...plain];
     const have = [...fz.options].slice(1).map(o => o.value);
     if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); }
     if (window.MSEL && window.MSEL.fz) window.MSEL.fz = window.MSEL.fz.filter(v => zs.includes(v));
    }
    const z = mv('fz');
-   const zOk = i => { if (!z.length || z.includes(i.size)) return true; if (i.category !== 'Rings') return false; const rr = ringRow(i.size); return !!rr && z.includes(rr.label); };
+   const zOk = i => { if (!z.length || z.includes(i.size)) return true; const rr = i.category === 'Rings' ? ringRow(i.size) : i.category === 'Bracelets' ? braceletRow(i.size) : null; return !!rr && z.includes(rr.label); };
    const r = S.items.filter(i => (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x)))) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && (!k.length || k.includes(i.catalogue || 'Lebar')) && zOk(i) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
    $('#inv').innerHTML = r.length
     ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}${AVAIL ? ` · ${r.filter(i => AVAIL.has(i.id)).length} available` : ''}</p><div class="cards">${r.map(modelCard).join('')}</div>`

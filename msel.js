@@ -16,7 +16,8 @@ st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min
 .msp .msh,.msp label.rg{display:grid;grid-template-columns:18px 30px 10px 44px 10px 40px;gap:8px;align-items:center}
 .msp .msh span,.msp label.rg span{text-align:center}.msp label.rg i{font-style:normal;color:var(--mute);text-align:center}
 .msp .msh{padding:2px 14px 8px;color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line);margin-bottom:4px}
-.msp .msh i{font-style:normal;text-align:center}.msp .mst.wh{border-bottom:0;margin-bottom:0}
+.msp .msh i{font-style:normal;text-align:center}
+.msp .msh.bg,.msp label.bg{display:grid;grid-template-columns:18px 36px 10px 40px;gap:8px;align-items:center}.msp label.bg span,.msp .msh.bg span{text-align:center}.msp label.bg i{font-style:normal;color:var(--mute);text-align:center}.msp .msh.mid{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}.msp .msh.grp{border-bottom:0;margin-bottom:0;padding-top:8px}.msp .mst.wh{border-bottom:0;margin-bottom:0}
 .msp .msl{overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain}.msp .mst,.msp .msh{flex:none}`;
 document.head.appendChild(st);
 
@@ -26,7 +27,7 @@ const opts = sel => [...sel.options].slice(1).map(o => o.value || o.textContent)
 const label = sel => {
   const v = vals(sel.id), o0 = sel.options[0];
   if (!o0) return;
-  const t = !v.length ? 'Select' : v.length === 1 ? v[0].split(' · ')[0] : v.length + (innerWidth < 700 ? ' ✓' : ' selected');   // phone: "2 ✓" fits the narrow box
+  const t = !v.length ? 'Select' : v.length === 1 ? (/^CM (\S+) · IN/.test(v[0]) ? v[0].replace(/^CM (\S+) · IN.*$/, '$1 cm') : v[0].split(' · ')[0]) : v.length + (innerWidth < 700 ? ' ✓' : ' selected');   // phone: "2 ✓" fits the narrow box
   if (o0.textContent !== t) o0.textContent = t;
   if (sel.selectedIndex !== 0) sel.selectedIndex = 0;
   sel.title = v.join(', ');
@@ -35,17 +36,26 @@ const close = () => { if (panel) { panel.remove(); panel = null; } if (cur) { cu
 const changed = sel => { label(sel); sel.dispatchEvent(new Event('change', {bubbles: true})); };
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
 const RING = /^EU (\S+) · UK (\S+) · US (\S+)$/;   // Dec 13 (Albert): ring chart lines show as columns EU | UK | US
+const BRACE = /^CM (\S+) · IN (\S+)$/;              // Dec 13 (Albert): bracelet chart lines show as cm - inch
 const paint = sel => {
   const v = vals(sel.id), list = opts(sel);
-  let head = '';
+  let head = '', bdone = false;
   const rows = list.map(o => {
-    const on = v.includes(o), m = o.match(RING), box = `<input type="checkbox" value="${esc(o)}"${on ? ' checked' : ''}>`;
+    const on = v.includes(o), m = o.match(RING), b = o.match(BRACE), box = `<input type="checkbox" value="${esc(o)}"${on ? ' checked' : ''}>`;
+    if (b) {
+      let pre = '';
+      if (!bdone) { bdone = true; const h = '<div class="msh bg"><span></span><span>cm</span><i>-</i><span>inch</span></div>'; if (!head) head = h; else pre = h.replace('msh bg', 'msh bg mid'); }
+      return pre + `<label class="bg${on ? ' on' : ''}">${box}<span>${esc(b[1])}</span><i>-</i><span>${esc(b[2])}</span></label>`;   // "16 - 6.3"
+    }
     if (!m) return `<label class="${on ? 'on' : ''}">${box}<span>${esc(o)}</span></label>`;
-    head = '<div class="msh"><span></span><span>EU</span><i>-</i><span>UK</span><i>-</i><span>US</span></div>';
+    head = head || '<div class="msh"><span></span><span>EU</span><i>-</i><span>UK</span><i>-</i><span>US</span></div>';
     return `<label class="rg${on ? ' on' : ''}">${box}<span>${esc(m[1])}</span><i>-</i><span>${esc(m[2])}</span><i>-</i><span>${esc(m[3])}</span></label>`;   // "39 - B - 1"
   }).join('');
+  /* rings and bracelets ticked together: each heading sits above its own group and scrolls with it */
+  let body = rows;
+  if (head && /msh bg mid/.test(rows)) { body = head.replace('class="msh"', 'class="msh grp"') + rows; head = ''; }
   /* Dec 13 (Albert): Select all / Clear all and the EU - UK - US heading stay put; only the sizes scroll */
-  panel.innerHTML = `<div class="mst${head ? ' wh' : ''}"><button type="button" data-all>Select all</button><button type="button" data-clr>Clear all</button></div>${head}<div class="msl">${rows}</div>`;
+  panel.innerHTML = `<div class="mst${head ? ' wh' : ''}"><button type="button" data-all>Select all</button><button type="button" data-clr>Clear all</button></div>${head}<div class="msl">${body}</div>`;
 };
 const open = sel => {
   if (cur === sel) { close(); return; }
