@@ -417,7 +417,16 @@ const after = {
  inventory() {
   const draw = () => {
    /* Dec 13 (Albert): each filter can tick several values (msel.js keeps them in window.MSEL) */
-   const mv = id => ((window.MSEL || {})[id] || []).slice(), q = $('#q').value.toLowerCase(), c = mv('fc'), a = mv('fa'), k = mv('fk'), z = mv('fz'), st = mv('fst');
+   const mv = id => ((window.MSEL || {})[id] || []).slice(), q = $('#q').value.toLowerCase(), c = mv('fc'), a = mv('fa'), k = mv('fk'), st = mv('fst');
+   /* Dec 13 (Albert): the Size list shows only the sizes of the ticked Description(s), e.g. Rings → finger sizes */
+   const fz = $('#fz');
+   if (fz) {
+    const zs = [...new Set(S.items.filter(i => !c.length || c.includes(i.category)).map(i => i.size).filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), undefined, {numeric: true}));
+    const have = [...fz.options].slice(1).map(o => o.value);
+    if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); }
+    if (window.MSEL && window.MSEL.fz) window.MSEL.fz = window.MSEL.fz.filter(v => zs.includes(v));
+   }
+   const z = mv('fz');
    const r = S.items.filter(i => (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x)))) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && (!k.length || k.includes(i.catalogue || 'Lebar')) && (!z.length || z.includes(i.size)) && [i.sku, i.name, i.stones, i.category, describe(i), i.notes].join(' ').toLowerCase().includes(q));
    $('#inv').innerHTML = r.length
     ? `<p class="cnt">${r.length} Design${r.length === 1 ? '' : 's'}${AVAIL ? ` · ${r.filter(i => AVAIL.has(i.id)).length} available` : ''}</p><div class="cards">${r.map(modelCard).join('')}</div>`
