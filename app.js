@@ -509,7 +509,7 @@ const after = {
   const fmtG = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' gr';   // Dec 13 (Albert): gr
   g.textContent = fmtG(grams);
   const og = rest.reduce((a, p) => a + num(p.gram) * q(p), 0), op = rest.reduce((a, p) => a + q(p), 0);
-  n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces') + (op ? ` · other metals ${fmtG(og)} (${op} pcs)` : '');
+  n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces');   /* Dec 13 (Albert): "only 32 pieces" — other metals line removed */
   const g14 = $('#st14G'), n14 = $('#st14N');
   /* Dec 13 (Albert): Scrap box = scrap log (in minus out), per karat (table scrap_moves) */
   const scG = $('#scG'), scN = $('#scN');
