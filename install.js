@@ -201,7 +201,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #catDlg .cx:hover{background:var(--panel)}
 #catDlg .cmain{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 #catDlg .cl{display:flex;flex-direction:column;min-height:0;min-width:0}
-#catDlg .cf{display:grid;grid-template-columns:minmax(200px,2.2fr) repeat(4,minmax(110px,1fr));gap:10px;padding:16px 24px 10px}
+#catDlg .cf{display:grid;grid-template-columns:repeat(5,minmax(96px,1fr)) minmax(170px,1.8fr);gap:10px;padding:14px 24px 10px;align-items:end}
+#catDlg .cf .cfl{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute);min-width:0}
 #catDlg .cf input,#catDlg .cf select{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:14px;background:#fff;color:var(--ink)}
 #catDlg .cbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 24px 12px}
 #catDlg .ccount{margin:0 auto 0 0;font-size:14px;color:var(--mute)}
@@ -260,7 +261,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #catDlg .msg:empty{display:none}
 #catDlg .msg.bad{color:var(--red)}
 @media(max-width:1250px){#catDlg .cg{grid-template-columns:repeat(4,minmax(0,1fr))}#catDlg .cmain{grid-template-columns:minmax(0,1fr) 340px}}
-@media(max-width:1000px){#catDlg .cg{grid-template-columns:repeat(3,minmax(0,1fr))}#catDlg .cf{grid-template-columns:1fr 1fr}#catDlg .cf .cq{grid-column:1/-1}}
+@media(max-width:1000px){#catDlg .cg{grid-template-columns:repeat(3,minmax(0,1fr))}#catDlg .cf{grid-template-columns:1fr 1fr 1fr}#catDlg .cf .cfq{grid-column:1/-1}}
 /* Phone: the send side moves under the pieces; the main button stays at the bottom of the screen */
 @media(max-width:760px){
  #catDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
@@ -334,11 +335,12 @@ async function openPicker(cust) {
    <div class="ch"><h2>Catalogue for ${h(nm1)}</h2><span class="ctag" id="ctTag" hidden>Customer code <b id="ctCode"></b></span><button type="button" class="cx" id="ctClose" aria-label="Close" title="Close">&times;</button></div>
    <div class="cmain">
     <section class="cl" aria-label="Choose pieces">
-     <div class="cf"><input class="cq" type="search" id="ctQ" placeholder="Search by code or description" aria-label="Search by code or description" autocomplete="off">
-      <select id="ctC" aria-label="Type"><option value="">All types</option>${['Rings','Necklaces','Earrings','Bracelets','Bangles','Pendants','Chains','Other'].map(c => `<option>${c}</option>`).join('')}</select>
-      <select id="ctA" aria-label="Customer type"><option value="">Customer type</option>${['Wholesale','Retail','Both'].map(c => `<option>${c}</option>`).join('')}</select>
-      <select id="ctK" aria-label="Internal reference"><option value="">Internal ref</option>${['Lebar','Van Cleef'].map(c => `<option>${c}</option>`).join('')}</select>
-      <select id="ctZ" aria-label="Size"><option value="">Size</option></select></div>
+     <div class="cf"><label class="cfl"><span>Catalogue</span><select id="dk"><option value="">Select</option></select></label>
+      <label class="cfl"><span>Description</span><select id="dc"><option value="">Select</option></select></label>
+      <label class="cfl"><span>Size</span><select id="dz"><option value="">Select</option></select></label>
+      <label class="cfl"><span>Customer type</span><select id="da"><option value="">Select</option></select></label>
+      <label class="cfl"><span>Status</span><select id="dst"><option value="">Select</option>${['Available', 'Reserved', 'On approval', 'Sold', 'In workshop'].map(x => `<option>${x}</option>`).join('')}</select></label>
+      <label class="cfl cfq"><span>Search</span><input class="cq" type="search" id="ctQ" aria-label="Search by code or description" autocomplete="off"></label></div>
      <div class="cbar"><p class="ccount" id="ctShown">Loading pieces…</p><button type="button" class="cchip" id="ctOnly" aria-pressed="false">Selected only (<span id="ctOnlyN">0</span>)</button><button type="button" class="cchip" id="ctAll">Select all shown</button><button type="button" class="cchip" id="ctNone">Clear selection</button></div>
      <div class="cb"><div class="cg" id="ctG"></div></div>
     </section>
@@ -403,7 +405,27 @@ async function openPicker(cust) {
   };
   if (ex) showLink(nm1 + ' already has a catalogue. Change the pieces and save, or resend the link.');
 
-  [...new Set(items.map(i => i.size).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true})).forEach(z => $c('#ctZ').insertAdjacentHTML('beforeend', `<option>${h(z)}</option>`));
+  /* Dec 14 (Albert): "this page need the same filter as catalogue" — Catalogue, Description, Size, Customer type, Status, Search,
+     tick-box lists (msel.js) and the Inventory size charts */
+  ['dk', 'dc', 'dz', 'da', 'dst'].forEach(id => { (window.MSEL = window.MSEL || {})[id] = []; });
+  const uq = a => [...new Set(a.filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), undefined, {numeric: true}));
+  const addOpts = (id, vals) => vals.forEach(v => $c('#' + id).add(new Option(v, v)));
+  addOpts('dk', uq(items.map(i => i.catalogue || 'Lebar'))); addOpts('dc', uq(items.map(i => i.category))); addOpts('da', uq(items.map(i => i.audience || 'Both')));
+  const mv = id => ((window.MSEL || {})[id] || []).slice(), SC = () => window.SIZE_CHARTS || {};
+  const zRow = i => { const c = SC(); return i.category === 'Rings' && c.ringRow ? c.ringRow(i.size) : i.category === 'Bracelets' && c.braceletRow ? c.braceletRow(i.size) : i.category === 'Pendants' && c.pendantRow ? c.pendantRow(i.size) : null; };
+  const fillSizes = () => {
+    const c = mv('dc'), ch = SC(), rings = c.includes('Rings'), brace = c.includes('Bracelets'), pend = c.includes('Pendants');
+    const chart = cat => (rings && cat === 'Rings') || (brace && cat === 'Bracelets') || (pend && cat === 'Pendants');
+    const zs = [...(rings && ch.RING_SIZES ? ch.RING_SIZES.map(r => r.label) : []), ...(brace && ch.BRACELET_SIZES ? ch.BRACELET_SIZES.map(r => r.label) : []), ...(pend && ch.PENDANT_SIZES ? ch.PENDANT_SIZES.map(r => r.label) : []),
+      ...uq(items.filter(i => (!c.length || c.includes(i.category)) && !chart(i.category)).map(i => i.size && String(i.size)))];
+    const fz = $c('#dz'), have = [...fz.options].slice(1).map(o => o.value);
+    if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); }
+    window.MSEL.dz = mv('dz').filter(v => zs.includes(v));
+  };
+  fillSizes();
+  let PST = null;
+  db.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data}) => { if (!data) return; PST = new Map(); data.forEach(p => { const v = p.status || 'Available'; if (!PST.has(p.item_id)) PST.set(p.item_id, new Set()); PST.get(p.item_id).add(v); }); if (mv('dst').length) draw(); });
+  if (window.MSEL_RELABEL) window.MSEL_RELABEL();
   let shown = [], onlySel = false;
   const count = () => {
     $c('#ctN').textContent = sel.size; $c('#ctNl').textContent = sel.size === 1 ? 'piece' : 'pieces'; $c('#ctOnlyN').textContent = sel.size;
@@ -412,12 +434,14 @@ async function openPicker(cust) {
   };
   const card = i => `<button type="button" class="ci${sel.has(i.id) ? ' on' : ''}" data-ci="${i.id}" aria-pressed="${sel.has(i.id)}"><span class="tk">${TICK}</span><div class="ph">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="" loading="lazy">` : '<span class="muted">No photo</span>'}</div><div class="lb"><b>${h(i.sku)}</b><span>${h(title(i))}${i.size ? ' · ' + h(i.size) : ''}</span></div></button>`;
   const draw = () => {
-    const q = $c('#ctQ').value.toLowerCase(), c = $c('#ctC').value, a = $c('#ctA').value, k = $c('#ctK').value, z = $c('#ctZ').value;
-    shown = items.filter(i => (!onlySel || sel.has(i.id)) && (!c || i.category === c) && (!a || (i.audience || 'Both') === a) && (!k || (i.catalogue || 'Lebar') === k) && (!z || i.size === z) && [i.sku, i.name, i.stones, i.category, title(i)].join(' ').toLowerCase().includes(q));
+    const q = $c('#ctQ').value.toLowerCase(), c = mv('dc'), a = mv('da'), k = mv('dk'), z = mv('dz'), st = mv('dst');
+    const zOk = i => !z.length || z.includes(String(i.size || '')) || (() => { const r = zRow(i); return !!r && z.includes(r.label); })();
+    shown = items.filter(i => (!onlySel || sel.has(i.id)) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Both')) && (!k.length || k.includes(i.catalogue || 'Lebar')) && zOk(i)
+      && (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x)))) && [i.sku, i.name, i.stones, i.category, title(i)].join(' ').toLowerCase().includes(q));
     $c('#ctShown').textContent = shown.length + (shown.length === 1 ? ' piece shown' : ' pieces shown');
     $c('#ctG').innerHTML = shown.length ? shown.map(card).join('') : `<p class="muted">${onlySel ? 'No pieces selected yet.' : 'No pieces match.'}</p>`;
   };
-  $c('#ctQ').oninput = draw; ['#ctC', '#ctA', '#ctK', '#ctZ'].forEach(id => $c(id).onchange = draw);
+  $c('#ctQ').oninput = draw; ['#dk', '#dc', '#dz', '#da', '#dst'].forEach(id => $c(id).onchange = () => { if (id === '#dc') fillSizes(); draw(); });
   $c('#ctG').onclick = e => { const b = e.target.closest('[data-ci]'); if (!b) return; const id = +b.dataset.ci; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); b.setAttribute('aria-pressed', sel.has(id)); count(); };
   $c('#ctOnly').onclick = () => { onlySel = !onlySel; $c('#ctOnly').classList.toggle('on', onlySel); $c('#ctOnly').setAttribute('aria-pressed', onlySel); draw(); };
   $c('#ctAll').onclick = () => { shown.forEach(i => sel.add(i.id)); draw(); count(); };
