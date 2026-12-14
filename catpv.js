@@ -283,7 +283,7 @@ const render = async g => {
 /* ---------- cart preview ---------- */
 let CUR_ITEMS = [], CART = [], NOTE = '', BAD = new Set();
 try { const v = JSON.parse(localStorage.getItem('al_admin_cart') || '{}'); CART = Array.isArray(v.items) ? v.items : []; NOTE = typeof v.note === 'string' ? v.note : ''; } catch (e) {}
-const save = () => { try { CART.length || NOTE ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };
+const save = () => { let cust = null; try { cust = (JSON.parse(localStorage.getItem('al_admin_cart') || '{}') || {}).cust || null; } catch (e) {} try { CART.length || NOTE || cust ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE, cust})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };   // Dec 14: keeps the Cart page's customer
 const itemOf = sku => (ITEMS || []).find(x => x.sku === sku) || (CART.find(c => c.sku === sku) || {}).it;
 const snap = i => ({sku: i.sku, category: i.category, karat: i.karat, color: i.color, stones: i.stones, size: i.size, photo_path: i.photo_path});
 const sizeOpts = i => {
@@ -381,7 +381,7 @@ const openView = (sku, start) => {
 let moved = false, sw = null;
 document.addEventListener('click', e => {
   if (!e.target.closest('.cpv')) return;
-  if (e.target.closest('[data-bag]')) return openCart();
+  if (e.target.closest('[data-bag]')) { location.hash = '#cart'; return; }   // Dec 14: full Cart page
   const sl = e.target.closest('.cd [data-csl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.csl); }
   const v3 = e.target.closest('[data-v3]'); if (v3) return openView(v3.dataset.v3, (PH[v3.dataset.v3] || []).findIndex(isV));
   const v = e.target.closest('[data-v]'); if (v) return openView(v.dataset.v);
@@ -411,7 +411,7 @@ const invCards = () => {
   sync();   /* only when new buttons appeared, so this observer does not loop */
 };
 document.addEventListener('click', async e => {
-  if (e.target.closest('.ib [data-bag]')) return openCart();
+  if (e.target.closest('.ib [data-bag]')) { location.hash = '#cart'; return; }   // Dec 14: full Cart page
   const b = e.target.closest('.mc [data-ia]'); if (!b) return;
   e.stopPropagation();
   const sku = b.dataset.ia;
@@ -443,6 +443,163 @@ const hook = () => {
   watch.observe(g, {childList: true});
   render(g);
 };
+/* ---------- Cart PAGE (Albert, Dec 14: "the Cart tab now opens a full CART PAGE") ----------
+   Same CART as the side panel (localStorage al_admin_cart). New per line: ref, note. New for the cart: cust (contact id). */
+let CUST = null;
+try { const v = JSON.parse(localStorage.getItem('al_admin_cart') || '{}'); CUST = v.cust || null; } catch (e) {}
+const save2 = () => { try { CART.length || NOTE || CUST ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE, cust: CUST})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };
+const A = () => window.ALX || {};
+const full = c => ((A().allItems && A().allItems()) || []).find(x => x.sku === c.sku) || itemOf(c.sku) || c.it || {sku: c.sku};
+const needSize = c => !!sizeOpts(full(c));
+const DOT = {White: '#D8D8D2', Yellow: '#D9B85C', Rose: '#E3A58F'};
+const WAI2 = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+const BIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+const waNum2 = p => { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '972' + d.slice(1); else if (d.length === 9) d = '972' + d; return d; };
+const ini2 = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('') || '?').toUpperCase();
+const custOf = () => CUST && ((A().customers && A().customers()) || []).find(c => c.id === CUST) || null;
+let PICK = false, PQ = '', MSG = null, MISS = new Set();
+document.head.insertAdjacentHTML('beforeend', `<style>
+#cartRoot{font-family:Inter,system-ui,sans-serif}
+.kp{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start;margin-top:22px}
+.ktw{overflow-x:auto;border-radius:16px}
+.kwhite{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.kt{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E3E6DA;border-radius:16px;overflow:hidden}
+.kt th{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute);text-align:left;padding:12px 7px;border-bottom:1px solid #E3E6DA;background:#fafbf7}
+.kt th:first-child,.kt td:first-child{padding-left:14px}.kt td{padding:10px 7px;border-bottom:1px solid #EEF0E8;vertical-align:middle;font-size:14px}
+.kt tr:last-child td{border-bottom:0}
+.kim{width:64px;height:64px;border:1px solid #E3E6DA;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:#fff;color:#9a9a9a;font-size:11px;text-align:center}
+.kim img{width:100%;height:100%;object-fit:contain}.kim svg{display:block;margin:0 auto 2px}
+.kpr{min-width:110px}.kpr b{display:block;font:600 20px/1.15 'Cormorant Garamond',Georgia,serif}.kpr small{color:var(--mute);font-size:13px}
+.kdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.08)}
+.ksz{min-height:38px;border:1px solid #E3E6DA;border-radius:8px;background:#fff;padding:0 6px;font:inherit;font-size:13px;max-width:112px}
+.ksz.bad{border:2px solid #b3261e}
+.kq{display:inline-flex;align-items:center;border:1px solid #E3E6DA;border-radius:8px;background:#fff}
+.kq button{width:32px;height:36px;border:0;background:none;font-size:17px;cursor:pointer}.kq button:disabled{color:#ccc;cursor:default}.kq span{min-width:22px;text-align:center}
+.kin{width:100%;min-width:58px;max-width:110px;min-height:36px;border:1px solid #E3E6DA;border-radius:8px;padding:0 8px;font:inherit;font-size:13px;background:#fff}
+.kact{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.kact .btn{min-height:36px;padding:0 12px;font-size:13px}
+.kgo{background:var(--green);color:#fff;border:1px solid var(--green)}
+.kico{width:36px;height:36px;padding:0!important;display:grid;place-items:center}
+.kbin{color:#b3261e}
+.knote{margin-top:16px}.knote label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.knote textarea{width:100%;min-height:80px;border:1px solid #E3E6DA;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical;background:#fff;box-sizing:border-box}
+.kbox{background:#fff;border:1px solid #E3E6DA;border-radius:16px;padding:18px;margin-bottom:16px}
+.kbox h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 12px}
+.kcu{display:flex;align-items:center;gap:12px}.kcu .cav{width:46px;height:46px;font-size:15px}
+.kcu .ccn small{display:block}
+.kpick{margin-top:12px;position:relative}
+.kpick input{width:100%;min-height:40px;border:1px solid #E3E6DA;border-radius:8px;padding:0 10px;font:inherit;font-size:14px;box-sizing:border-box}
+.kpick ul{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto;border:1px solid #E3E6DA;border-radius:10px}
+.kpick li button{width:100%;text-align:left;border:0;background:#fff;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.kpick li button:hover{background:#f3f8f1}.kpick li small{color:var(--mute)}
+.klinks{display:flex;gap:14px;margin-top:12px}.klinks button{border:0;background:none;color:var(--green);font:inherit;font-weight:600;cursor:pointer;padding:0}
+.ksum{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:14px;margin:0}.ksum dt{color:var(--mute)}.ksum dd{margin:0;text-align:right;font-weight:600}
+.kwarn{color:#b3261e;font-size:13px;font-weight:600;margin:12px 0 0}
+.kgold{background:#F6F1DF;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:#5b4a1e;margin:14px 0}
+.kbtns{display:grid;gap:10px}.kbtns .btn{min-height:46px;justify-content:center;display:flex;align-items:center;gap:8px;font-size:15px}
+.kwa{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.kmsg{margin:10px 0 0;font-size:14px}.kmsg.bad{color:#b3261e;font-weight:600}.kmsg.ok{color:#1f6b35;font-weight:600}
+.kempty{background:#fff;border:1px dashed #cfd9c7;border-radius:16px;padding:40px;text-align:center;color:var(--mute)}
+.kclr{color:#b3261e!important}
+@media(max-width:1180px){.kp{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.kt thead{display:none}.kt,.kt tbody,.kt tr,.kt td{display:block;width:100%;box-sizing:border-box}.kt{border:0;background:none}
+ .kt tr{background:#fff;border:1px solid #E3E6DA;border-radius:16px;margin-bottom:12px;padding:12px;display:grid;grid-template-columns:70px 1fr;gap:6px 12px}
+ .kt td{border:0;padding:0}.kt td.kc1{grid-row:span 2}.kt td[data-l]{display:flex;justify-content:space-between;align-items:center;gap:10px;grid-column:1/-1}
+ .kt td[data-l]::before{content:attr(data-l);color:var(--mute);font-size:13px}.kt td.kc2,.kt td.kc3{grid-column:2}.kt td.kac{grid-column:1/-1;padding-top:8px}.kt td.kac .kact{justify-content:flex-end}.kt td[data-l="Colour"]{justify-content:space-between}.kin{max-width:60%}}
+</style>`);
+const cartPage = () => {
+  const root = document.getElementById('cartRoot'); if (!root) return;
+  const ALx = A(); const head = ALx.head || ((t, s) => `<h1>${t}</h1><p>${s}</p>`);
+  const n = pieces(), d = CART.length, cu = custOf(), rates = ALx.rates ? ALx.rates() : {};
+  const missing = CART.filter((c, i) => needSize(c) && !c.size);
+  const prices = CART.map(c => Number(full(c).price) || 0), allP = CART.length && prices.every(p => p > 0);
+  const total = allP ? CART.reduce((a, c, i) => a + prices[i] * c.qty, 0) : 0;
+  const ty = cu ? (['Private', 'Wholesale', 'Both'].includes(cu.customer_type) ? cu.customer_type : cu.customer_type ? 'Private' : '') : '';
+  const BG = {Private: '/badges/p-off.webp', Wholesale: '/badges/w-off.webp', Both: '/badges/b.webp'};
+  const ph = i => { const u = ALx.photo && i.photo_path ? ALx.photo(i.photo_path) : URLS[i.photo_path]; return u ? `<img src="${h(u)}" alt="">` : '<span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b5b5b5" stroke-width="1.5"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>Photo</span>'; };
+  const rows = CART.map((c, ix) => { const i = full(c), so = sizeOpts(i), bad = (MISS.has(ix) || false) && !c.size; const col = i.color || '';
+    return `<tr data-ix="${ix}"><td class="kc1"><div class="kim">${ph(i)}</div></td><td class="kc2"><b>${h(i.sku)}</b></td>
+     <td class="kc3 kpr"><b>${h(i.category || '—')}</b><small>${h(i.name || '')}</small></td>
+     <td data-l="Metal">${h(i.karat || '—')}</td><td data-l="Colour">${col ? `<span class="kdot" style="background:${DOT[col] || '#ccc'}"></span>${h(col)}` : '—'}</td>
+     <td data-l="Size">${so ? `<select class="ksz${!c.size ? ' bad' : ''}" data-ksz aria-label="Size for ${h(i.sku)}"><option value="">Choose</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>` : '—'}</td>
+     <td data-l="Qty"><div class="kq"><button type="button" data-kq="-1"${c.qty <= 1 ? ' disabled' : ''} aria-label="One less">&minus;</button><span>${c.qty}</span><button type="button" data-kq="1"${c.qty >= 20 ? ' disabled' : ''} aria-label="One more">+</button></div></td>
+     <td data-l="Ref"><input class="kin" data-kf="ref" value="${h(c.ref || '')}" maxlength="60" aria-label="Ref for ${h(i.sku)}"></td>
+     <td data-l="Notes"><input class="kin" data-kf="note" value="${h(c.note || '')}" maxlength="200" aria-label="Notes for ${h(i.sku)}"></td>
+     <td class="kac"><div class="kact"><button type="button" class="btn kgo" data-kord>Order</button>${i.id ? `<button type="button" class="btn kico" data-kedit="${i.id}" title="Edit product" aria-label="Edit product ${h(i.sku)}">✎</button>` : ''}<button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>`; }).join('');
+  const list = PICK ? ((ALx.customers && ALx.customers()) || []).filter(c => [c.name, c.phone, c.city].join(' ').toLowerCase().includes(PQ.toLowerCase())).slice(0, 40) : [];
+  root.innerHTML = head('Cart', `${d} design${d === 1 ? '' : 's'} · ${pcs(n)}. Choose a customer, check sizes, then create the order.`, `<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn kwhite" data-kback>← Continue browsing</button>${n ? `<button type="button" class="btn kclr" data-kclr>🗑 Clear cart</button>` : ''}</div>`, [['dashboard', 'Dashboard']]) +
+   (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Image</th><th>Code</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+     <div class="knote"><label for="kNote">Note for this order (optional)</label><textarea id="kNote" maxlength="1000" placeholder="Engraving, changes, delivery date…">${h(NOTE)}</textarea></div></div>
+     <aside><div class="kbox"><h3>Customer</h3>${cu ? `<div class="kcu"><span class="cav ${ty === 'Wholesale' ? 'w' : 'p'}">${h(ini2(cu.name))}</span><div class="ccn"><b>${h(cu.name)}</b><small>${h(ty || 'No type')} · <span dir="ltr">${h(cu.phone || 'No phone')}</span></small></div>${BG[ty] ? `<img class="ccb" src="${BG[ty]}" alt="${ty}">` : ''}</div>` : '<p class="muted" style="margin:0">No customer chosen yet.</p>'}
+      <div class="klinks"><button type="button" data-kpick>${cu ? 'Change customer' : 'Choose customer'} ▾</button><button type="button" data-knew>+ New contact</button></div>
+      ${PICK ? `<div class="kpick"><input id="kPq" type="search" placeholder="Search name, phone or city" value="${h(PQ)}" autocomplete="off"><ul>${list.map(c => `<li><button type="button" data-kc="${c.id}"><span>${h(c.name)}</span><small dir="ltr">${h(c.phone || '')}</small></button></li>`).join('') || '<li class="muted" style="padding:10px">No contacts match.</li>'}</ul></div>` : ''}</div>
+     <div class="kbox"><h3>Summary</h3><dl class="ksum"><dt>Designs</dt><dd>${d}</dd><dt>Pieces</dt><dd>${n}</dd><dt>Total</dt><dd>${allP ? '₪' + Math.round(total).toLocaleString('en-US') : 'Price on request'}</dd></dl>
+      ${missing.length ? `<p class="kwarn">⚠ ${missing.length} piece${missing.length === 1 ? '' : 's'} need${missing.length === 1 ? 's' : ''} a size (${h(missing.map(c => c.sku).join(', '))})</p>` : ''}
+      <p class="kgold">Prices follow the day's gold price (${rates.gold ? '$' + Number(rates.gold).toFixed(2) : '$—'} / g today). The order is saved as “New request” in Orders.</p>
+      <div class="kbtns"><button type="button" class="btn kgo" data-kall>Create order for all · ${pcs(n)}</button><button type="button" class="btn kwa" data-kwa>${WAI2}Send to customer on WhatsApp</button><button type="button" class="btn" data-kcat>Add to customer's catalogue link</button></div>
+      ${MSG ? `<p class="kmsg ${MSG.k}">${MSG.t}</p>` : ''}</div></aside></div>`
+    : `<div class="kempty" style="margin-top:22px">${MSG ? `<p class="kmsg ${MSG.k}" style="margin:0 0 10px">${MSG.t}</p>` : ''}The cart is empty.<br>Press “+ Add to cart” on a piece in Inventory or Catalogue.</div>`);
+  const need = CART.map(c => full(c).photo_path).filter(p => p && ALx.photo && !ALx.photo(p));
+  if (need.length && ALx.signPhotos && !cartPage._s) { cartPage._s = 1; ALx.signPhotos(need).then(() => { cartPage._s = 0; if (document.getElementById('cartRoot')) cartPage(); }); }
+};
+const say = (t, k) => { MSG = {t, k: k || 'bad'}; cartPage(); };
+const check = lines => {
+  if (!custOf()) return 'Choose a customer first.';
+  const m = lines.filter(c => needSize(c) && !c.size); if (m.length) { MISS = new Set(m.map(c => CART.indexOf(c))); return 'Choose a size for ' + m.map(c => c.sku).join(', ') + '.'; }
+  return '';
+};
+const createOrder = async lines => {
+  const why = check(lines); if (why) return say(why);
+  const ALx = A(), cu = custOf();
+  const pr = lines.map(c => Number(full(c).price) || 0), allP = pr.every(p => p > 0);
+  const rec = {customer_id: cu.id, status: 'New request', source: 'cart', description: lines.map(c => c.sku).join(', '), notes: NOTE || null,
+    request: lines.map(c => ({sku: c.sku, qty: c.qty, size: c.size || '', ref: c.ref || '', note: c.note || ''})), total: allP ? lines.reduce((a, c, i) => a + pr[i] * c.qty, 0) : 0};
+  const {data, error} = await ALx.sb.from('orders').insert(rec).select('id').single();
+  if (error) return say('Could not create the order: ' + error.message);
+  const gone = new Set(lines); CART = CART.filter(c => !gone.has(c)); if (!CART.length) NOTE = ''; MISS = new Set(); save2(); sync();
+  await ALx.load('orders');
+  say(`Order #${data.id} created ✓ <a href="#orders">Open Orders</a>`, 'ok');
+};
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#cartRoot')) return;
+  const tr = e.target.closest('tr[data-ix]'), ix = tr ? +tr.dataset.ix : -1;
+  if (e.target.closest('[data-kback]')) { if (history.length > 1) history.back(); else location.hash = '#inventory'; return; }
+  if (e.target.closest('[data-kclr]')) { if (confirm(`Remove all ${pcs(pieces())} from the cart?`)) { CART = []; NOTE = ''; MISS = new Set(); MSG = null; save2(); sync(); cartPage(); } return; }
+  const q = e.target.closest('[data-kq]'); if (q && ix >= 0) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.kq)); save2(); sync(); return cartPage(); }
+  if (e.target.closest('[data-krm]') && ix >= 0) { CART.splice(ix, 1); MISS = new Set(); save2(); sync(); return cartPage(); }
+  const ed = e.target.closest('[data-kedit]'); if (ed) { const it = (A().allItems() || []).find(x => String(x.id) === ed.dataset.kedit); if (it) A().openForm('items', it); return; }
+  if (e.target.closest('[data-kord]') && ix >= 0) return createOrder([CART[ix]]);
+  if (e.target.closest('[data-kall]')) return createOrder(CART.slice());
+  if (e.target.closest('[data-kpick]')) { PICK = !PICK; cartPage(); const i = document.getElementById('kPq'); if (i) i.focus(); return; }
+  if (e.target.closest('[data-knew]')) { A().openForm('customers'); return; }
+  const kc = e.target.closest('[data-kc]'); if (kc) { CUST = +kc.dataset.kc; PICK = false; PQ = ''; MSG = null; save2(); return cartPage(); }
+  if (e.target.closest('[data-kwa]')) {
+    const cu = custOf(); if (!cu) return say('Choose a customer first.'); const wa = waNum2(cu.phone); if (!wa) return say('This customer has no phone number.');
+    const txt = `Hi ${cu.name}, here are the pieces we prepared for you:\n` + CART.map(c => { const i = full(c); return `${c.sku} · ${i.category || ''} · qty ${c.qty}${c.size ? ' · size ' + c.size : ''}`; }).join('\n');
+    window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(txt), '_blank', 'noopener'); return;
+  }
+  if (e.target.closest('[data-kcat]')) {
+    const cu = custOf(); if (!cu) return say('Choose a customer first.');
+    const ALx = A(); const {data: cc} = await ALx.sb.from('customer_catalogues').select('id,items,expires_at,show_prices').eq('customer_id', cu.id).maybeSingle();
+    if (!cc || (cc.expires_at && new Date(cc.expires_at) <= new Date())) return say(`This customer has no catalogue link. <button type="button" class="btn" data-mk="${cu.id}" style="margin-left:8px">Create catalogue</button>`);
+    const have = new Set((cc.items || []).map(x => x.sku)), add = CART.filter(c => !have.has(c.sku));
+    if (!add.length) return say('All these pieces are already in ' + h(cu.name) + "'s catalogue.", 'ok');
+    const paths = add.map(c => full(c).photo_path).filter(Boolean), long = {};
+    if (paths.length) { const {data: su} = await ALx.sb.storage.from('item-photos').createSignedUrls(paths, 60 * 60 * 24 * 365); (su || []).forEach(x => { if (x.signedUrl) long[x.path] = x.signedUrl; }); }
+    const snapC = add.map(c => { const i = full(c); return {sku: i.sku, title: title(i), metal: metal(i), stones: i.stones || '', size: i.size || '', price: cc.show_prices && Number(i.price) > 0 ? Number(i.price) : null, photo: long[i.photo_path] || null}; });
+    const {error} = await ALx.sb.from('customer_catalogues').update({items: [...(cc.items || []), ...snapC], updated_at: new Date().toISOString()}).eq('id', cc.id);
+    if (error) return say('Could not update the catalogue: ' + error.message);
+    return say(`${add.length} piece${add.length === 1 ? '' : 's'} added to ${h(cu.name)}'s catalogue link ✓`, 'ok');
+  }
+});
+document.addEventListener('change', e => { const s = e.target.closest('#cartRoot [data-ksz]'); if (!s) return; const ix = +s.closest('tr').dataset.ix; CART[ix].size = s.value; save2(); cartPage(); });
+document.addEventListener('input', e => {
+  if (!e.target.closest('#cartRoot')) return;
+  if (e.target.id === 'kNote') { NOTE = e.target.value.slice(0, 1000); save2(); return; }
+  if (e.target.id === 'kPq') { PQ = e.target.value; const pos = e.target.selectionStart; cartPage(); const i = document.getElementById('kPq'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return; }
+  const f = e.target.closest('[data-kf]'); if (f) { const ix = +f.closest('tr').dataset.ix; CART[ix][f.dataset.kf] = f.value; save2(); }
+});
+window.addEventListener('al:cart', () => { MSG = null; MISS = new Set(); sync(); cartPage(); });
 const view = document.getElementById('view');
 if (view) { new MutationObserver(hook).observe(view, {childList: true}); new MutationObserver(invCards).observe(view, {childList: true, subtree: true}); }
 hook();

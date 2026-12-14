@@ -459,6 +459,7 @@ const V = {
  },
  /* BOM (Albert, Dec 12): bom.js draws this page */
  bom() { return '<div id="bomRoot"><p class="muted">Loading…</p></div>'; },
+ cart() { return '<div id="cartRoot"><p class="muted" style="padding:40px 0">Loading the cart…</p></div>'; },   /* Dec 14 (Albert): full Cart page, drawn by catpv.js (same CART) */
  changes() {
   return head('Changes', 'Every change to this app: what changed, when it went live and who approved it.') + '<div id="chg" style="margin-top:18px"><p class="muted">Loading…</p></div>';
  },
@@ -657,6 +658,7 @@ const after = {
   draw(); loadCat();
  },
  bom() { window.dispatchEvent(new CustomEvent('al:bom')); },
+ cart() { window.dispatchEvent(new CustomEvent('al:cart')); },
  async changes() {
   const {data, error} = await sb.from('app_changes').select('*').order('created_at', {ascending: false});
   const el = $('#chg'); if (!el) return;
@@ -712,7 +714,8 @@ window.addEventListener('hashchange', show);
 /* BOM (Dec 12): read-only view of what bom.js needs. Nothing here can change the app's data. */
 window.ALX = Object.freeze({me: () => ({email: ME.email, admin: ME.admin, ro: ME.ro, sees: ME.sees ? ME.sees.slice() : null}), rates: () => ({gold: R.gold, usd: R.usd}),
   items: () => S.items, photo: p => PHOTO[p], signPhotos, head, show, preview: () => !!PV,
-  customers: () => S.customers, lists: () => S.contact_lists, load, sb, toast});   /* Dec 14: used by bulklists.js */
+  customers: () => S.customers, lists: () => S.contact_lists, load, sb, toast,
+  orders: () => S.orders, openForm, allItems: () => S.items});   /* Dec 14: cart page */   /* Dec 14: used by bulklists.js */
 /* every minute: quietly check for team details sent back, so the bell updates without a refresh */
 setInterval(async () => {
   if (!ME.admin || $('#appScreen').hidden) return;
