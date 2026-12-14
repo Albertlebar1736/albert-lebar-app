@@ -206,7 +206,7 @@ const build = async () => {
  <label class="fld"><span>Notes</span><textarea id="tmNotes" rows="1" placeholder="Anything else">${h(r.notes)}</textarea></label>
  <p class="terr" id="tmErr"></p>
  <div class="tact">${isNew || owner ? '' : `<button type="button" class="tb rm" id="tmRm">Remove</button><button type="button" class="tb" id="tmAct">${active ? 'Deactivate' : 'Activate'}</button>`}<span class="sp"></span>
-  <a class="tb ic" id="tmMail" aria-label="Send email in Gmail" title="Send email in Gmail" target="_blank" rel="noopener" href="${r.email ? h(gm(r.email, r.name)) : '#'}">${ICON.mail}</a><a class="tb ic" id="tmWa" aria-label="WhatsApp" title="WhatsApp" target="_blank" rel="noopener" href="#">${ICON.wa}</a>
+  <a class="tb ic" id="tmMail" aria-label="Send email in Gmail" title="Send email in Gmail" target="_blank" rel="noopener" href="${r.email ? h(gm(r.email, r.name)) : '#'}">${ICON.mail}</a><a class="tb ic" id="tmWa" aria-label="Send invite on WhatsApp" title="Send invite on WhatsApp" target="_blank" rel="noopener" href="#">${ICON.wa}</a>
   <button type="button" class="tb" id="tmCancel">Cancel</button><button class="tb sv" id="tmSave">Save</button></div>
 </div>`;
   building = false;
@@ -227,7 +227,7 @@ const build = async () => {
   const ccShow = () => { const k = $('#tmCcSel').value; $('#tmCc .ccv').innerHTML = flag(k) + '+' + k; };
   $('#tmCcSel').onchange = ccShow; ccShow();
   const waUrl = () => { let d = $('#tmPhone').value.replace(/\D/g, ''); if (!d) return '#'; d = d.replace(/^0+/, ''); return 'https://wa.me/' + $('#tmCcSel').value + d; };
-  const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl(); const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
+  const upd = () => { if ($('#tmAskWa')) { const w = waUrl(), e2 = $('#tmEmail').value.trim(); $('#tmAskWa').href = w === '#' ? '#' : w + '?text=' + encodeURIComponent(askTxt($('#tmName').value)); $('#tmAskMail').href = e2 ? askMail(e2, $('#tmName').value) : '#'; } $('#tmWa').href = waUrl() === '#' ? '#' : waUrl() + '?text=' + encodeURIComponent(invite($('#tmName').value, $('#tmEmail').value.trim()));   /* Dec 14 (Albert): WhatsApp now sends the same invite as the email */ const e = $('#tmEmail').value.trim(); $('#tmMail').href = e ? gm(e, $('#tmName').value) : '#'; $('#tmSgn span').textContent = 'Google · ' + (e || 'email above'); };
   ['#tmPhone', '#tmEmail', '#tmCcSel', '#tmName'].forEach(s => $(s).addEventListener('input', upd)); $('#tmCcSel').addEventListener('change', upd); upd();
   ['#tmAskWa', '#tmAskMail'].forEach(k => $(k) && $(k).addEventListener('click', () => { if ($(k).getAttribute('href') !== '#' && email) db.from('staff').update({details_asked_at: new Date().toISOString()}).eq('email', email).then(() => {}, () => {}); }));
   Object.entries(DEP).forEach(([k, [need]]) => { const par = form.querySelector('#' + sid(need)), ch = form.querySelector('#' + sid(k));
