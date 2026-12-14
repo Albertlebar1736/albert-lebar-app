@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Albert Lebar · Your Catalogue</title>
-<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/c.webmanifest?v=1">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Albert Lebar">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -299,6 +306,14 @@ main .card .tx{padding:16px;border-top:0}
  .kctl{margin-top:10px}
  .kform{padding:20px 18px}.kfa .kgo{width:100%}
 }
+/* Dec 14: Add to my phone */
+.addhome{display:inline-flex;align-items:center;gap:7px;margin:16px auto 0;padding:7px 16px;border:1px solid #9C814D;border-radius:999px;background:transparent;color:#7a6338;font:500 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+.addhome[hidden]{display:none}
+#homeTip{background:#fff!important;margin:auto;inset:0;position:fixed;height:fit-content;box-shadow:0 18px 50px rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:340px;width:calc(100% - 40px);font:400 15px/1.55 Inter,system-ui,sans-serif;color:var(--ink)}
+#homeTip::backdrop{background:rgba(0,0,0,.35)}
+#homeTip h3{font:600 22px/1.2 'Cormorant Garamond',Georgia,serif;margin:0 0 10px}
+#homeTip ol{margin:0 0 16px;padding-left:20px}#homeTip li{margin:4px 0}
+#homeTip .htok{display:block;margin-left:auto;padding:8px 22px;border:0;border-radius:8px;background:#141414;color:#fff;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -307,6 +322,7 @@ main .card .tx{padding:16px;border-top:0}
   <p class="tag"><span>Fine Jewellery</span><span>Diamond Exchange · Ramat Gan</span></p>
   <hr class="rule">
   <p class="for" id="for"></p>
+  <button type="button" class="addhome" id="addhome" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v7M9 12l3 3 3-3"/></svg>Add to my phone</button>
   <button type="button" class="bag" id="bag" hidden aria-label="Your selection, 0 pieces" title="Your selection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="bdg" id="bagN" hidden>0</span></button>
 </header>
 <main id="main"><p class="msg">Loading your catalogue…</p></main>
@@ -315,6 +331,7 @@ main .card .tx{padding:16px;border-top:0}
 <dialog id="cart" aria-labelledby="cTitle"></dialog>
 <dialog id="vw" aria-label="Piece details"></dialog>
 <div id="flash" role="status" aria-live="polite"></div>
+<dialog id="homeTip" aria-labelledby="htTitle"><h3 id="htTitle">Add to your phone</h3><div id="htBody"></div><button type="button" class="htok" onclick="this.closest('dialog').close()">OK</button></dialog>
 <dialog id="zoom"><img id="zimg" alt=""></dialog>
 <script>
 (() => {
@@ -325,7 +342,11 @@ const main = document.getElementById('main');
 const fail = m => { main.innerHTML = `<p class="msg">${m}</p>`; };
 /* Dec 9: "Preview" in the app shows this same page in a frame, with the pieces the team picked. No sign-in, and nothing is sent. */
 const PREVIEW = new URLSearchParams(location.search).get('preview') === '1' && window.parent !== window;
+/* Dec 14 (Albert): the catalogue can be added to the customer's home screen with its own icon.
+   The home-screen icon opens /c.html, so remember this customer's link and open it again from there. */
+if (!PREVIEW && !new URLSearchParams(location.search).get('c')) { try { const last = localStorage.getItem('alcat_last'); if (/^[0-9a-f-]{36}$/i.test(last || '')) { location.replace('/c.html?c=' + last); return; } } catch (e) {} }
 const token = PREVIEW ? 'preview' : new URLSearchParams(location.search).get('c') || '';
+if (!PREVIEW && /^[0-9a-f-]{36}$/i.test(token)) { try { localStorage.setItem('alcat_last', token); } catch (e) {} }
 if (!PREVIEW && !/^[0-9a-f-]{36}$/i.test(token)) return fail('This catalogue link is not valid.');
 const KEY = 'alcat_' + token;
 const store = {get: () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
@@ -750,6 +771,26 @@ main.addEventListener('keydown', e => { const p = e.target.closest('.card .ph[da
 document.addEventListener('pointerdown', e => { const b = e.target.closest('.ph[data-sku]'); sw = b && !e.target.closest('.ar') ? {b, x: e.clientX, y: e.clientY} : null; });
 document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, b = sw.b; sw = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) && (PH[b.dataset.sku] || []).length > 1) { moved = true; setPh(b, +b.dataset.n + (dx < 0 ? 1 : -1)); setTimeout(() => { moved = false; }, 50); } });
 
+})();
+</script>
+<script>
+/* Dec 14 (Albert): "Add to my phone" puts the catalogue on the customer's home screen with the Albert Lebar icon */
+(() => {
+  const b = document.getElementById('addhome'); if (!b) return;
+  const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (inApp || window.parent !== window) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const mobile = ios || /android/i.test(navigator.userAgent);
+  let evt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); evt = e; b.hidden = false; });
+  window.addEventListener('appinstalled', () => { b.hidden = true; });
+  if (mobile) b.hidden = false;
+  const tip = html => { document.getElementById('htBody').innerHTML = html; document.getElementById('homeTip').showModal(); };
+  b.onclick = async () => {
+    if (evt) { evt.prompt(); const r = await evt.userChoice.catch(() => null); evt = null; if (r && r.outcome === 'accepted') b.hidden = true; return; }
+    if (ios) return tip('<ol><li>Open this link in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="ico">&#x2B06;&#xFE0E;</span> at the bottom.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>');
+    tip('<ol><li>Tap the menu <b>&#8942;</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li></ol>');
+  };
 })();
 </script>
 </body>
