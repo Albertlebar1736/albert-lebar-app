@@ -3,7 +3,7 @@
    The filter keeps its normal look. Tapping it opens a list with a tick box per option.
    The ticked values live in window.MSEL[<select id>]; app.js filters with them. */
 (() => {
-const IDS = ['fk', 'fc', 'fz', 'fa', 'fst', 'cl'];   // cl: Contacts List filter (Dec 13)
+const IDS = ['fk', 'fc', 'fz', 'fa', 'fst', 'cl', 'pk', 'pc', 'pz', 'pa', 'pst', 'xk', 'xc', 'xz'];   // x*: customer catalogue (c.html), Dec 14   // cl: Contacts List filter (Dec 13); p*: Catalogue page filters, same as Inventory (Dec 14)
 window.MSEL = window.MSEL || {};
 const st = document.createElement('style');
 st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min(320px,92vw);max-height:min(360px,60vh);overflow:hidden;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,20,.18);padding:6px 0;font-size:15px}
@@ -81,7 +81,7 @@ const open = sel => {
     else if (e.target.closest('[data-all]')) { window.MSEL[sel.id] = opts(sel); paint(sel); changed(sel); }   // Dec 13 (Albert): "Select all" ticks every option
   });
 };
-const isF = el => el && el.tagName === 'SELECT' && IDS.includes(el.id) && el.closest('#view');
+const isF = el => el && el.tagName === 'SELECT' && IDS.includes(el.id) && el.closest('#view, .fb');
 document.addEventListener('mousedown', e => { if (isF(e.target)) { e.preventDefault(); e.target.focus(); open(e.target); } else if (panel && !panel.contains(e.target)) close(); }, true);
 document.addEventListener('touchstart', e => { if (panel && !panel.contains(e.target) && !isF(e.target)) close(); }, {capture: true, passive: true});
 document.addEventListener('touchend', e => { if (isF(e.target)) { e.preventDefault(); open(e.target); } }, {capture: true, passive: false});
@@ -92,9 +92,9 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => { close(); relabel(); });
 window.addEventListener('scroll', e => { if (panel && !panel.contains(e.target)) close(); }, true);
 /* a new page clears the ticks; Inventory redraws keep them */
-window.addEventListener('hashchange', () => { const h = location.hash; IDS.forEach(id => { if (id === 'cl' ? !/^#customers\b/.test(h) : !/^#inventory\b/.test(h)) window.MSEL[id] = []; }); close(); });
-const relabel = () => IDS.forEach(id => { const s = document.getElementById(id); if (s && s.closest('#view')) { label(s); s.setAttribute('aria-haspopup', 'listbox'); } });
-const view = document.getElementById('view');
+window.addEventListener('hashchange', () => { const h = location.hash; IDS.forEach(id => { if (id[0] === 'x') return; if (id === 'cl' ? !/^#customers\b/.test(h) : id[0] === 'p' ? !/^#catalogue\b/.test(h) : !/^#inventory\b/.test(h)) window.MSEL[id] = []; }); close(); });
+const relabel = () => IDS.forEach(id => { const s = document.getElementById(id); if (s && s.closest('#view, .fb')) { label(s); s.setAttribute('aria-haspopup', 'listbox'); } });
+const view = document.getElementById('view') || document.getElementById('main');   // main: customer catalogue (Dec 14)
 if (view) new MutationObserver(relabel).observe(view, {childList: true, subtree: true});
 relabel();
 })();

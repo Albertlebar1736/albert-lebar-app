@@ -27,10 +27,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cpv .dt{font-size:17px;color:#3a3a3a;margin-top:10px}
 .cpv .pr{font-weight:500;font-size:21px;margin-top:12px;color:#9a7b2f}
 .cpv .ask{font-style:italic;font-size:17px;margin-top:12px;color:#6b6b6b}
-.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(100px,1fr)) minmax(180px,2.2fr) auto}
+.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(5,minmax(96px,1fr)) minmax(170px,2fr) auto}
 .phead .pacts .invbar.cpvbar .cpvcur select{min-width:130px}
 @media(max-width:900px){.phead .pacts .invbar.cpvbar{grid-template-columns:1fr 1fr}.phead .pacts .invbar.cpvbar .sq{grid-column:1/-1}}
-@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:3/5}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
+@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:2/5}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
 .cpv .fb{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(120px,1fr));gap:12px;margin:0 0 18px;align-items:end;font-family:Inter,system-ui,sans-serif}
 .cpv .fb label{display:grid;gap:4px;font-size:12px;color:#6b6b6b}
 .cpv .fb input,.cpv .fb select{min-height:42px;border:1px solid #e7e2d6;border-radius:8px;background:#fff;padding:0 10px;font:400 15px Inter,system-ui,sans-serif;color:#141414}
@@ -218,8 +218,31 @@ let token = 0;
 const F = {q: '', k: '', c: '', a: '', z: ''};
 const opts = (vals, all) => `<option value="">${all}</option>` + vals.map(v => `<option${v ? '' : ' value=""'}>${h(v)}</option>`).join('');
 const uniq = (arr, num) => [...new Set(arr.filter(Boolean))].sort((x, y) => num ? String(x).localeCompare(String(y), undefined, {numeric: true}) : String(x).localeCompare(String(y)));
-const match = i => (!F.k || (i.catalogue || 'Lebar') === F.k) && (!F.c || i.category === F.c) && (!F.a || (i.audience || 'Hidden') === F.a) && (!F.z || String(i.size) === F.z)
-  && (!F.q || [i.sku, title(i), i.stones, i.karat, i.color].join(' ').toLowerCase().includes(F.q));
+/* Dec 14 (Albert): "Catalogue filter same as inventory" — Catalogue, Description, Size, Customer type, Status, Search,
+   each a tick-box list (msel.js keeps the ticks in window.MSEL), and the same size charts as Inventory */
+let PST = null;   // item id -> Set of piece statuses (from Stock)
+const mv = id => ((window.MSEL || {})[id] || []).slice();
+const SC = () => window.SIZE_CHARTS || {};
+const zRow = i => { const c = SC(); return i.category === 'Rings' && c.ringRow ? c.ringRow(i.size) : i.category === 'Bracelets' && c.braceletRow ? c.braceletRow(i.size) : i.category === 'Pendants' && c.pendantRow ? c.pendantRow(i.size) : null; };
+const match = i => {
+  const k = mv('pk'), c = mv('pc'), a = mv('pa'), z = mv('pz'), st = mv('pst');
+  const zOk = !z.length || z.includes(i.size) || (() => { const r = zRow(i); return !!r && z.includes(r.label); })();
+  return (!k.length || k.includes(i.catalogue || 'Lebar')) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && zOk
+    && (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x))))
+    && (!F.q || [i.sku, title(i), i.stones, i.karat, i.color, i.category].join(' ').toLowerCase().includes(F.q));
+};
+const sizeList = items => {
+  const c = mv('pc'), ch = SC(), rings = c.includes('Rings'), brace = c.includes('Bracelets'), pend = c.includes('Pendants');
+  const chart = cat => (rings && cat === 'Rings') || (brace && cat === 'Bracelets') || (pend && cat === 'Pendants');
+  const plain = [...new Set(items.filter(i => (!c.length || c.includes(i.category)) && !chart(i.category)).map(i => i.size && String(i.size)).filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
+  return [...(rings && ch.RING_SIZES ? ch.RING_SIZES.map(r => r.label) : []), ...(brace && ch.BRACELET_SIZES ? ch.BRACELET_SIZES.map(r => r.label) : []), ...(pend && ch.PENDANT_SIZES ? ch.PENDANT_SIZES.map(r => r.label) : []), ...plain];
+};
+const fillSizes = items => {
+  const fz = document.getElementById('pz'); if (!fz) return;
+  const zs = sizeList(items), have = [...fz.options].slice(1).map(o => o.value);
+  if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); }
+  if (window.MSEL && window.MSEL.pz) window.MSEL.pz = window.MSEL.pz.filter(v => zs.includes(v));
+};
 const drawGrid = (g, items, cur) => {
   const r = items.filter(match), box = g.querySelector('.res'); if (!box) return;
   CUR_ITEMS = items;
@@ -241,16 +264,20 @@ const render = async g => {
      Category, Description, Size, Customer type, Search, then the currency */
   const pa = document.querySelector('#view>.phead .pacts');
   const bar = document.createElement('div'); bar.className = 'invbar cpvbar';
-  bar.innerHTML = `<label class="fl"><span>Category</span><select data-f="k">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'All')}</select></label>
-   <label class="fl"><span>Description</span><select data-f="c">${opts(uniq(items.map(i => i.category)), 'All')}</select></label>
-   <label class="fl"><span>Size</span><select data-f="z">${opts(uniq(items.map(i => i.size && String(i.size)), true), 'All')}</select></label>
-   <label class="fl"><span>Customer type</span><select data-f="a">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'All')}</select></label>
+  const IST = ['Available', 'Reserved', 'On approval', 'Sold', 'In workshop'];   // same as Inventory / Stock
+  bar.innerHTML = `<label class="fl"><span>Catalogue</span><select id="pk">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'Select')}</select></label>
+   <label class="fl"><span>Description</span><select id="pc">${opts(uniq(items.map(i => i.category)), 'Select')}</select></label>
+   <label class="fl"><span>Size</span><select id="pz">${opts(sizeList(items), 'Select')}</select></label>
+   <label class="fl"><span>Customer type</span><select id="pa">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'Select')}</select></label>
+   <label class="fl"><span>Status</span><select id="pst">${opts(IST, 'Select')}</select></label>
    <label class="fl sq"><span>Search</span><input type="search" data-f="q" autocomplete="off" value="${h(F.q)}" aria-label="Search by code or description"></label>
    <label class="fl cpvcur"><span>Prices</span></label>`;
   const curSel = document.getElementById('cur');
   if (curSel) { const old = curSel.closest('.bar'); bar.querySelector('.cpvcur').appendChild(curSel); if (old && !old.children.length) old.remove(); } else bar.querySelector('.cpvcur').remove();
   if (pa) { pa.querySelectorAll('.cpvbar').forEach(x => x.remove()); pa.appendChild(bar); } else g.prepend(bar);
-  bar.querySelectorAll('[data-f]').forEach(el => { if (el.tagName === 'SELECT') el.value = F[el.dataset.f]; el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { F[el.dataset.f] = el.dataset.f === 'q' ? el.value.trim().toLowerCase() : el.value; drawGrid(g, items, cur); }); });
+  bar.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { F.q = el.value.trim().toLowerCase(); drawGrid(g, items, cur); }));
+  ['pk', 'pc', 'pz', 'pa', 'pst'].forEach(id => { const el = document.getElementById(id); el && el.addEventListener('change', () => { if (id === 'pc') fillSizes(items); drawGrid(g, items, cur); }); });
+  if (!PST) db.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data}) => { if (!data) return; PST = new Map(); data.forEach(p => { const v = p.status || 'Available'; if (!PST.has(p.item_id)) PST.set(p.item_id, new Set()); PST.get(p.item_id).add(v); }); if (g.isConnected) drawGrid(g, items, cur); });
   drawGrid(g, items, cur);
 };
 /* ---------- cart preview ---------- */

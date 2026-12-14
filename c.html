@@ -71,6 +71,11 @@ dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;dis
 .fb button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .fb select{min-height:44px;min-width:160px;padding:0 36px 0 16px;border:1px solid var(--line);border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23141414' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;-webkit-appearance:none;appearance:none;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
 .fb select.set{border-color:var(--ink)}
+/* Dec 14: labelled filters like Inventory */
+.fb{align-items:flex-end}.fb .ff{display:flex;flex-direction:column;gap:6px;font:500 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--mute)}
+.fb .ff select{min-width:150px}.fb .fsq input{min-height:44px;width:220px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:#fff;font:400 15px Inter,system-ui,sans-serif;color:var(--ink)}
+@media(max-width:600px){.fb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fb .fsq{grid-column:1/-1}.fb .fsq input{width:100%}.fb .ff select{min-width:0;width:100%}}
+.msp{--green:#7a6338;--bg:#f6f3ea}
 .fe{text-align:center;color:var(--mute);font-size:19px;padding:40px 20px;grid-column:1/-1}
 /* Order request (Albert, Dec 6) */
 .obtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #141414;border-radius:4px;background:#fff;color:#141414;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
@@ -340,6 +345,8 @@ main .card .tx{padding:16px;border-top:0}
 <dialog id="cart" aria-labelledby="cTitle"></dialog>
 <dialog id="vw" aria-label="Piece details"></dialog>
 <div id="flash" role="status" aria-live="polite"></div>
+<script src="/sizecharts.js"></script>
+<script src="/msel.js"></script>
 <dialog id="homeAsk" aria-labelledby="haTitle"><img src="/icon-192.png?v=2" alt="" width="84" height="84"><h3 id="haTitle">Add Catalogue to my phone</h3><ol class="hasteps"><li>Add the app to your phone.</li><li>Open <b>Albert Lebar</b> from your home screen and sign in.</li></ol><button type="button" class="haadd" id="haAdd">Add to my phone</button><button type="button" class="halater" id="haLater">Continue in the browser</button></dialog>
 <dialog id="homeTip" aria-labelledby="htTitle"><h3 id="htTitle">Add to your phone</h3><div id="htBody"></div><button type="button" class="htok" onclick="this.closest('dialog').close()">OK</button></dialog>
 <dialog id="zoom"><img id="zimg" alt=""></dialog>
@@ -409,12 +416,17 @@ const show = d => {
   const plural = t => /s$/i.test(t) ? t : t + 's';
   const opt = (id, label, vals, show) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${vals.map(v => `<option value="${h(v)}">${h(show ? show(v) : v)}</option>`).join('')}</select>`;
   const sizes = uniq('size').sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
-  main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><button type="button" id="fAll" class="on">All</button>${opt('fDesc', 'Description', uniq('title'), plural)}${opt('fSize', 'Size', sizes)}</div>` + `<div class="grid">${d.items.map(i => { PH[i.sku] = i.photo ? [i.photo] : []; return `<article class="card" data-tt="${h(i.title || '')}" data-sz="${h(i.size || '')}">
+  /* Dec 14 (Albert): same filters as Inventory, each a tick-box list (msel.js): Search > Catalogue > Description > Size.
+     Customer type and Status stay team-only. */
+  ITEMS_C = d.items;
+  const cats = [...new Set(d.items.map(i => i.category).filter(Boolean))].sort();
+  const brands = [...new Set(d.items.map(i => i.brand || 'Lebar'))].sort();
+  main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><label class="ff fsq"><span>Search</span><input type="search" id="xq" autocomplete="off" aria-label="Search by code or description"></label><label class="ff"><span>Catalogue</span>${opt('xk', 'Select', brands)}</label><label class="ff"><span>Description</span>${opt('xc', 'Select', cats)}</label><label class="ff"><span>Size</span>${opt('xz', 'Select', xSizes())}</label></div>` + `<div class="grid">${d.items.map(i => { PH[i.sku] = i.photo ? [i.photo] : []; return `<article class="card" data-sku="${h(i.sku)}" data-tt="${h(i.title || '')}" data-sz="${h(i.size || '')}">
       <div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(i.title)} ${h(i.sku)}">${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy" draggable="false">` : '<span class="no">Photo on request</span>'}</div>
       <div class="tx"><div class="tl"><h2><span class="cc">${h(i.sku)} ·</span>${h(clean(i.title) || i.title)}</h2></div>
       <div class="pz">${priceOf(i)}</div>
       <div class="icr"><button type="button" class="ib vw" data-v="${h(i.sku)}" title="View" aria-label="View ${h(i.sku)}">${EYE}</button><button type="button" class="ib ad" data-a="${h(i.sku)}" title="Add to cart" aria-label="Add ${h(i.sku)} to cart">${BAGP}</button></div>
-      </div></article>`; }).join('')}<p class="fe" hidden>No pieces match. Press All to see everything.</p></div>`;
+      </div></article>`; }).join('')}<p class="fe" hidden>No pieces match.</p></div>`;
   CUR = d;
   thumbs(d.items);
   cartReady();
@@ -560,18 +572,33 @@ const thanks = (req, id) => {
   od.scrollTop = 0;
 };
 main.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(b.dataset.o); });
-/* Filter: All, Description, Size (Albert, Dec 6; Dec 7: Description and Size only) */
+/* Filter: Search > Catalogue > Description > Size, tick several values (Albert, Dec 14: same as Inventory) */
+let ITEMS_C = [];
+const mvx = id => ((window.MSEL || {})[id] || []).slice();
+const SCx = () => window.SIZE_CHARTS || {};
+const xSizes = () => {
+  const c = mvx('xc'), ch = SCx(), rings = c.includes('Rings'), brace = c.includes('Bracelets'), pend = c.includes('Pendants');
+  const chart = cat => (rings && cat === 'Rings') || (brace && cat === 'Bracelets') || (pend && cat === 'Pendants');
+  const plain = [...new Set(ITEMS_C.filter(i => (!c.length || c.includes(i.category)) && !chart(i.category)).map(i => i.size && String(i.size)).filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
+  return [...(rings && ch.RING_SIZES ? ch.RING_SIZES.map(r => r.label) : []), ...(brace && ch.BRACELET_SIZES ? ch.BRACELET_SIZES.map(r => r.label) : []), ...(pend && ch.PENDANT_SIZES ? ch.PENDANT_SIZES.map(r => r.label) : []), ...plain];
+};
+const xRow = i => { const c = SCx(); return i.category === 'Rings' && c.ringRow ? c.ringRow(i.size) : i.category === 'Bracelets' && c.braceletRow ? c.braceletRow(i.size) : i.category === 'Pendants' && c.pendantRow ? c.pendantRow(i.size) : null; };
 const filt = () => {
-  const v = id => (main.querySelector('#' + id) || {}).value || '';
-  const t = v('fDesc'), z = v('fSize');
+  const fz = main.querySelector('#xz');
+  if (fz) { const zs = xSizes(), have = [...fz.options].slice(1).map(o => o.value); if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); } if (window.MSEL && window.MSEL.xz) window.MSEL.xz = window.MSEL.xz.filter(v => zs.includes(v)); }
+  const k = mvx('xk'), c = mvx('xc'), z = mvx('xz'), q = ((main.querySelector('#xq') || {}).value || '').trim().toLowerCase();
+  const by = new Map(ITEMS_C.map(i => [i.sku, i]));
   let n = 0;
-  main.querySelectorAll('.card').forEach(el => { el.hidden = (t && el.dataset.tt !== t) || (z && el.dataset.sz !== z); if (!el.hidden) n++; });
-  main.querySelectorAll('.fb select').forEach(x => x.classList.toggle('set', !!x.value));
-  const all = main.querySelector('#fAll'); if (all) all.classList.toggle('on', !t && !z);
+  main.querySelectorAll('.card').forEach(el => {
+    const i = by.get(el.dataset.sku) || {};
+    const zOk = !z.length || z.includes(String(i.size || '')) || (() => { const r = xRow(i); return !!r && z.includes(r.label); })();
+    const ok = (!k.length || k.includes(i.brand || 'Lebar')) && (!c.length || c.includes(i.category)) && zOk && (!q || [i.sku, i.title, i.category, i.metal, i.stones, i.brand].join(' ').toLowerCase().includes(q));
+    el.hidden = !ok; if (ok) n++;
+  });
   const fe = main.querySelector('.fe'); if (fe) fe.hidden = n > 0;
 };
 main.addEventListener('change', e => { if (e.target.closest('.fb select')) filt(); });
-main.addEventListener('click', e => { if (!e.target.closest('#fAll')) return; main.querySelectorAll('.fb select').forEach(x => x.value = ''); filt(); });
+main.addEventListener('input', e => { if (e.target.id === 'xq') filt(); });
 
 /* ---------- Cart (Albert, Dec 8): several pieces in one order request. Prices stay on request; no payment.
    The cart is kept in this browser for this customer's catalogue link, so it is still there when they come back. ---------- */
