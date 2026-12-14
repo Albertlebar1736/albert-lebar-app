@@ -307,6 +307,13 @@ main .card .tx{padding:16px;border-top:0}
  .kform{padding:20px 18px}.kfa .kgo{width:100%}
 }
 /* Dec 14: Add to my phone */
+#homeAsk{background:#fff!important;margin:auto;inset:0;position:fixed;height:fit-content;border:1px solid var(--line);border-radius:18px;padding:28px 24px 20px;max-width:340px;width:calc(100% - 40px);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+#homeAsk::backdrop{background:rgba(0,0,0,.45)}
+#homeAsk img{display:block;margin:0 auto;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+#homeAsk h3{font:600 25px/1.2 'Cormorant Garamond',Georgia,serif;margin:16px 0 6px}
+#homeAsk p{margin:0 0 20px;color:var(--mute)}
+#homeAsk .haadd{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:#141414;color:#fff;font:500 16px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+#homeAsk .halater{display:block;width:100%;margin-top:8px;padding:10px;border:0;background:none;color:var(--mute);font:500 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
 .addhome{display:inline-flex;align-items:center;gap:7px;margin:16px auto 0;padding:7px 16px;border:1px solid #9C814D;border-radius:999px;background:transparent;color:#7a6338;font:500 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
 .addhome[hidden]{display:none}
 #homeTip{background:#fff!important;margin:auto;inset:0;position:fixed;height:fit-content;box-shadow:0 18px 50px rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:340px;width:calc(100% - 40px);font:400 15px/1.55 Inter,system-ui,sans-serif;color:var(--ink)}
@@ -331,6 +338,7 @@ main .card .tx{padding:16px;border-top:0}
 <dialog id="cart" aria-labelledby="cTitle"></dialog>
 <dialog id="vw" aria-label="Piece details"></dialog>
 <div id="flash" role="status" aria-live="polite"></div>
+<dialog id="homeAsk" aria-labelledby="haTitle"><img src="/icon-192.png?v=2" alt="" width="84" height="84"><h3 id="haTitle">Add Albert Lebar to your phone</h3><p>Keep your private catalogue on your home screen, one tap away.</p><button type="button" class="haadd" id="haAdd">Add to my phone</button><button type="button" class="halater" id="haLater">Not now</button></dialog>
 <dialog id="homeTip" aria-labelledby="htTitle"><h3 id="htTitle">Add to your phone</h3><div id="htBody"></div><button type="button" class="htok" onclick="this.closest('dialog').close()">OK</button></dialog>
 <dialog id="zoom"><img id="zimg" alt=""></dialog>
 <script>
@@ -785,6 +793,14 @@ document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clie
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); evt = e; b.hidden = false; });
   window.addEventListener('appinstalled', () => { b.hidden = true; });
   if (mobile) b.hidden = false;
+  /* Dec 14 (Albert): "before he open show add to my phone" — on a phone, ask once when the link is first opened */
+  const ask = document.getElementById('homeAsk'), SEEN = 'alcat_askseen';
+  let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) {}
+  const markSeen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
+  if (mobile && !seen && ask) setTimeout(() => { if (!document.querySelector('dialog[open]')) ask.showModal(); }, 600);
+  document.getElementById('haLater').onclick = () => { markSeen(); ask.close(); };
+  document.getElementById('haAdd').onclick = () => { markSeen(); ask.close(); b.click(); };
+  ask && ask.addEventListener('cancel', markSeen);
   const tip = html => { document.getElementById('htBody').innerHTML = html; document.getElementById('homeTip').showModal(); };
   b.onclick = async () => {
     if (evt) { evt.prompt(); const r = await evt.userChoice.catch(() => null); evt = null; if (r && r.outcome === 'accepted') b.hidden = true; return; }
