@@ -132,9 +132,9 @@ const E = {
   {k:'item',l:'Item or material',req:1},{k:'qty',l:'Quantity',req:1},{k:'reason',l:'Reason',w:1}]},
  customers: {name:'contact', order:'name', fields:[
   {k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
-  {k:'sizes',l:'Sizes',w:1},{k:'lists',l:'Lists',t:'lists'},{k:'notes',l:'Notes',t:'area'}]},
+  {k:'sizes',l:'Sizes',w:1},{k:'lists',l:'Categories',t:'lists'},{k:'notes',l:'Notes',t:'area'}]},   /* Dec 14: one box = Customer type + Categories */
  /* Dec 13 (Albert): "+ Add a list" on Contacts; a contact can be in several lists */
- contact_lists: {name:'list', order:'name', fields:[{k:'name',l:'List name',req:1}]},
+ contact_lists: {name:'category', order:'name', fields:[{k:'name',l:'Category name',req:1}]},
  suppliers: {name:'supplier', order:'name', fields:[
   {k:'name',l:'Supplier',req:1},{k:'supplies',l:'Supplies'},{k:'contact',l:'Contact person'},{k:'phone',l:'Phone'},
   {k:'terms',l:'Terms'},{k:'balance',l:'We owe (₪)',t:'num'},{k:'notes',l:'Notes',t:'area'}]},
@@ -195,10 +195,18 @@ async function load(t) {
 const loadAll = () => Promise.all(Object.keys(E).map(load));
 
 /* ---------- generic form ---------- */
-function fieldHtml(f, v) {
+function fieldHtml(f, v, row, isNew) {
   const id = 'f_' + f.k, req = f.req ? ' required' : '', w = (f.w || f.t === 'area') ? ' w' : '';
   if (f.t === 'bool') return `<label class="f chk${w}"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${f.l}</span></label>`;
-  if (f.t === 'lists') { const L = S.contact_lists || [], have = Array.isArray(v) ? v : []; return `<div class="f w"><span>${f.l}</span><div class="lsel" id="${id}">${L.map(l => `<label class="lchk"><input type="checkbox" value="${esc(l.name)}"${have.includes(l.name) ? ' checked' : ''}><span>${esc(l.name)}</span></label>`).join('') }<button type="button" class="ladd" data-ladd>+ Add a list</button></div></div>`; }
+  if (f.t === 'lists') {   /* Dec 14 (Albert): Edit contact — one box with Customer type (P / W, one only) and Categories (tick many) */
+    const L = (S.contact_lists || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), have = Array.isArray(v) ? v : [];
+    const ct0 = row ? (row.customer_type ?? '') : '', ct = isNew && !ct0 ? 'Private' : ct0;
+    const seg = (val, img, lbl) => `<button type="button" class="ctsb${ct === val ? ' on' : ''}" data-ctv="${val}" aria-pressed="${ct === val}"><img src="${img}" alt="">${lbl}</button>`;
+    return `<div class="f w ctcat"><div class="cch"><b>Customer type</b><small>one only</small></div>
+     <div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', '/badges/p-off.webp', 'Private')}${seg('Wholesale', '/badges/w-off.webp', 'Wholesale')}</div>
+     <div class="cch"><b>Categories</b><small>tick as many as you want</small></div>
+     <div class="lsel" id="${id}">${L.map(l => `<label class="lchk" dir="auto"><input type="checkbox" value="${esc(l.name)}"${have.includes(l.name) ? ' checked' : ''}><span>${esc(l.name)}</span></label>`).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div>`;
+  }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
   if (f.t === 'select') input = `<select id="${id}"${req}>${f.req ? '' : '<option value=""></option>'}${f.o.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(/^\d+k$/.test(o) ? o.toUpperCase() : o)}</option>`).join('')}</select>`;   // Dec 13: 18K in the lists, value stays 18k
@@ -249,11 +257,13 @@ const scrapLog = async () => {
  d.querySelector('#scGr').focus();
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-scrap]')) scrapLog(); });
+/* Dec 14: Customer type segmented control in Edit contact (one only) */
+document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg'); g.dataset.v = b.dataset.ctv; g.querySelectorAll('[data-ctv]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
 /* Dec 13 (Albert): "+ Add a list" inside New / Edit contact: type a name, it is saved and ticked */
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ladd]'); if (!b) return;
  const box = b.closest('.lsel');
- if (!box.querySelector('.lnew')) { b.insertAdjacentHTML('beforebegin', '<span class="lnew"><input type="text" placeholder="List name" aria-label="New list name"><button type="button" class="btn sm" data-lsave>Add</button></span>'); b.hidden = true; box.querySelector('.lnew input').focus(); }
+ if (!box.querySelector('.lnew')) { b.insertAdjacentHTML('beforebegin', '<span class="lnew"><input type="text" placeholder="Category name" aria-label="New category name" dir="auto"><button type="button" class="btn sm" data-lsave>Save</button></span>'); b.hidden = true; box.querySelector('.lnew input').focus(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.lnew')) { e.preventDefault(); e.target.closest('.lnew').querySelector('[data-lsave]').click(); } });
 document.addEventListener('click', async e => {
@@ -263,12 +273,12 @@ document.addEventListener('click', async e => {
  if (!(S.contact_lists || []).some(l => l.name.toLowerCase() === name.toLowerCase())) {
   sv.disabled = true;
   const {error} = await sb.from('contact_lists').insert({name});
-  if (error) { sv.disabled = false; toast('Could not add the list: ' + error.message); return; }
+  if (error) { sv.disabled = false; toast('Could not add the category: ' + error.message); return; }
   await load('contact_lists');
  }
  const nm = ((S.contact_lists || []).find(l => l.name.toLowerCase() === name.toLowerCase()) || {name}).name;
  let ex = [...box.querySelectorAll('input[type=checkbox]')].find(i => i.value === nm);
- if (!ex) { nw.insertAdjacentHTML('beforebegin', `<label class="lchk"><input type="checkbox" value="${esc(nm)}" checked><span>${esc(nm)}</span></label>`); } else ex.checked = true;
+ if (!ex) { nw.insertAdjacentHTML('beforebegin', `<label class="lchk" dir="auto"><input type="checkbox" value="${esc(nm)}" checked><span>${esc(nm)}</span></label>`); } else ex.checked = true;
  nw.remove(); box.querySelector('[data-ladd]').hidden = false;
 });
 function openForm(t, row, preset) {
@@ -276,7 +286,7 @@ function openForm(t, row, preset) {
   row = row || Object.assign({}, preset);
   const f = $('#dlgForm');
   f.innerHTML = `<h2>${isNew ? 'New ' + c.name : 'Edit ' + c.name}</h2>` +
-    c.fields.map(x => fieldHtml(x, row[x.k] ?? (isNew && x.def ? x.def() : (x.t === 'select' && x.req ? x.o[0] : '')))).join('') +
+    c.fields.map(x => fieldHtml(x, row[x.k] ?? (isNew && x.def ? x.def() : (x.t === 'select' && x.req ? x.o[0] : '')), row, isNew)).join('') +
     `<p class="err w" id="fErr" style="grid-column:1/-1;margin:0"></p><div class="dact">${isNew ? '' : '<button type="button" class="btn danger" id="fDel">Delete</button>'}<button type="button" class="btn" id="fCancel">Cancel</button><button class="btn pri" value="save">Save</button></div>`;
   const dlg = $('#dlg'); dlg.showModal();
   $('#fCancel').onclick = () => dlg.close();
@@ -303,7 +313,11 @@ function openForm(t, row, preset) {
         rec[x.k] = path;
         continue;
       }
-      if (x.t === 'lists') { rec[x.k] = el ? [...el.querySelectorAll('input:checked')].map(i => i.value) : (row[x.k] || []); continue; }
+      if (x.t === 'lists') {
+        rec[x.k] = el ? [...el.querySelectorAll('input:checked')].map(i => i.value) : ((row && row[x.k]) || []);
+        const cs = $('#f_ctype'); if (cs && t === 'customers' && cs.dataset.v !== cs.dataset.orig) rec.customer_type = cs.dataset.v || null;   // saved only when changed (empty / Both stay as they are)
+        continue;
+      }
       let v = x.t === 'bool' ? el.checked : el.value.trim();
       if (x.t !== 'bool' && v === '') v = null;
       if (v !== null && (x.t === 'num' || x.t === 'int' || x.t === 'customer')) v = Number(v);
@@ -437,11 +451,11 @@ const V = {
   /* Dec 14 (Albert): Contacts as cards — count boxes, tabs, filters, Cards | List switch (see contacts.css in theme.css) */
   const cities = [...new Set(S.customers.map(c => (c.city || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const cv = (() => { try { return localStorage.getItem('al_contacts_view') || 'cards'; } catch (e) { return 'cards'; } })();
-  return head('Contacts', 'Customers, sizes, catalogues and order history.', `<div class="ib2s" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn cout" data-add="contact_lists">+ Add a list</button>${addBtn('customers', 'Add contact')}</div>`) +
+  return head('Contacts', 'Customers, sizes, catalogues and order history.', `<div class="ib2s" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn cout" data-add="contact_lists">+ New category</button>${addBtn('customers', 'Add contact')}</div>`) +
   `<div class="ckpis" id="ckpis"></div>` +
   `<div class="ctabs" id="ctabs" role="tablist"></div>` +
   `<div class="cfrow"><input id="cq" type="search" placeholder="Search name, phone or city" aria-label="Search customers">
-   <label class="cdd"><span>List:</span><select id="cl" aria-label="List" data-empty="All"><option value="">All</option>${(S.contact_lists || []).map(l => `<option>${esc(l.name)}</option>`).join('')}</select></label>
+   <label class="cdd"><span>Category:</span><select id="cl" aria-label="Category" data-empty="All"><option value="">All</option>${(S.contact_lists || []).map(l => `<option>${esc(l.name)}</option>`).join('')}</select></label>
    <label class="cdd"><span>City:</span><select id="ccity" aria-label="City"><option value="">All</option>${cities.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
    <label class="cdd"><span>Sort:</span><select id="csort" aria-label="Sort"><option value="name">Name A–Z</option><option value="new">Newest</option><option value="orders">Most orders</option></select></label>
    <div class="cvsw" role="group" aria-label="View"><button type="button" data-cv="cards" class="${cv === 'cards' ? 'on' : ''}" aria-pressed="${cv === 'cards'}">▦ Cards</button><button type="button" data-cv="list" class="${cv === 'list' ? 'on' : ''}" aria-pressed="${cv === 'list'}">☰ List</button></div></div><div id="cus"></div>`;
@@ -599,7 +613,7 @@ const after = {
     const row = (l, v) => `<dt>${l}</dt><dd>${v}</dd>`;
     const ago = x => { if (!x) return 'Not opened yet'; const m = Math.round((Date.now() - new Date(x)) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(x).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}); };
     d.innerHTML = `<div class="cvh"><span class="cav ${t === 'Wholesale' ? 'w' : 'p'}">${esc(ini(c.name))}</span><div class="ccn"><h2>${esc(c.name)}</h2><small>${esc(t || 'No type')} · ${esc(c.city || 'No city')}</small></div>${BADGE[t] ? `<img class="ccb" src="${BADGE[t]}" alt="${t}">` : ''}<button type="button" class="cvx" data-cvx="1" aria-label="Close">&times;</button></div>
-     <div class="cvb"><section><h3>Details</h3><dl class="ccd">${row('Phone', `<span dir="ltr">${esc(c.phone || '—')}</span>`)}${row('Email', esc(c.email || '—'))}${row('City', esc(c.city || '—'))}${row('Sizes', esc(c.sizes || '—'))}${row('Lists', (c.lists || []).length ? c.lists.map(x => `<span class="pill">${esc(x)}</span>`).join(' ') : '—')}</dl>
+     <div class="cvb"><section><h3>Details</h3><dl class="ccd">${row('Phone', `<span dir="ltr">${esc(c.phone || '—')}</span>`)}${row('Email', esc(c.email || '—'))}${row('City', esc(c.city || '—'))}${row('Sizes', esc(c.sizes || '—'))}</dl>
       ${c.notes ? `<h3>Notes</h3><p class="cvn">${esc(c.notes)}</p>` : ''}</section>
       <section><h3>Catalogue</h3><dl class="ccd">${row('Status', act ? '<span class="cpill on">● Active</span>' : k ? '<span class="cpill">Expired</span>' : '<span class="cpill">None</span>')}${k ? row('Pieces', k.n) + row('Code', `<b>${esc(k.pin || '—')}</b>`) + row('Last seen', ago(k.seen)) : ''}</dl>
       <h3>Orders (${os.length})</h3>${os.length ? `<ul class="cvo">${os.slice(0, 8).map(o => `<li><span>#${o.id} · ${esc(o.description || '')}</span><span>${stPill(o.status)} ${fmtShort(o.due_on)}</span></li>`).join('')}</ul>${os.length > 8 ? `<p class="muted">+${os.length - 8} more in Orders</p>` : ''}` : '<p class="muted">No orders yet.</p>'}</section></div>
@@ -622,7 +636,7 @@ const after = {
     $('#ckpis').innerHTML = `<div class="ck"><small>All contacts</small><b>${all.length}</b><span>${wp} with a phone</span></div>
      <div class="ck"><small>Private</small><b class="g">${pr}</b><span>P</span></div><div class="ck"><small>Wholesale</small><b class="bl">${wh}</b><span>W</span></div>
      <div class="ck"><small>Active catalogue links</small><b>${links == null ? '…' : links}</b><span>${links == null ? '' : '1 per contact'}</span></div>
-     <div class="ck"><small>Lists</small><b>${L}</b><span>${L ? (L === 1 ? '1 list' : L + ' lists') : 'Create one with “+ Add a list”'}</span></div>`;
+     <div class="ck"><small>Categories</small><b>${L}</b><span>${L ? (L === 1 ? '1 category' : L + ' categories') : 'Create one with “+ New category”'}</span></div>`;
   };
   const tabs = base => {
     const n = {all: base.length, Private: base.filter(c => ty(c) === 'Private').length, Wholesale: base.filter(c => ty(c) === 'Wholesale').length, orders: base.filter(c => nOrd(c.id) > 0).length, nocat: base.filter(c => !(CAT && CAT[c.id] && CAT[c.id].active)).length};
@@ -637,7 +651,7 @@ const after = {
    r = r.slice().sort(srt === 'new' ? (a, b) => String(b.created_at || b.id).localeCompare(String(a.created_at || a.id), undefined, {numeric: true}) : srt === 'orders' ? (a, b) => nOrd(b.id) - nOrd(a.id) || String(a.name).localeCompare(String(b.name)) : (a, b) => String(a.name || '').localeCompare(String(b.name || '')));
    if (view() === 'cards') { $('#cus').innerHTML = `<div class="ccards">${r.map(card).join('')}${ME.ro ? '' : '<button type="button" class="ccard ccadd" data-add="customers">+ Add contact</button>'}</div>${r.length ? '' : `<p class="muted" style="margin-top:12px">${S.customers.length ? 'No contacts match.' : 'No contacts yet.'}</p>`}`; return; }
    $('#cus').innerHTML = table('customers', [
-    {l:'Name', f:c => `<b>${esc(c.name)}</b>`}, {l:'Phone', f:c => esc(c.phone)}, {l:'City', f:c => esc(c.city)}, {l:'Sizes', f:c => esc(c.sizes)}, {l:'Lists', f:c => (c.lists || []).map(x => `<span class="pill">${esc(x)}</span>`).join(' ')},
+    {l:'Name', f:c => `<b>${esc(c.name)}</b>`}, {l:'Phone', f:c => esc(c.phone)}, {l:'City', f:c => esc(c.city)}, {l:'Sizes', f:c => esc(c.sizes)}, {l:'Categories', f:c => (c.lists || []).map(x => `<span class="pill">${esc(x)}</span>`).join(' ')},
     {l:'Orders', n:1, f:c => st(c.id).length}, {l:'Lifetime spend', n:1, f:c => ils(st(c.id).reduce((a, o) => a + toIls(o.total, o.currency), 0))},
     {l:'Notes', f:c => esc(c.notes)}], r, S.customers.length ? 'No customers match.' : 'No customers yet.');
   };

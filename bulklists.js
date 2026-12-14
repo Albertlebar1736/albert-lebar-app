@@ -36,7 +36,7 @@ const paintBar = () => {
     if (!noHead || !shownIds().length) { if (!b.hidden) b.hidden = true; b.dataset.key = ''; return; }
     if (b.dataset.key === 'none' && !b.hidden) return;
     b.dataset.key = 'none'; b.classList.add('slim');
-    b.innerHTML = '<button type="button" class="lnk" data-bulk="all">Select all</button><span class="muted">or tick contacts to add them to a list</span>';
+    b.innerHTML = '<button type="button" class="lnk" data-bulk="all">Select all</button><span class="muted">or tick contacts to add them to a category</span>';
     b.hidden = false; return;
   }
   b.classList.remove('slim');
@@ -46,9 +46,9 @@ const paintBar = () => {
   if (b.dataset.key === key && !b.hidden) return;   // nothing changed: do not touch the DOM (keeps the observer quiet)
   b.dataset.key = key;
   b.innerHTML = `<b>${SEL.size} selected</b>
-    <select id="bulkL" aria-label="List"><option value="">Choose a list</option>${L.map(l => `<option${l.name === keep ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
-    <button type="button" class="btn primary" data-bulk="add">Add to list</button>
-    <button type="button" class="btn" data-bulk="del">Remove from list</button>
+    <select id="bulkL" aria-label="Category"><option value="">Choose a category</option>${L.map(l => `<option${l.name === keep ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+    <button type="button" class="btn primary" data-bulk="add">Add to category</button>
+    <button type="button" class="btn" data-bulk="del">Remove from category</button>
     ${noHead ? '<button type="button" class="lnk" data-bulk="all">Select all</button>' : ''}<button type="button" class="lnk" data-bulk="clr">Clear</button>`;
   b.hidden = false;
 };
@@ -89,7 +89,7 @@ document.addEventListener('click', async e => {
   if (act === 'clr') { SEL.clear(); paintBoxes(); return; }
   if (act === 'all') { shownIds().forEach(id => SEL.add(id)); paintBoxes(); return; }
   const name = (document.getElementById('bulkL') || {}).value || '';
-  if (!name) { A().toast('Choose a list first'); return; }
+  if (!name) { A().toast('Choose a category first'); return; }
   const ids = [...SEL];
   btn.disabled = true;
   let bad = 0, changed = 0;

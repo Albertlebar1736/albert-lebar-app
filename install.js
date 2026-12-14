@@ -652,34 +652,12 @@ const phoneCountry = () => {
 new MutationObserver(phoneCountry).observe(form, {childList: true});
 let CT = null;
 const custType = async () => {
+  /* Dec 14 (Albert): Customer type moved into the "Customer type + Categories" box (app.js). Here only Code and
+     Catalogue expiration stay side by side, where they were. */
   const t = ((form.querySelector('h2') || {}).textContent || '').trim();
-  if (!/customer/i.test(t) || form.querySelector('#ctype')) return;
-  const nmIn = form.querySelector('#f_name'); if (!nmIn) return;
-  const wrap = document.createElement('div'); wrap.className = 'f ctyw'; wrap.id = 'ctype';
-  wrap.innerHTML = '<span>Customer type</span><div class="ctbox"><button type="button" class="ctbig" id="ctBtn"><img alt="" src="' + BADGE.e + '"></button><div class="ctinfo"><b id="ctName">Private</b><div class="ctrow"><span>Tap to change</span></div></div></div>';
-  const code = form.querySelector('#f_code'), phn = form.querySelector('#f_phone'), cx = form.querySelector('#f_cexp');
-  if (code && cx) {
-    const row = document.createElement('div'); row.className = 'trio';
-    code.closest('label').before(row);
-    row.appendChild(code.closest('label')); row.appendChild(wrap); row.appendChild(cx.closest('label'));
-  } else (phn ? phn.closest('label') : nmIn.closest('label')).after(wrap);
-  const big = wrap.querySelector('#ctBtn');
-  const set = v => {
-    wrap.dataset.v = v;
-    big.querySelector('img').src = BADGE[tKey(v)];
-    big.title = tName(v) + ' (tap to change)'; big.setAttribute('aria-label', 'Customer type: ' + tName(v) + '. Tap to change.');
-    wrap.querySelector('#ctName').textContent = tName(v);
-    wrap.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === v));
-    const o = form.querySelector('#onl'); if (o) { o.dataset.ty = v; drawOnl(); }
-  };
-  big.onclick = () => set(TYPES[(TYPES.indexOf(wrap.dataset.v) + 1) % TYPES.length]);
-  wrap.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => set(b.dataset.ct));
-  set('Private');
-  if (/^edit/i.test(t)) {
-    const {data} = await db.from('customers').select('id,customer_type').eq('name', nmIn.value.trim());
-    const c = (data || [])[0];
-    if (c) { wrap.dataset.cid = c.id; set(normT(c.customer_type)); wrap.dataset.orig = normT(c.customer_type); }
-  }
+  if (!/customer|contact/i.test(t) || form.querySelector('.trio')) return;
+  const code = form.querySelector('#f_code'), cx = form.querySelector('#f_cexp');
+  if (code && cx) { const row = document.createElement('div'); row.className = 'trio duo'; code.closest('label').before(row); row.appendChild(code.closest('label')); row.appendChild(cx.closest('label')); }
 };
 new MutationObserver(custType).observe(form, {childList: true});
 form.addEventListener('submit', () => {
