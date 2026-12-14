@@ -182,7 +182,7 @@ const metal = i => [i.karat, i.color ? i.color + ' gold' : ''].filter(Boolean).j
 const waNumber = raw => { let d = String(raw || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '972' + d.slice(1); return d; };
 const THUMB = {};
 let TOK = null;
-const CAT_BASE = 'https://albert-lebar-app.vercel.app';
+const CAT_BASE = 'https://albert-lebar-catalogue.vercel.app';   /* Dec 14 (Albert): customer catalogue has its own address, so it is a separate app on the phone */
 const ymdL = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 const dtL = d => { const x = new Date(d); return ymdL(x) + 'T' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
 const fmtDT = v => v ? v.slice(0, 10).split('-').reverse().join('/') + (v.length > 10 ? ' ' + v.slice(11, 16) : '') : '';

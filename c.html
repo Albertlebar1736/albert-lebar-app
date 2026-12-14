@@ -351,6 +351,8 @@ const main = document.getElementById('main');
 const fail = m => { main.innerHTML = `<p class="msg">${m}</p>`; };
 /* Dec 9: "Preview" in the app shows this same page in a frame, with the pieces the team picked. No sign-in, and nothing is sent. */
 const PREVIEW = new URLSearchParams(location.search).get('preview') === '1' && window.parent !== window;
+/* Dec 14 (Albert): two separate apps on one phone — customer links move to the catalogue's own address */
+if (!PREVIEW && location.hostname === 'albert-lebar-app.vercel.app') { location.replace('https://albert-lebar-catalogue.vercel.app' + location.pathname + location.search); return; }
 /* Dec 14 (Albert): the catalogue can be added to the customer's home screen with its own icon.
    The home-screen icon opens /c.html, so remember this customer's link and open it again from there. */
 if (!PREVIEW && !new URLSearchParams(location.search).get('c')) { try { const last = localStorage.getItem('alcat_last'); if (/^[0-9a-f-]{36}$/i.test(last || '')) { location.replace('/c.html?c=' + last); return; } } catch (e) {} }
