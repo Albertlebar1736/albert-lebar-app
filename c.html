@@ -309,6 +309,7 @@ main .card .tx{padding:16px;border-top:0}
 /* Dec 14: Add to my phone */
 #homeAsk{background:#fff!important;margin:auto;inset:0;position:fixed;height:fit-content;border:1px solid var(--line);border-radius:18px;padding:28px 24px 20px;max-width:340px;width:calc(100% - 40px);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
 #homeAsk::backdrop{background:rgba(0,0,0,.45)}
+#homeAsk .halater[hidden]{display:none}body.mustapp #homeAsk::backdrop{background:#fbfaf6}body.mustapp main,body.mustapp footer{visibility:hidden}
 #homeAsk img{display:block;margin:0 auto;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 #homeAsk h3{font:600 25px/1.2 'Cormorant Garamond',Georgia,serif;margin:16px 0 6px}
 #homeAsk p{margin:0 0 20px;color:var(--mute)}
@@ -802,11 +803,19 @@ document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clie
   const markSeen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
   /* Dec 14 (Albert): install first, then sign in inside the app — so on a phone browser ask every time */
   seen = false;
+  /* Dec 14 (Albert): per customer "Require the app" — on a phone, no catalogue until the app is added */
+  let must = false;
+  const tok = new URLSearchParams(location.search).get('c') || '';
+  if (mobile && ask && /^[0-9a-f-]{36}$/i.test(tok)) {
+    fetch('https://fwzholwhnxgzjnrtidhv.supabase.co/rest/v1/rpc/catalogue_mode', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-', Authorization: 'Bearer sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-'}, body: JSON.stringify({p_token: tok})})
+      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.require_app) { must = true; document.getElementById('haLater').hidden = true; document.body.classList.add('mustapp'); if (!ask.open) ask.showModal(); } }).catch(() => {});
+  }
+  ask && ask.addEventListener('cancel', e => { if (must) e.preventDefault(); });
   if (mobile && !seen && ask) setTimeout(() => { if (!document.querySelector('dialog[open]')) ask.showModal(); }, 600);
   document.getElementById('haLater').onclick = () => { markSeen(); ask.close(); };
-  document.getElementById('haAdd').onclick = () => { markSeen(); ask.close(); b.click(); };
+  document.getElementById('haAdd').onclick = () => { markSeen(); if (!must) ask.close(); b.click(); };
   ask && ask.addEventListener('cancel', markSeen);
-  const tip = html => { document.getElementById('htBody').innerHTML = html; document.getElementById('homeTip').showModal(); };
+  const tip = html => { document.getElementById('htBody').innerHTML = html; const t = document.getElementById('homeTip'); if (ask && ask.open) ask.close(); t.showModal(); if (must) t.addEventListener('close', () => { if (!ask.open) ask.showModal(); }, {once: true}); };
   b.onclick = async () => {
     if (evt) { evt.prompt(); const r = await evt.userChoice.catch(() => null); evt = null; if (r && r.outcome === 'accepted') b.hidden = true; return; }
     if (ios) return tip('<ol><li>Open this link in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="ico">&#x2B06;&#xFE0E;</span> at the bottom.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Albert Lebar</b> from your home screen and sign in.</li></ol>');

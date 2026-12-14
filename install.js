@@ -346,6 +346,7 @@ async function openPicker(cust) {
      <div class="cex" id="ctDone" hidden><p id="ctDoneT" style="margin:0"></p><div class="row"><button type="button" class="btn" id="ctCopy">Copy link</button><a class="btn" id="ctOpen" target="_blank" rel="noopener">Open</a></div></div>
      <div class="cs"><h3>Selected</h3><div class="cnum"><span id="ctN">0</span><small id="ctNl">pieces</small></div><div class="cth" id="ctTh"></div></div>
      <label class="csw"><span>Show prices</span><span class="sw"><input type="checkbox" id="ctP" role="switch"><i></i></span></label>
+     <label class="csw" title="On: on a phone the customer must add the app before seeing the catalogue. Off: they can also view it in the browser."><span>Require the app</span><span class="sw"><input type="checkbox" id="ctReq" role="switch"><i></i></span></label>
      <div class="cs"><h3>Link expires</h3><div class="cexp" role="radiogroup" aria-label="Link expires">${[['none', 'No expiry'], ['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-checked="false" data-exp="${k}">${l}</button>`).join('')}</div>
       <input type="datetime-local" id="ctExp" aria-label="Expiry date and time" hidden><p class="cexpn" id="ctExpN"></p></div>
      <div class="cs"><h3>Send on WhatsApp</h3><div class="cwa"><select id="ctCc" aria-label="Country code">${ccs.map(([k, n]) => `<option value="${k}"${k === cc0 ? ' selected' : ''}>+${k} ${h(n)}</option>`).join('')}</select><input type="tel" id="ctTel" dir="ltr" inputmode="tel" value="${h(num0)}" placeholder="050-1234567" aria-label="WhatsApp number"></div>
@@ -367,8 +368,8 @@ async function openPicker(cust) {
     const {data} = await db.storage.from('item-photos').createSignedUrls(need.slice(k, k + 200), 60 * 60 * 6);
     (data || []).forEach(d => { if (d.signedUrl) THUMB[d.path] = d.signedUrl; });
   }
-  let {data: ex} = await db.from('customer_catalogues').select('id,token,pin,show_prices,items,expires_at').eq('customer_id', cust.id).maybeSingle();
-  if (ex) { const skus = new Set((ex.items || []).map(x => x.sku)); items.forEach(i => { if (skus.has(i.sku)) sel.add(i.id); }); $c('#ctP').checked = !!ex.show_prices; }
+  let {data: ex} = await db.from('customer_catalogues').select('id,token,pin,show_prices,require_app,items,expires_at').eq('customer_id', cust.id).maybeSingle();
+  if (ex) { const skus = new Set((ex.items || []).map(x => x.sku)); items.forEach(i => { if (skus.has(i.sku)) sel.add(i.id); }); $c('#ctP').checked = !!ex.show_prices; $c('#ctReq').checked = !!ex.require_app; }
 
   /* link expiry: No expiry / 7 days / 30 days / Pick date… (an existing expiry stays as it is) */
   let expMode = ex && ex.expires_at ? 'pick' : 'none';
@@ -444,7 +445,7 @@ async function openPicker(cust) {
       (data || []).forEach(d => { if (d.signedUrl) long[d.path] = d.signedUrl; });
     }
     const snap = pick.map(i => ({sku: i.sku, title: title(i), metal: metal(i), stones: i.stones || '', size: i.size || '', price: prices && Number(i.price) > 0 ? Number(i.price) : null, photo: long[i.photo_path] || null}));
-    const rec = {customer_name: cust.name, show_prices: prices, items: snap, expires_at: exv ? new Date(exv).toISOString() : null, updated_at: new Date().toISOString()};
+    const rec = {customer_name: cust.name, show_prices: prices, require_app: $c('#ctReq').checked, items: snap, expires_at: exv ? new Date(exv).toISOString() : null, updated_at: new Date().toISOString()};
     const {data: row, error: e2} = ex
       ? await db.from('customer_catalogues').update(rec).eq('id', ex.id).select('token,pin').single()
       : await db.from('customer_catalogues').insert(Object.assign({customer_id: cust.id}, rec)).select('id,token,pin').single();
