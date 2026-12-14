@@ -587,17 +587,34 @@ const after = {
   const ty = c => ['Private', 'Wholesale', 'Both'].includes(c.customer_type) ? c.customer_type : c.customer_type == null || c.customer_type === '' ? '' : 'Private';   // same reading as the P/W badge
   const CAT_URL = 'https://albert-lebar-catalogue.vercel.app';
   let CAT = window.__alCat || null;   // customer_id -> {token, active}
-  const loadCat = () => sb.from('customer_catalogues').select('customer_id,token,expires_at').then(({data}) => { const m = {}; (data || []).forEach(r => { m[r.customer_id] = {token: r.token, active: !r.expires_at || new Date(r.expires_at) > new Date()}; }); CAT = window.__alCat = m; if ($('#cus')) draw(); });
+  const loadCat = () => sb.from('customer_catalogues').select('customer_id,token,expires_at,pin,items,last_seen_at').then(({data}) => { const m = {}; (data || []).forEach(r => { m[r.customer_id] = {token: r.token, active: !r.expires_at || new Date(r.expires_at) > new Date(), pin: r.pin, n: Array.isArray(r.items) ? r.items.length : 0, seen: r.last_seen_at, exp: r.expires_at}; }); CAT = window.__alCat = m; if ($('#cus')) draw(); });
   let TAB = 'all';
   const view = () => { try { return localStorage.getItem('al_contacts_view') || 'cards'; } catch (e) { return 'cards'; } };
   const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '972' + d.slice(1); else if (d.length === 9) d = '972' + d; return d; };
   const ini = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('') || '?').toUpperCase();
   const BADGE = {Private: '/badges/p-off.webp', Wholesale: '/badges/w-off.webp', Both: '/badges/b.webp'};
   const WAI = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+  const EYEI = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  /* Dec 14 (Albert): "add view on contact card" (eye on the right, next to the name) → read-only contact window */
+  const openView = c => {
+    let d = document.getElementById('cvDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'cvDlg'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-cvx]')) d.close(); }); }
+    const t = ty(c), k = CAT && CAT[c.id], act = k && k.active, wa = waNum(c.phone), os = S.orders.filter(o => o.customer_id === c.id).sort((a, b) => String(b.due_on || '').localeCompare(String(a.due_on || '')));
+    const row = (l, v) => `<dt>${l}</dt><dd>${v}</dd>`;
+    const ago = x => { if (!x) return 'Not opened yet'; const m = Math.round((Date.now() - new Date(x)) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(x).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}); };
+    d.innerHTML = `<div class="cvh"><span class="cav ${t === 'Wholesale' ? 'w' : 'p'}">${esc(ini(c.name))}</span><div class="ccn"><h2>${esc(c.name)}</h2><small>${esc(t || 'No type')} · ${esc(c.city || 'No city')}</small></div>${BADGE[t] ? `<img class="ccb" src="${BADGE[t]}" alt="${t}">` : ''}<button type="button" class="cvx" data-cvx="1" aria-label="Close">&times;</button></div>
+     <div class="cvb"><section><h3>Details</h3><dl class="ccd">${row('Phone', `<span dir="ltr">${esc(c.phone || '—')}</span>`)}${row('Email', esc(c.email || '—'))}${row('City', esc(c.city || '—'))}${row('Sizes', esc(c.sizes || '—'))}${row('Lists', (c.lists || []).length ? c.lists.map(x => `<span class="pill">${esc(x)}</span>`).join(' ') : '—')}</dl>
+      ${c.notes ? `<h3>Notes</h3><p class="cvn">${esc(c.notes)}</p>` : ''}</section>
+      <section><h3>Catalogue</h3><dl class="ccd">${row('Status', act ? '<span class="cpill on">● Active</span>' : k ? '<span class="cpill">Expired</span>' : '<span class="cpill">None</span>')}${k ? row('Pieces', k.n) + row('Code', `<b>${esc(k.pin || '—')}</b>`) + row('Last seen', ago(k.seen)) : ''}</dl>
+      <h3>Orders (${os.length})</h3>${os.length ? `<ul class="cvo">${os.slice(0, 8).map(o => `<li><span>#${o.id} · ${esc(o.description || '')}</span><span>${stPill(o.status)} ${fmtShort(o.due_on)}</span></li>`).join('')}</ul>${os.length > 8 ? `<p class="muted">+${os.length - 8} more in Orders</p>` : ''}` : '<p class="muted">No orders yet.</p>'}</section></div>
+     <div class="cvf">${wa ? `<a class="btn ccwa" href="https://wa.me/${wa}" target="_blank" rel="noopener">${WAI}WhatsApp</a>` : ''}${k && k.token ? `<a class="btn" href="${CAT_URL}/c.html?c=${esc(k.token)}" target="_blank" rel="noopener">See their catalogue</a>` : ''}${ME.ro ? '' : `<button type="button" class="btn" data-cvedit="${c.id}">✎ Edit contact</button>`}</div>`;
+    const ed = d.querySelector('[data-cvedit]'); if (ed) ed.onclick = () => { d.close(); openForm('customers', c); };
+    d.showModal();
+  };
   const card = c => {
     const t = ty(c), k = CAT && CAT[c.id], act = k && k.active, wa = waNum(c.phone), tcls = t === 'Wholesale' ? 'w' : 'p';
     return `<article class="ccard" data-cid="${c.id}" tabindex="0" aria-label="Edit ${esc(c.name)}">
-     <div class="cctop"><span class="cav ${tcls}">${esc(ini(c.name))}</span><div class="ccn"><b>${esc(c.name)}</b><small>${esc(t || 'No type')} · ${esc(c.city || 'No city')}</small></div>${BADGE[t] ? `<img class="ccb" src="${BADGE[t]}" alt="${t}" title="${t}">` : ''}</div>
+     <div class="cctop"><span class="cav ${tcls}">${esc(ini(c.name))}</span><div class="ccn"><b>${esc(c.name)}</b><small>${esc(t || 'No type')} · ${esc(c.city || 'No city')}</small></div><button type="button" class="ccview" data-cview="${c.id}" title="View" aria-label="View ${esc(c.name)}">${EYEI}</button>${BADGE[t] ? `<img class="ccb" src="${BADGE[t]}" alt="${t}" title="${t}">` : ''}</div>
      <dl class="ccd"><dt>Phone</dt><dd dir="ltr">${esc(c.phone || '—')}</dd><dt>Sizes</dt><dd>${esc(c.sizes || '—')}</dd><dt>Orders</dt><dd>${nOrd(c.id)}</dd><dt>Catalogue</dt><dd>${act ? '<span class="cpill on">● Active</span>' : '<span class="cpill">None</span>'}</dd></dl>
      <div class="ccbtns">${wa ? `<a class="btn sm ccwa" href="https://wa.me/${wa}" target="_blank" rel="noopener" data-cc="1">${WAI}WhatsApp</a>` : `<button type="button" class="btn sm ccwa" disabled title="No phone number">${WAI}WhatsApp</button>`}
       ${k && k.token ? `<a class="btn sm" href="${CAT_URL}/c.html?c=${esc(k.token)}" target="_blank" rel="noopener" data-cc="1">Catalogue</a>` : `<button type="button" class="btn sm" data-mk="${c.id}">Create catalogue</button>`}
@@ -632,6 +649,7 @@ const after = {
   $('#ctabs').onclick = e => { const b = e.target.closest('[data-ctab]'); if (b) { TAB = b.dataset.ctab; draw(); } };
   document.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { try { localStorage.setItem('al_contacts_view', b.dataset.cv); } catch (e) {} document.querySelectorAll('[data-cv]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); draw(); });
   $('#cus').onclick = e => {
+   const vb = e.target.closest('[data-cview]'); if (vb) { const c = S.customers.find(x => String(x.id) === vb.dataset.cview); if (c) openView(c); return; }
    if (e.target.closest('[data-cc],[data-mk],[data-add],a,button:not([data-cedit])')) return;
    const cdv = e.target.closest('[data-cedit]') || e.target.closest('.ccard[data-cid]'); if (!cdv) return;
    const c = S.customers.find(x => String(x.id) === (cdv.dataset.cedit || cdv.dataset.cid)); if (c) openForm('customers', c);
