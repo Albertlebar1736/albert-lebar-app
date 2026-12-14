@@ -486,7 +486,10 @@ async function openPicker(cust) {
     const t = $c('#ctTel').value.trim();
     if (!t) { err('Add the WhatsApp number first.', 1); $c('#ctTel').focus(); return; }
     if (!telOk()) { err('The WhatsApp number looks incomplete.', 1); $c('#ctTel').focus(); return; }
-    const win = window.open('', '_blank');           // opened on the click, so the browser does not block it after saving
+    /* Dec 14 (Albert): on a phone (or in the installed app) an empty window opened first often stays blank, so WhatsApp never opens.
+       There: save, then go straight to WhatsApp in the same window (the phone hands the wa.me link to the WhatsApp app). */
+    const phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const win = phone ? null : window.open('', '_blank');           // computer: opened on the click, so the browser does not block it after saving
     const ok = await save();
     if (!ok) { if (win) win.close(); return; }
     const url = waUrl();
