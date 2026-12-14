@@ -151,7 +151,7 @@ const E = {
 const S = {}; Object.keys(E).forEach(k => S[k] = []);
 let TSUB = '';
 const TSUB_FIX = ['Improve web', 'Question'];
-const TPAGES = ['Dashboard','Inventory','Stock','Catalogue','Orders','Customers','Supplier','Team','Changes','To Do List','Customer catalogue'];
+const TPAGES = ['Dashboard','Inventory','Stock','Catalogue','Orders','Customers','Team','Changes','To Do List','Customer catalogue'];
 let ME = {email:'', owner:false, admin:false, ro:false, sees:null};
 /* Permissions (Albert, Dec 6): Admin = everything incl. Team; Edit = change data; View only = look only.
    "Can see" decides which tabs a team member gets. The owner and Admins see everything. */
@@ -446,12 +446,7 @@ const V = {
    <label class="cdd"><span>Sort:</span><select id="csort" aria-label="Sort"><option value="name">Name A–Z</option><option value="new">Newest</option><option value="orders">Most orders</option></select></label>
    <div class="cvsw" role="group" aria-label="View"><button type="button" data-cv="cards" class="${cv === 'cards' ? 'on' : ''}" aria-pressed="${cv === 'cards'}">▦ Cards</button><button type="button" data-cv="list" class="${cv === 'list' ? 'on' : ''}" aria-pressed="${cv === 'list'}">☰ List</button></div></div><div id="cus"></div>`;
  },
- supplier() {
-  return head('Supplier', 'Who supplies what, terms and what we owe.', addBtn('suppliers', 'Add supplier')) + '<div style="margin-top:18px">' + table('suppliers', [
-   {l:'Supplier', f:s => `<b>${esc(s.name)}</b>` + (s.contact ? `<div class="muted">${esc(s.contact)}</div>` : '')}, {l:'Supplies', f:s => esc(s.supplies)},
-   {l:'Phone', f:s => esc(s.phone)}, {l:'Terms', f:s => esc(s.terms)}, {l:'We owe', n:1, f:s => num(s.balance) ? ils(s.balance) : '—'}], S.suppliers, 'No suppliers yet.') +
-   `<p class="muted" style="text-align:right">Total owed: <b>${ils(S.suppliers.reduce((a, s) => a + num(s.balance), 0))}</b></p></div>`;
- },
+ /* Dec 14 (Albert): "remove this page" — Supplier page removed; supplier data stays in the database */
  team() {
   return head('Team', ME.owner ? 'Add a person here, then they create a password on the sign-in page with the same email.' : 'People who can sign in. Only the owner or an Admin can change this list.', ME.owner ? addBtn('staff', 'Add person') : '') + '<div style="margin-top:18px">' + table('staff', [
    {l:'Name', f:s => `<b>${esc(s.name)}</b>` + (s.is_owner ? ' <span class="pill gold">Owner</span>' : '')}, {l:'Email', f:s => esc(s.email)},

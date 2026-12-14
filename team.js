@@ -24,7 +24,7 @@ const PARTS = {
    It is not in SEES, so a new person starts with BOM off too. */
 /* every page has a switch. Stock, Supplier and Orders live on another page's data, so they need that page on
    (stored as "-Inventory/Stock page" etc. when off). To Do List is on unless "-To Do List"; Changes is off unless "Changes". */
-const ROW = ['Dashboard', 'Inventory', 'Stock', 'Catalogue', 'Orders', 'Customers', 'Supplier', 'RFID scan', 'Team', 'BOM', 'Changes', 'To Do List'];
+const ROW = ['Dashboard', 'Inventory', 'Stock', 'Catalogue', 'Orders', 'Customers', 'RFID scan', 'Team', 'BOM', 'Changes', 'To Do List'];
 const DEP = {Stock: ['Inventory', '-Inventory/Stock page'], Supplier: ['Inventory', '-Inventory/Supplier page'], Orders: ['Customers', '-Customers/Orders page']};
 const NEG = {'To Do List': '-To Do List'};
 const isOn = (x, sees) => DEP[x] ? sees.includes(DEP[x][0]) && !sees.includes(DEP[x][1]) : NEG[x] ? !sees.includes(NEG[x]) : sees.includes(x);
