@@ -694,7 +694,8 @@ const ic = {
  todo:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12h4M3 18h4"/>',
  changes:'<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/>',
  bom:'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h7M9 12h7M9 16h4M7.5 8h.01M7.5 12h.01M7.5 16h.01"/>'};
-const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Contacts'],['supplier','Supplier'],['team','Team'],['bom','BOM'],['changes','Changes'],['todo','To Do List']];
+/* Dec 14 (Albert): "take off supplier tab" — the Supplier page and its data stay (#supplier), only the tab is gone */
+const TABS = [['dashboard','Dashboard'],['inventory','Inventory'],['stock','Stock'],['catalogue','Catalogue'],['orders','Orders'],['customers','Contacts'],['team','Team'],['bom','BOM'],['changes','Changes'],['todo','To Do List']];
 const drawTabs = () => $('#tabs').innerHTML = TABS.filter(([k]) => allowed(k)).map(([k, l]) => `<a class="tab${k === 'todo' ? ' todo' : ''}" href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${ic[k]}</svg>${l}</a>`).join('');
 drawTabs();
 
