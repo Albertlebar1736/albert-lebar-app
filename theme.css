@@ -258,3 +258,41 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .ctcat .lsel .ladd.ccbtn{gap:0}
 .ctcat .lsel .ladd.ccbtn b{margin-right:8px}
 .ctcat .lsel .ladd.ccbtn .ccw{margin-left:.28em}
+/* ---------- Contacts card — option C, stainless (Albert, Dec 15) ---------- */
+.ccards{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:1100px){.ccards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.ccards{grid-template-columns:minmax(0,1fr)}}
+.ccard.cs{display:block;border-radius:22px;padding:20px 22px;border:4px solid transparent;gap:0;
+  background:linear-gradient(#EAF5EC,#EAF5EC) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 0 0 .5px #9EA3A8,0 2px 0 #8F949A,0 6px 14px rgba(20,40,25,.16)}
+.ccard.cs:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+.csr{display:flex;align-items:center;gap:10px;min-width:0}
+.csi{flex:none;width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid #2F5D3A;color:#2F5D3A;font:600 8px/18px Inter,system-ui,sans-serif;text-align:center;letter-spacing:.02em}
+.csn{flex:1 1 auto;min-width:0;font:600 19px/1.25 Inter,system-ui,sans-serif;color:#1E2320;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.csbs{flex:none;display:inline-flex;gap:4px;margin-inline-start:auto}
+.csb{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:600 11px Inter,system-ui,sans-serif;
+  background:radial-gradient(circle at 35% 30%,#7FB069,#3E6744 70%);box-shadow:0 0 0 1.5px #C9CBC2}
+.csb.l3{font-size:6.5px;letter-spacing:-.02em}
+.csl{height:3px;border-radius:3px;margin:12px 0 18px;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px),
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%);
+  box-shadow:0 0 0 .5px #8A8F94,0 1px 1px rgba(0,0,0,.15)}
+.csb5{display:flex;gap:8px;justify-content:flex-start;padding-top:3px}
+.csbtn{position:relative;flex:none;width:40px;height:34px;border-radius:10px;border:3.5px solid transparent;padding:0;cursor:pointer;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;
+  background:linear-gradient(180deg,#6FA868 0%,#3E6744 55%,#2C4F33 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 4px rgba(0,0,0,.32),0 2px 0 #8F949A,0 3px 2px rgba(0,0,0,.25),0 7px 12px rgba(20,40,25,.34),0 14px 22px rgba(20,40,25,.14);
+  transform:translateY(-3px);transition:transform .1s,filter .1s}
+.csbtn::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none}
+.csbtn svg{position:relative;z-index:1;width:16px;height:16px}
+.csbtn:hover{filter:brightness(1.08)}
+.csbtn:active{transform:translateY(-1px)}
+.csbtn:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+.csbtn.off{opacity:.35;cursor:default;filter:none}
+.csbtn.off:active{transform:translateY(-3px)}
+.ccards{align-items:start}
+.csn{text-align:left}
+.csi{direction:rtl;unicode-bidi:plaintext}

@@ -200,7 +200,7 @@ const loadAll = () => Promise.all(Object.keys(E).map(load));
 const CTY = ['Private', 'Wholesale', 'Customer', 'Supplier', 'Family', 'IDB', 'LDB'], CTK = {Private: 'p', Wholesale: 'w', Customer: 'c', Supplier: 's', Family: 'f', IDB: 'i', LDB: 'l'};
 const ctList = v => v === 'Both' ? ['Private', 'Wholesale'] : String(v || '').split(',').map(x => x.trim()).filter(x => CTY.includes(x));
 const ctPW = v => { const l = ctList(v), p = l.includes('Private'), w = l.includes('Wholesale'); return p && w ? 'Both' : w ? 'Wholesale' : p ? 'Private' : ''; };
-window.CTYPES = {CTY, CTK, list: ctList, pw: ctPW, join: l => CTY.filter(x => l.includes(x)).join(',')};
+window.CTYPES = {CTY, CTK, list: ctList, pw: ctPW, join: l => { const j = CTY.filter(x => l.includes(x)).join(','); return j === 'Private,Wholesale' ? 'Both' : j; }};   // only P + W is saved as 'Both', as before
 /* Dec 15: each category gets its own soft colour (same name = same colour everywhere) */
 const CATPAL = [['#2F5D3A','#EAF3EC'],['#9A5B13','#FBF1E3'],['#2D5B8C','#E8F0F9'],['#8A3B5A','#F8E9EF'],['#5B4A9A','#EFECF8'],['#2E7A74','#E5F4F2'],['#8C6A12','#FAF4DF'],['#A0442F','#FBEBE6']];
 const catCol = n => { let h = 0; for (const ch of String(n).toLowerCase()) h = (h * 31 + ch.codePointAt(0)) >>> 0; return CATPAL[h % CATPAL.length]; };
@@ -217,7 +217,7 @@ function fieldHtml(f, v, row, isNew) {
     const seg = (val, k, lbl) => { const on = onL.includes(val); return `<button type="button" class="ctsb${on ? ' on' : ''}" data-ctv="${val}" data-k="${k}" aria-pressed="${on}" title="${lbl}" aria-label="${lbl}"><img src="/badges/t-${k}${on ? '' : '-off'}.webp" alt=""></button>`; };   // round badge only — green = on, red = off; tap each one on / off
     const n = have.filter(h => L.some(l => l.name === h)).length;
     return `<div class="f w ctcat cmp">
-     <div class="ccr"><span class="ccl">Customer type <em class="cch2">tap to turn on / off</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}${seg('Family', 'f', 'F · Family')}${seg('IDB', 'i', 'I.D.B')}${seg('LDB', 'l', 'L.D.B')}</div></div>
+     <div class="ccr"><span class="ccl">Customer type <em class="cch2">tick one or more</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}${seg('Family', 'f', 'F · Family')}${seg('IDB', 'i', 'I.D.B')}${seg('LDB', 'l', 'L.D.B')}</div></div>
      <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<span class="ccbrk" aria-hidden="true"></span><button type="button" class="ladd ccbtn" data-ladd><b aria-hidden="true">+</b>New<span class="ccw"> category</span></button><button type="button" class="ladd ccbtn cced" data-catedit aria-pressed="false"${L.length ? '' : ' hidden'}><b aria-hidden="true">✎</b>Edit<span class="ccw"> categories</span></button></div></div></div>`;
   }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
@@ -698,14 +698,23 @@ const after = {
     const ed = d.querySelector('[data-cvedit]'); if (ed) ed.onclick = () => { d.close(); openForm('customers', c); };
     d.showModal();
   };
+  /* Dec 15 (Albert): card option C — stainless frame. Row 1: initials · name · type badge(s); steel line; 5 steel-framed green buttons.
+     Phone, city, orders, catalogue status and sizes stay in View and Edit. */
+  const TYL = {Private: 'P', Wholesale: 'W', Customer: 'C', Supplier: 'S', Family: 'F', IDB: 'IDB', LDB: 'LDB'};
+  const ICO = {
+    call: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+    book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>'
+  };
   const card = c => {
-    const t = ty(c), k = CAT && CAT[c.id], act = k && k.active, wa = waNum(c.phone), tcls = tys(c).includes('Wholesale') ? 'w' : 'p';
-    return `<article class="ccard" data-cid="${c.id}" tabindex="0" aria-label="Edit ${esc(c.name)}">
-     <div class="cctop"><span class="cav ${tcls}">${esc(ini(c.name))}</span><div class="ccn"><b>${esc(c.name)}</b><small>${esc(tyTxt(c))} · ${esc(c.city || 'No city')}</small></div><button type="button" class="ccview" data-cview="${c.id}" title="View" aria-label="View ${esc(c.name)}">${EYEI}</button><span class="ccbs">${tyImg(c)}</span></div>
-     <dl class="ccd"><dt>Phone</dt><dd dir="ltr">${esc(c.phone || '—')}</dd><dt>Orders</dt><dd>${nOrd(c.id)}</dd><dt>Catalogue</dt><dd>${act ? '<span class="cpill on">● Active</span>' : '<span class="cpill">None</span>'}</dd></dl>
-     <div class="ccbtns">${wa ? `<a class="btn sm ccwa" href="https://wa.me/${wa}" target="_blank" rel="noopener" data-cc="1">${WAI}WhatsApp</a>` : `<button type="button" class="btn sm ccwa" disabled title="No phone number">${WAI}WhatsApp</button>`}
-      ${k && k.token ? `<a class="btn sm" href="${CAT_URL}/c.html?c=${esc(k.token)}" target="_blank" rel="noopener" data-cc="1">Catalogue</a>` : `<button type="button" class="btn sm" data-mk="${c.id}">Create catalogue</button>`}
-      <button type="button" class="btn sm ccedit" data-cedit="${c.id}" title="Edit contact" aria-label="Edit ${esc(c.name)}">✎</button></div></article>`;
+    const k = CAT && CAT[c.id], wa = waNum(c.phone), tel = String(c.phone || '').replace(/[^\d+]/g, ''), nm = esc(c.name);
+    const bd = tys(c).map(x => `<span class="csb${TYL[x].length > 1 ? ' l3' : ''}" title="${esc(x === 'IDB' ? 'I.D.B' : x === 'LDB' ? 'L.D.B' : x)}">${TYL[x]}</span>`).join('');
+    const sb = (cls, ico, lbl, attrs) => `<${attrs.href ? 'a' : 'button type="button"'} class="csbtn ${cls}" title="${lbl}" aria-label="${lbl} – ${nm}" ${Object.entries(attrs).map(([a, v]) => v === true ? a : `${a}="${v}"`).join(' ')}>${ico}</${attrs.href ? 'a' : 'button'}>`;
+    const off = lbl => `<button type="button" class="csbtn off" title="${lbl} – no phone number" aria-label="${lbl} – no phone number" aria-disabled="true" data-cc="1">`;
+    return `<article class="ccard cs" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
+     <div class="csr"><span class="csi">${esc(ini(c.name))}</span><b class="csn" dir="auto" title="${nm}">${nm}</b><span class="csbs">${bd}</span></div>
+     <div class="csl" aria-hidden="true"></div>
+     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}</div></article>`;
   };
   const kpis = () => {
     const all = S.customers, wp = all.filter(c => c.phone).length, pr = all.filter(c => tys(c).includes('Private')).length, wh = all.filter(c => tys(c).includes('Wholesale')).length;
