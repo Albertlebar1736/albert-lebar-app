@@ -348,3 +348,12 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .rnpop.sheet{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 .rnpop.sheet .rnarr{display:none}
 .rnpop.sheet .rnbtns button{flex:1 1 0}
+/* Dec 15 (Albert): days left before the catalogue expires — same button shape, steel blue; amber in the last 7 days */
+.csexp.csleft{background:linear-gradient(180deg,#7FA3BF 0%,#45708F 55%,#30536D 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.25),0 1px 0 #8F949A,0 3px 6px rgba(30,60,90,.25)}
+.csexp.csleft.soon{background:linear-gradient(180deg,#E6B04F 0%,#B9821F 55%,#8F6213 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box}
+.rnwas.ok{color:#3B4A3F}

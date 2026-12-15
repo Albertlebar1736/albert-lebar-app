@@ -737,7 +737,7 @@ const after = {
     const phone = matchMedia('(max-width:640px)').matches;
     const bd = phone ? Object.assign(document.createElement('div'), {className: 'rnbd'}) : null;
     const pop = document.createElement('div'); pop.className = 'rnpop' + (phone ? ' sheet' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Renew catalogue for ' + (c ? c.name : ''));
-    pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>Renew catalogue</h3><p class="rnwas">Expired on ${fmtD(exp)}</p><div class="rnbody"></div>
+    pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>Renew catalogue</h3><p class="rnwas${exp > new Date() ? ' ok' : ''}">${exp > new Date() ? 'Expires on' : 'Expired on'} ${fmtD(exp)}</p><div class="rnbody"></div>
       <div class="rnbtns"><button type="button" class="rncx" data-rcx>Cancel</button><button type="button" class="rnok" data-rok>Renew</button></div>`;
     if (bd) { document.body.appendChild(bd); bd.onclick = renewClose; }
     document.body.appendChild(pop);
@@ -771,13 +771,14 @@ const after = {
   const card = c => {
     const k = CAT && CAT[c.id], wa = waNum(c.phone), tel = String(c.phone || '').replace(/[^\d+]/g, ''), nm = esc(c.name);
     const expd = !!(k && k.exp && new Date(k.exp) <= new Date());   // Dec 15 (Albert): catalogue past its expiry date
+    const left = k && k.exp && !expd ? Math.ceil((new Date(k.exp) - Date.now()) / 864e5) : null;   // Dec 15 (Albert): days left before it expires
     const bd = tys(c).map(x => `<span class="csb${TYL[x].length > 1 ? ' l3' : ''}" title="${esc(x === 'IDB' ? 'I.D.B' : x === 'LDB' ? 'L.D.B' : x)}">${TYL[x]}</span>`).join('');
     const sb = (cls, ico, lbl, attrs) => `<${attrs.href ? 'a' : 'button type="button"'} class="csbtn ${cls}" title="${lbl}" aria-label="${lbl} – ${nm}" ${Object.entries(attrs).map(([a, v]) => v === true ? a : `${a}="${v}"`).join(' ')}>${ico}</${attrs.href ? 'a' : 'button'}>`;
     const off = lbl => `<button type="button" class="csbtn off" title="${lbl} – no phone number" aria-label="${lbl} – no phone number" aria-disabled="true" data-cc="1">`;
     return `<article class="ccard cs${expd ? ' cs-expired' : ''}" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
      <div class="csr"><span class="csi">${esc(ini(c.name))}</span><b class="csn" dir="auto" title="${nm}">${nm}</b><button type="button" class="csol" data-olc="${c.id}" data-cc="1" title="Online now" aria-label="Online now" hidden>Online</button><span class="csbs">${bd}</span></div>
      <div class="csl" aria-hidden="true"></div>
-     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}${expd ? `<button type="button" class="csexp" data-renew="${c.id}" data-cc="1" title="Catalogue expired – tap to renew" aria-label="Catalogue expired – renew for ${nm}" aria-haspopup="dialog">Expired</button>` : ''}</div></article>`;
+     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}${left != null ? `<button type="button" class="csexp csleft${left <= 7 ? ' soon' : ''}" data-renew="${c.id}" data-cc="1" title="Catalogue expires in ${left === 1 ? '1 day' : left + ' days'} – tap to extend" aria-label="Catalogue expires in ${left === 1 ? '1 day' : left + ' days'} – extend for ${nm}" aria-haspopup="dialog">${left === 1 ? '1 day' : left + ' days'}</button>` : ''}${expd ? `<button type="button" class="csexp" data-renew="${c.id}" data-cc="1" title="Catalogue expired – tap to renew" aria-label="Catalogue expired – renew for ${nm}" aria-haspopup="dialog">Expired</button>` : ''}</div></article>`;
   };
   const kpis = () => {
     const all = S.customers, wp = all.filter(c => c.phone).length, pr = all.filter(c => tys(c).includes('Private')).length, wh = all.filter(c => tys(c).includes('Wholesale')).length;
