@@ -365,7 +365,9 @@ if (!PREVIEW && location.hostname === 'albert-lebar-app.vercel.app') { location.
    The home-screen icon opens /c.html, so remember this customer's link and open it again from there. */
 if (!PREVIEW && !new URLSearchParams(location.search).get('c')) { try { const last = localStorage.getItem('alcat_last'); if (/^[0-9a-f-]{36}$/i.test(last || '')) { location.replace('/c.html?c=' + last); return; } } catch (e) {} }
 const token = PREVIEW ? 'preview' : new URLSearchParams(location.search).get('c') || '';
-if (!PREVIEW && /^[0-9a-f-]{36}$/i.test(token)) { try { localStorage.setItem('alcat_last', token); } catch (e) {} }
+/* Dec 15 (Albert): the app on a phone belongs to ONE person — the icon remembers the catalogue of whoever signed in on it,
+   not just the last link that was opened */
+const mine = () => { try { localStorage.setItem('alcat_last', token); } catch (e) {} };
 if (!PREVIEW && !/^[0-9a-f-]{36}$/i.test(token)) return fail('This catalogue link is not valid.');
 const KEY = 'alcat_' + token;
 const store = {get: () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
@@ -492,7 +494,7 @@ const login = (msg) => {
         }
       } catch (x) {}
       const d = await call(phone, pin);
-      if (d && d.ok) { store.set({phone, pin}); cred = {phone, pin}; ping(); return show(d); }
+      if (d && d.ok) { store.set({phone, pin}); cred = {phone, pin}; mine(); ping(); return show(d); }
       b.disabled = false;
       if (!d || d.reason === 'missing') return fail('This catalogue is no longer available. Please contact us for an updated one.');
       if (d.reason === 'expired') return fail('This catalogue has expired. Please contact us for an updated one.');
@@ -507,7 +509,7 @@ if (PREVIEW) {
   window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data && e.data.type === 'al-preview') { try { localStorage.removeItem('alcart_preview'); } catch (x) {} CART = []; NOTE = ''; show(e.data.cat); } });
   window.parent.postMessage({type: 'al-preview-ready'}, location.origin);
 } else if (saved && saved.phone && saved.pin) {
-  call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
+  call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; mine(); ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
 } else login();
 const z = document.getElementById('zoom');
 main.addEventListener('click', e => { const p = e.target.closest('[data-z]'); if (!p) return; document.getElementById('zimg').src = p.dataset.z; z.showModal(); });
