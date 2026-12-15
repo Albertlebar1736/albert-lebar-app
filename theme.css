@@ -175,24 +175,33 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 #cvDlg .cvf .ccwa{background:var(--green);color:#fff;border-color:var(--green)}
 @media(max-width:640px){#cvDlg{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#cvDlg .cvb{grid-template-columns:1fr}#cvDlg .cvf .btn{flex:1 1 auto;justify-content:center}}
 .ccn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* ---------- Edit contact: Customer type + Categories box (Albert, Dec 14) ---------- */
+/* ---------- Edit contact: Customer type + Categories box — compact (Albert, Dec 15) ---------- */
 .trio.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:640px){.trio.duo{grid-template-columns:minmax(0,1fr)}}
-.ctcat{background:#F5FFF7;border:1px solid #E3E6DA;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.ctcat .cch{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.ctcat .cch b{font-size:14px;font-weight:600;color:var(--ink)}
-.ctcat .cch small{font-size:12px;color:var(--mute)}
-.ctcat .cch:not(:first-child){margin-top:6px}
-.ctseg{display:inline-flex;align-self:flex-start;border:1px solid #E3E6DA;border-radius:12px;background:#fff;padding:3px;gap:3px}
-.ctsb{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:9px;background:transparent;padding:6px 16px 6px 8px;font:500 15px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:40px}
-.ctsb img{width:26px;height:26px}
-.ctcat .ctseg .ctsb.on{background:#2F5D3A!important;color:#fff!important;font-weight:600}
-.ctcat .ctseg .ctsb:not(.on){background:transparent!important;color:var(--ink)!important}
-.ctcat .lsel{gap:8px}
-.ctcat .lchk{background:#fff;border:1px solid #D8DCCF;padding:7px 14px;font-size:14px}
+.ctcat{background:#F5FFF7;border:1px solid #E3E6DA;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:0}
+.ctcat .ccr{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:12px;padding:8px 0}
+.ctcat .ccr+.ccr{border-top:1px solid #E3E6DA}
+.ctcat .ccl{font-size:13px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.ctcat .ccn{font-style:normal;font-weight:500;font-size:11.5px;color:#2F5D3A}
+.ctcat .ccn[hidden]{display:none}
+.ctseg{display:inline-flex;justify-self:start;gap:10px;align-items:center}
+.ctsb{border:0;background:none!important;padding:0;width:40px;height:40px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s}
+.ctsb img{width:40px;height:40px;display:block}
+.ctsb:hover{transform:scale(1.06)}
+.ctsb:focus-visible{outline:2px solid #2F5D3A;outline-offset:2px}
+.ctcat .lsel{display:flex;flex-wrap:wrap;gap:6px}
+.ctcat .lchk{position:relative;background:var(--cb,#fff);border:1px solid transparent;color:var(--cc,#555);padding:4px 11px;font-size:13px;font-weight:500;border-radius:999px;min-height:30px}
+.ctcat .lchk:hover{border-color:var(--cc,#2F5D3A)}
+.ctcat .lchk span{color:inherit!important}
 .ctcat .lchk input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.ctcat .lchk:has(input:focus-visible){outline:2px solid #2F5D3A;outline-offset:2px}
-.ctcat .lchk:has(input:checked){border:1.5px solid #2F5D3A;background:#fff;color:#2F5D3A;font-weight:600}
+.ctcat .lchk:has(input:focus-visible){outline:2px solid var(--cc,#2F5D3A);outline-offset:2px}
+.ctcat .lsel .lchk:has(input:checked){background:var(--cc,#2F5D3A)!important;border-color:var(--cc,#2F5D3A)!important;color:#fff!important;font-weight:600}
 .ctcat .lchk:has(input:checked) span::before{content:"✓ "}
-.ctcat .lsel .ladd{border:1.5px dashed #2F5D3A;padding:7px 14px;font-size:14px}
-.ctcat .lnew{display:inline-flex;gap:6px;align-items:center}.ctcat .lnew input{min-height:36px;border:1px solid #D8DCCF;border-radius:999px;padding:0 12px;font:inherit;font-size:14px}
+.ctcat .lsel .ladd{border:1px dashed #2F5D3A;padding:4px 11px;font-size:13px;min-height:30px;border-radius:999px}
+.ctcat .lnew{display:inline-flex;gap:6px;align-items:center}.ctcat .lnew input{min-height:30px;border:1px solid #D8DCCF;border-radius:999px;padding:0 12px;font:inherit;font-size:13px}
+.ctcat .lnew .btn{min-height:30px;padding:0 12px}
+@media(max-width:520px){.ctcat .ccr{grid-template-columns:minmax(0,1fr);gap:6px}.ctcat .ccl{flex-direction:row;align-items:baseline;gap:8px}}
+/* Dec 15: keep the old .ctseg styles (install.js) off the round badges */
+.ctcat .ctseg{border:0!important;background:none!important;border-radius:0;overflow:visible;min-height:0;padding:0}
+.ctcat .ctseg button.ctsb{padding:0!important;border:0!important;width:40px;height:40px;flex:0 0 40px}
+.ctcat .ctseg .ctsb img{width:40px!important;height:40px!important;object-fit:contain}

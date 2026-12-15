@@ -195,17 +195,23 @@ async function load(t) {
 const loadAll = () => Promise.all(Object.keys(E).map(load));
 
 /* ---------- generic form ---------- */
+/* Dec 15: each category gets its own soft colour (same name = same colour everywhere) */
+const CATPAL = [['#2F5D3A','#EAF3EC'],['#9A5B13','#FBF1E3'],['#2D5B8C','#E8F0F9'],['#8A3B5A','#F8E9EF'],['#5B4A9A','#EFECF8'],['#2E7A74','#E5F4F2'],['#8C6A12','#FAF4DF'],['#A0442F','#FBEBE6']];
+const catCol = n => { let h = 0; for (const ch of String(n).toLowerCase()) h = (h * 31 + ch.codePointAt(0)) >>> 0; return CATPAL[h % CATPAL.length]; };
+const catChip = (n, on) => { const [c, b] = catCol(n); return `<label class="lchk" dir="auto" style="--cc:${c};--cb:${b}"><input type="checkbox" value="${esc(n)}"${on ? ' checked' : ''}><span>${esc(n)}</span></label>`; };
+const catCount = box => { const w = box && box.closest('.ctcat'); if (!w) return; const n = box.querySelectorAll('input:checked').length, e = w.querySelector('.ccn'); if (e) { e.textContent = n + ' selected'; e.hidden = !n; } };
+document.addEventListener('change', e => { if (e.target.closest('.ctcat .lsel')) catCount(e.target.closest('.lsel')); });
 function fieldHtml(f, v, row, isNew) {
   const id = 'f_' + f.k, req = f.req ? ' required' : '', w = (f.w || f.t === 'area') ? ' w' : '';
   if (f.t === 'bool') return `<label class="f chk${w}"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${f.l}</span></label>`;
-  if (f.t === 'lists') {   /* Dec 14 (Albert): Edit contact — one box with Customer type (P / W, one only) and Categories (tick many) */
+  if (f.t === 'lists') {   /* Dec 15 (Albert): compact Customer type + Categories box — one row each, coloured categories, "N selected" */
     const L = (S.contact_lists || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), have = Array.isArray(v) ? v : [];
     const ct0 = row ? (row.customer_type ?? '') : '', ct = isNew && !ct0 ? 'Private' : ct0;
-    const seg = (val, img, lbl) => `<button type="button" class="ctsb${ct === val ? ' on' : ''}" data-ctv="${val}" aria-pressed="${ct === val}"><img src="${img}" alt="">${lbl}</button>`;
-    return `<div class="f w ctcat"><div class="cch"><b>Customer type</b><small>one only</small></div>
-     <div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', '/badges/p-off.webp', 'Private')}${seg('Wholesale', '/badges/w-off.webp', 'Wholesale')}</div>
-     <div class="cch"><b>Categories</b><small>tick as many as you want</small></div>
-     <div class="lsel" id="${id}">${L.map(l => `<label class="lchk" dir="auto"><input type="checkbox" value="${esc(l.name)}"${have.includes(l.name) ? ' checked' : ''}><span>${esc(l.name)}</span></label>`).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div>`;
+    const seg = (val, k, lbl) => `<button type="button" class="ctsb${ct === val ? ' on' : ''}" data-ctv="${val}" data-k="${k}" aria-pressed="${ct === val}" title="${lbl}" aria-label="${lbl}"><img src="/badges/${k}${ct === val ? '' : '-off'}.webp" alt=""></button>`;   // Dec 15: round badge only — green = on, red = off
+    const n = have.filter(h => L.some(l => l.name === h)).length;
+    return `<div class="f w ctcat cmp">
+     <div class="ccr"><span class="ccl">Customer type</span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'Private')}${seg('Wholesale', 'w', 'Wholesale')}</div></div>
+     <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div></div>`;
   }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
@@ -258,7 +264,7 @@ const scrapLog = async () => {
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-scrap]')) scrapLog(); });
 /* Dec 14: Customer type segmented control in Edit contact (one only) */
-document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg'); g.dataset.v = b.dataset.ctv; g.querySelectorAll('[data-ctv]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
+document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg'); g.dataset.v = b.dataset.ctv; g.querySelectorAll('[data-ctv]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); const im = x.querySelector('img'); if (im && x.dataset.k) im.src = '/badges/' + x.dataset.k + (on ? '' : '-off') + '.webp'; }); });
 /* Dec 13 (Albert): "+ Add a list" inside New / Edit contact: type a name, it is saved and ticked */
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ladd]'); if (!b) return;
@@ -278,7 +284,8 @@ document.addEventListener('click', async e => {
  }
  const nm = ((S.contact_lists || []).find(l => l.name.toLowerCase() === name.toLowerCase()) || {name}).name;
  let ex = [...box.querySelectorAll('input[type=checkbox]')].find(i => i.value === nm);
- if (!ex) { nw.insertAdjacentHTML('beforebegin', `<label class="lchk" dir="auto"><input type="checkbox" value="${esc(nm)}" checked><span>${esc(nm)}</span></label>`); } else ex.checked = true;
+ if (!ex) { nw.insertAdjacentHTML('beforebegin', catChip(nm, true)); } else ex.checked = true;
+ catCount(box);
  nw.remove(); box.querySelector('[data-ladd]').hidden = false;
 });
 function openForm(t, row, preset) {
