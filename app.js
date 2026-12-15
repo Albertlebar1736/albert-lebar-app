@@ -217,7 +217,7 @@ function fieldHtml(f, v, row, isNew) {
     const n = have.filter(h => L.some(l => l.name === h)).length;
     return `<div class="f w ctcat cmp">
      <div class="ccr"><span class="ccl">Customer type <em class="cch2">tap to turn on / off</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}</div></div>
-     <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div></div>`;
+     <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em><button type="button" class="cced" data-catedit aria-pressed="false">✎ Edit categories</button></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div></div>`;
   }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
@@ -273,6 +273,64 @@ document.addEventListener('click', e => { if (e.target.closest('[data-scrap]')) 
 document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg');
   const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const im = b.querySelector('img'); if (im && b.dataset.k) im.src = '/badges/t-' + b.dataset.k + (on ? '' : '-off') + '.webp';
   g.dataset.v = window.CTYPES.join([...g.querySelectorAll('.ctsb.on')].map(x => x.dataset.ctv)); });
+/* Dec 15 (Albert): rename or delete a category (e.g. "Family") from the Edit contact box.
+   Rename updates the shared list and every contact that has it; delete removes it from the list and from every contact. */
+const catMode = (box, on) => {
+  const w = box.closest('.ctcat'), b = w.querySelector('[data-catedit]');
+  w.classList.toggle('catman', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ Done editing' : '✎ Edit categories';
+  box.querySelectorAll('.lchk').forEach(ch => {
+    ch.querySelectorAll('.cmb').forEach(x => x.remove());
+    if (on) { const nm = ch.querySelector('input').value; ch.insertAdjacentHTML('beforeend', `<button type="button" class="cmb" data-catren="${esc(nm)}" title="Rename ${esc(nm)}" aria-label="Rename ${esc(nm)}">✎</button><button type="button" class="cmb del" data-catdel="${esc(nm)}" title="Delete ${esc(nm)}" aria-label="Delete ${esc(nm)}">×</button>`); }
+  });
+};
+const fixContacts = async (fn) => {   // change the lists of every contact that has the category
+  const hit = (S.customers || []).filter(c => Array.isArray(c.lists) && c.lists.some(fn.match));
+  for (const c of hit) { const {error} = await sb.from('customers').update({lists: fn.map(c.lists)}).eq('id', c.id); if (error) return error; }
+  return null;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-catedit]'); if (!b) return; e.preventDefault(); const box = b.closest('.ctcat').querySelector('.lsel'); catMode(box, b.getAttribute('aria-pressed') !== 'true'); });
+document.addEventListener('click', e => {   // in edit mode a tap on the chip itself does not tick it
+  const ch = e.target.closest('.ctcat.catman .lchk'); if (ch && !e.target.closest('.cmb')) e.preventDefault();
+}, true);
+document.addEventListener('click', async e => {
+  const rb = e.target.closest('[data-catren]'); if (!rb) return; e.preventDefault(); e.stopPropagation();
+  const ch = rb.closest('.lchk'), old = rb.dataset.catren;
+  if (ch.querySelector('.cren')) return;
+  ch.insertAdjacentHTML('afterend', `<span class="lnew cren" data-old="${esc(old)}"><input type="text" value="${esc(old)}" aria-label="New name for ${esc(old)}" dir="auto"><button type="button" class="btn sm" data-rensave>Save</button><button type="button" class="btn sm" data-rencancel>Cancel</button></span>`);
+  ch.hidden = true; const i = ch.nextElementSibling.querySelector('input'); i.focus(); i.select();
+});
+document.addEventListener('keydown', e => { const r = e.target.closest('.cren'); if (!r) return; if (e.key === 'Enter') { e.preventDefault(); r.querySelector('[data-rensave]').click(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); r.querySelector('[data-rencancel]').click(); } });
+document.addEventListener('click', async e => {
+  const cx = e.target.closest('[data-rencancel]'), sv = e.target.closest('[data-rensave]'); if (!cx && !sv) return; e.preventDefault();
+  const r = (cx || sv).closest('.cren'), ch = r.previousElementSibling, old = r.dataset.old, box = r.closest('.lsel');
+  if (cx) { r.remove(); ch.hidden = false; return; }
+  const nm = r.querySelector('input').value.trim();
+  if (!nm || nm === old) { r.remove(); ch.hidden = false; return; }
+  if ((S.contact_lists || []).some(l => l.name !== old && l.name.toLowerCase() === nm.toLowerCase())) { toast('There is already a category called “' + nm + '”'); r.querySelector('input').focus(); return; }
+  sv.disabled = true;
+  const row = (S.contact_lists || []).find(l => l.name === old);
+  const {error} = await sb.from('contact_lists').update({name: nm}).eq('id', row.id);
+  if (error) { sv.disabled = false; toast('Could not rename: ' + error.message); return; }
+  const e2 = await fixContacts({match: x => x === old, map: l => l.map(x => x === old ? nm : x)});
+  await Promise.all([load('contact_lists'), load('customers')]);
+  const inp = ch.querySelector('input'), was = inp.checked;
+  const tmp = document.createElement('div'); tmp.innerHTML = catChip(nm, was); ch.replaceWith(tmp.firstElementChild); r.remove();
+  catMode(box, true); catCount(box);
+  toast(e2 ? 'Renamed, but some contacts could not be updated: ' + e2.message : 'Renamed “' + old + '” to “' + nm + '”');
+});
+document.addEventListener('click', async e => {
+  const db = e.target.closest('[data-catdel]'); if (!db) return; e.preventDefault(); e.stopPropagation();
+  const nm = db.dataset.catdel, box = db.closest('.lsel'), n = (S.customers || []).filter(c => Array.isArray(c.lists) && c.lists.includes(nm)).length;
+  if (!confirm(`Delete the category “${nm}”?\n\nIt will be taken off ${n === 1 ? '1 contact' : n + ' contacts'}. The contacts themselves are not deleted.\nThis cannot be undone.`)) return;
+  const row = (S.contact_lists || []).find(l => l.name === nm);
+  const e2 = await fixContacts({match: x => x === nm, map: l => l.filter(x => x !== nm)});
+  if (e2) { toast('Could not take it off the contacts: ' + e2.message); return; }
+  const {error} = await sb.from('contact_lists').delete().eq('id', row.id);
+  if (error) { toast('Could not delete: ' + error.message); return; }
+  await Promise.all([load('contact_lists'), load('customers')]);
+  db.closest('.lchk').remove(); catCount(box);
+  toast('Deleted the category “' + nm + '”');
+});
 /* Dec 13 (Albert): "+ Add a list" inside New / Edit contact: type a name, it is saved and ticked */
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ladd]'); if (!b) return;
