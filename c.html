@@ -482,6 +482,15 @@ const login = (msg) => {
     if (!/^\d{4}$/.test(pin)) { er.textContent = 'The code has 4 digits.'; return; }
     b.disabled = true; er.textContent = '';
     try {
+      /* Dec 15 (Albert): if this page is another customer's link (e.g. the home-screen icon remembers the last one opened),
+         open the catalogue that belongs to the phone / email and code typed in */
+      try {
+        const f = await fetch(SB_URL + '/rest/v1/rpc/find_catalogue', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_who: phone, p_pin: pin})}).then(r => r.json());
+        if (f && f.ok && f.token && f.token !== token) {
+          try { localStorage.setItem('alcat_' + f.token, JSON.stringify({phone, pin})); localStorage.setItem('alcat_last', f.token); } catch (x) {}
+          location.replace('/c.html?c=' + f.token); return;
+        }
+      } catch (x) {}
       const d = await call(phone, pin);
       if (d && d.ok) { store.set({phone, pin}); cred = {phone, pin}; ping(); return show(d); }
       b.disabled = false;
