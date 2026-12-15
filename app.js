@@ -525,14 +525,15 @@ const V = {
   /* Dec 14 (Albert): Contacts as cards — count boxes, tabs, filters, Cards | List switch (see contacts.css in theme.css) */
   const cities = [...new Set(S.customers.map(c => (c.city || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const cv = (() => { try { return localStorage.getItem('al_contacts_view') || 'cards'; } catch (e) { return 'cards'; } })();
-  return head('Contacts', 'Customers, sizes, catalogues and order history.', `<div class="ib2s" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn cout" data-add="contact_lists">+ New category</button>${addBtn('customers', 'Add contact')}</div>`) +
-  `<div class="ckpis" id="ckpis"></div>` +
+  /* Dec 15 (Albert): header clean-up — no description, no "+ New category" (still inside Edit contact), no counter boxes */
+  return `<div class="cpage">` + head('Contacts', '', `<div class="ib2s">${addBtn('customers', 'Add contact')}</div>`) +
+  `<div class="ckpis" id="ckpis" hidden></div>` +
   `<div class="ctabs" id="ctabs" role="tablist"></div>` +
   `<div class="cfrow"><input id="cq" type="search" placeholder="Search name, phone or city" aria-label="Search customers">
    <label class="cdd"><span>Category:</span><select id="cl" aria-label="Category" data-empty="All"><option value="">All</option>${(S.contact_lists || []).map(l => `<option>${esc(l.name)}</option>`).join('')}</select></label>
    <label class="cdd"><span>City:</span><select id="ccity" aria-label="City"><option value="">All</option>${cities.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
    <label class="cdd"><span>Sort:</span><select id="csort" aria-label="Sort"><option value="name">Name A–Z</option><option value="new">Newest</option><option value="orders">Most orders</option></select></label>
-   <div class="cvsw" role="group" aria-label="View"><button type="button" data-cv="cards" class="${cv === 'cards' ? 'on' : ''}" aria-pressed="${cv === 'cards'}">▦ Cards</button><button type="button" data-cv="list" class="${cv === 'list' ? 'on' : ''}" aria-pressed="${cv === 'list'}">☰ List</button></div></div><div id="cus"></div>`;
+   <div class="cvsw" role="group" aria-label="View"><button type="button" data-cv="cards" class="${cv === 'cards' ? 'on' : ''}" aria-pressed="${cv === 'cards'}">▦ Cards</button><button type="button" data-cv="list" class="${cv === 'list' ? 'on' : ''}" aria-pressed="${cv === 'list'}">☰ List</button></div></div><div id="cus"></div></div>`;
  },
  /* Dec 14 (Albert): "remove this page" — Supplier page removed; supplier data stays in the database */
  team() {

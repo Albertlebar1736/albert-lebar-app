@@ -357,3 +357,62 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
     repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
     linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box}
 .rnwas.ok{color:#3B4A3F}
+/* ================= Dec 15 (Albert): Contacts header clean-up, 4 cards per row, phone layout ================= */
+#menuBtn,.pmenu{display:none}
+/* Contacts header: + Add contact at the bottom right of the title */
+.cpage .phead{align-items:flex-end;margin-bottom:18px}
+/* cards grid: 4 / 2 / 1 per row */
+.cpage .ccards{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1199px){.cpage .ccards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+@media(max-width:699px){.cpage .ccards{grid-template-columns:minmax(0,1fr);gap:12px}}
+/* compact card — only on the 4-per-row layout */
+@media(min-width:1200px){
+ .cpage .ccard.cs{padding:14px 14px 12px;border-radius:18px}
+ .cpage .csr{gap:8px}
+ .cpage .csn{font-size:16px}
+ .cpage .csl{margin:10px 0 14px}
+ .cpage .csb5{gap:4px}
+ .cpage .csbtn{width:31px;height:28px;border-radius:8px;border-width:2.5px}
+ .cpage .csbtn svg{width:14px;height:14px}
+ .cpage .csexp.csleft{height:21px;padding:0 6px;font-size:10.5px;border-radius:6px}
+ .cpage .csexp{margin-left:auto}
+}
+/* phone (under 700px) */
+@media(max-width:699px){
+ html,body{overflow-x:hidden}
+ header .top{flex-wrap:wrap;gap:6px 10px;padding:10px 0 8px}
+ header .brand{gap:8px}
+ header .brand svg{width:30px;height:30px}
+ header .wm{font-size:17px;letter-spacing:.1em}
+ header .wm small,header .mg{display:none}
+ header .acts{margin-left:auto;gap:6px}
+ header .acts .btn{min-height:32px;min-width:32px;width:32px;height:32px;padding:0;border-radius:8px}
+ header .acts .btn svg{width:16px;height:16px}
+ header #out{display:none}
+ header #menuBtn{display:inline-flex}
+ header .badge{top:-5px;right:-5px;font-size:10px;padding:0 5px}
+ header .pmenu{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.14);padding:6px;min-width:160px}
+ header .pmenu:not([hidden]){display:block}
+ header .pmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 12px;border:0;background:none;border-radius:8px;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+ header .pmenu button:hover,header .pmenu button:focus-visible{background:var(--panel)}
+ header .pmenu svg{width:18px;height:18px}
+ header .rates{order:3;width:100%;margin:0;display:flex;flex-wrap:nowrap;gap:0;align-items:baseline;font-size:11px;white-space:nowrap;overflow:hidden}
+ header .rate,header .rate.g{display:inline-flex;align-items:baseline;gap:4px;border:0;padding:0}
+ header .rate+.rate::before{content:"·";margin:0 6px;color:var(--mute)}
+ header .rate small{font-size:11px;display:inline}
+ header .rate b{font-size:11px;display:inline}
+ header .rate small[id],header .gpr{display:none}
+ nav#tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);mask-image:linear-gradient(90deg,#000 84%,transparent)}
+ nav#tabs::-webkit-scrollbar{display:none}
+ nav#tabs .tab{min-height:44px;padding:0 14px;font-size:14px}
+ nav#tabs .tab.on{background:#2F5D3A;color:#fff;border-bottom-color:#2F5D3A}
+ nav#tabs .tab.on svg{color:#fff}
+ nav#tabs .tab.todo{margin-left:0}
+ main{padding-top:16px}
+ .cpage .crumb{font-size:11px;margin-bottom:6px}
+ .cpage .phead{flex-wrap:nowrap;align-items:flex-end;gap:10px;margin-bottom:12px}
+ .cpage .phead h1{font-size:28px}
+ .cpage .phead .pacts .btn{font-size:12.5px;min-height:36px;padding:0 12px}
+ .cpage .ctabs{flex-wrap:nowrap;overflow-x:auto;gap:20px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);mask-image:linear-gradient(90deg,#000 84%,transparent);padding-right:30px}
+ .cpage .ctabs::-webkit-scrollbar{display:none}
+}
