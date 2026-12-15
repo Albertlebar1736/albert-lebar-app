@@ -412,7 +412,7 @@ const custName = id => (S.customers.find(c => c.id === id) || {}).name || '—';
 const cur = (n, c) => c === 'USD' ? '$' + Math.round(num(n)).toLocaleString('en-US') : c === 'GBP' ? '£' + Math.round(num(n)).toLocaleString('en-US') : ils(n);
 const toIls = (n, c) => c === 'USD' ? num(n) * (R.usd || 0) : c === 'GBP' ? num(n) * (R.gbp || 0) : num(n);
 const stPill = s => { const c = s === 'New request' ? 'gold' : s === 'Delivered' ? 'green' : s === 'Ready for pickup' ? 'gold' : s === 'Awaiting stones' || s === 'Cancelled' ? 'red' : ''; return `<span class="pill ${c}">${esc(s)}</span>`; };
-const isOpen = o => o.status !== 'Delivered' && o.status !== 'Cancelled';
+const isOpen = o => o.status !== 'Delivered' && o.status !== 'Done' && o.status !== 'Cancelled';
 const SINGULAR = {Rings:'Ring',Necklaces:'Necklace',Earrings:'Earring',Bracelets:'Bracelet',Bangles:'Bangle',Pendants:'Pendant',Chains:'Chain'};
 const describe = i => SINGULAR[i.category] || i.category || i.name || '';
 const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>';
@@ -518,8 +518,8 @@ const V = {
   `<div class="bar" style="margin-top:18px"><select id="cur" aria-label="Currency"><option value="ILS">Prices in ₪</option><option value="USD">Prices in $</option><option value="GBP">Prices in £</option></select></div><div id="catg"></div>`;
  },
  orders() {
-  return head('Orders', 'Custom work and sales, from deposit to delivery.', addBtn('orders', 'New order')) +
-  `<div class="bar" style="margin-top:18px"><select id="fs" aria-label="Status"><option value="open">All open</option><option value="">Everything</option>${STATUSES.map(s => `<option>${s}</option>`).join('')}</select></div><div id="ord"></div>`;
+  /* Dec 15 (Albert): Orders board — lines per piece, statuses, stock reservation, deposits (orderboard.js) */
+  return head('Orders', '', ME.ro ? '' : '<button type="button" class="btn pri" data-onew>+ New order</button>') + '<div id="obd"><p class="muted">Loading orders…</p></div>';
  },
  customers() {
   /* Dec 14 (Albert): Contacts as cards — count boxes, tabs, filters, Cards | List switch (see contacts.css in theme.css) */
@@ -655,17 +655,7 @@ const after = {
   };
   $('#cur').onchange = draw; draw();
  },
- orders() {
-  const draw = () => {
-   const s = $('#fs').value, r = S.orders.filter(o => s === 'open' ? isOpen(o) : !s || o.status === s);
-   $('#ord').innerHTML = table('orders', [
-    {l:'Order', f:o => '#' + o.id}, {l:'Customer', f:o => `<b>${esc(custName(o.customer_id))}</b>`}, {l:'Item', f:o => esc(o.description)},
-    {l:'Status', f:o => stPill(o.status)}, {l:'Due', n:1, f:o => o.due_on ? fmtShort(o.due_on) + (isOpen(o) && daysTo(o.due_on) < 0 ? ' <span class="pill red">Late</span>' : '') : '—'},
-    {l:'Total', n:1, f:o => cur(o.total, o.currency)}, {l:'Paid', n:1, f:o => cur(o.paid, o.currency)},
-    {l:'Balance', n:1, f:o => num(o.total) - num(o.paid) ? cur(num(o.total) - num(o.paid), o.currency) : '—'}], r, 'No orders here.');
-  };
-  $('#fs').onchange = draw; draw();
- },
+ orders() { window.OB && window.OB.mount(); },
  customers() {
   const st = id => S.orders.filter(o => o.customer_id === id && o.status !== 'Cancelled');
   const nOrd = id => S.orders.filter(o => o.customer_id === id).length;
@@ -886,7 +876,7 @@ window.addEventListener('hashchange', show);
 window.ALX = Object.freeze({me: () => ({email: ME.email, admin: ME.admin, ro: ME.ro, sees: ME.sees ? ME.sees.slice() : null}), rates: () => ({gold: R.gold, usd: R.usd}),
   items: () => S.items, photo: p => PHOTO[p], signPhotos, head, show, preview: () => !!PV,
   customers: () => S.customers, lists: () => S.contact_lists, load, sb, toast,
-  orders: () => S.orders, openForm, allItems: () => S.items});   /* Dec 14: cart page */   /* Dec 14: used by bulklists.js */
+  orders: () => S.orders, openForm, allItems: () => S.items, ro: () => ME.ro});   /* Dec 14: cart page */   /* Dec 14: used by bulklists.js */
 /* every minute: quietly check for team details sent back, so the bell updates without a refresh */
 setInterval(async () => {
   if (!ME.admin || $('#appScreen').hidden) return;
