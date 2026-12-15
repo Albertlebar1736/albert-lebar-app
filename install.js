@@ -677,7 +677,8 @@ form.addEventListener('submit', () => {
 const isOn = t => !!t && Date.now() - new Date(t).getTime() < 120000;
 const TYPES = ['Private', 'Wholesale', 'Both', ''];
 const BADGE = {p: '/badges/p.webp', w: '/badges/w.webp', b: '/badges/b.webp', e: '/badges/e.webp', poff: '/badges/p-off.webp', woff: '/badges/w-off.webp'};
-const normT = v => TYPES.includes(v) ? v : (v == null ? '' : 'Private');
+const normT = v => { if (TYPES.includes(v)) return v; if (v == null) return ''; const C = window.CTYPES; return C ? (C.pw(v) || (C.list(v).length ? '' : 'Private')) : 'Private'; };   // Dec 15: reads "Private,Supplier" etc. as its P/W part
+const keepCS = (raw, pw) => { const C = window.CTYPES; if (!C) return pw; const rest = C.list(raw).filter(x => x === 'Customer' || x === 'Supplier'); if (!rest.length) return pw; const l = (pw === 'Both' ? ['Private', 'Wholesale'] : pw ? [pw] : []).concat(rest); return C.join(l); };   // cycling P/W here keeps C and S
 const tKey = v => ({Private: 'p', Wholesale: 'w', Both: 'b'})[v] || 'e';
 const tName = v => v || 'None';
 const stSrc = (ty, on) => { const k = tKey(ty); return k === 'p' || k === 'w' ? BADGE[on ? k : k + 'off'] : BADGE[k]; };
@@ -735,11 +736,11 @@ document.addEventListener('click', async e => {
   if (rb) {
     e.stopPropagation(); e.preventDefault();
     const id = +rb.dataset.ty; if (!CUS[id] || rb.disabled) return;
-    const old = normT(CUS[id].customer_type), nv = TYPES[(TYPES.indexOf(old) + 1) % TYPES.length];
+    const raw = CUS[id].customer_type, old = normT(raw), nv = keepCS(raw, TYPES[(TYPES.indexOf(old) + 1) % TYPES.length]);
     const paint = v => { CUS[id].customer_type = v || null; drawOnline(id); };
     rb.disabled = true; paint(nv);
     const {error} = await db.from('customers').update({customer_type: nv || null}).eq('id', id);
-    if (error) { paint(old); alert('Could not save the customer type. Try again.'); }
+    if (error) { paint(raw); alert('Could not save the customer type. Try again.'); }
     return;
   }
   if (e.target.closest('[data-vc]')) { e.stopPropagation(); return; }

@@ -205,3 +205,9 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .ctcat .ctseg{border:0!important;background:none!important;border-radius:0;overflow:visible;min-height:0;padding:0}
 .ctcat .ctseg button.ctsb{padding:0!important;border:0!important;width:40px;height:40px;flex:0 0 40px}
 .ctcat .ctseg .ctsb img{width:40px!important;height:40px!important;object-fit:contain}
+/* Dec 15: several type badges on a contact card (P / W / C / S) */
+.ccbs{display:inline-flex;gap:3px;flex:none;align-items:center}
+.ccbs .ccb{width:26px;height:26px}
+.ccbs .ccb:only-child{width:30px;height:30px}
+.ctcat .ctseg{flex-wrap:wrap}
+.ctcat .cch2{font-style:normal;font-weight:400;font-size:11.5px;color:var(--mute)}

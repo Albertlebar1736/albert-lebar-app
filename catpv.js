@@ -514,7 +514,7 @@ const cartPage = () => {
   const missing = CART.filter((c, i) => needSize(c) && !c.size);
   const prices = CART.map(c => Number(full(c).price) || 0), allP = CART.length && prices.every(p => p > 0);
   const total = allP ? CART.reduce((a, c, i) => a + prices[i] * c.qty, 0) : 0;
-  const ty = cu ? (['Private', 'Wholesale', 'Both'].includes(cu.customer_type) ? cu.customer_type : cu.customer_type ? 'Private' : '') : '';
+  const ty = cu ? (['Private', 'Wholesale', 'Both'].includes(cu.customer_type) ? cu.customer_type : cu.customer_type ? ((window.CTYPES && window.CTYPES.pw(cu.customer_type)) || 'Private') : '') : '';
   const BG = {Private: '/badges/p-off.webp', Wholesale: '/badges/w-off.webp', Both: '/badges/b.webp'};
   const ph = i => { const u = ALx.photo && i.photo_path ? ALx.photo(i.photo_path) : URLS[i.photo_path]; return u ? `<img src="${h(u)}" alt="">` : '<span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b5b5b5" stroke-width="1.5"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>Photo</span>'; };
   const rows = CART.map((c, ix) => { const i = full(c), so = sizeOpts(i), bad = (MISS.has(ix) || false) && !c.size; const col = i.color || '';

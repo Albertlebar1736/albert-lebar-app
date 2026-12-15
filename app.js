@@ -195,6 +195,12 @@ async function load(t) {
 const loadAll = () => Promise.all(Object.keys(E).map(load));
 
 /* ---------- generic form ---------- */
+/* Dec 15 (Albert): contact types P / W / C / S — a contact can have several (marketing only, prices unchanged).
+   Saved in customers.customer_type as one text, e.g. "Private,Supplier". Old values Private / Wholesale / Both still read the same. */
+const CTY = ['Private', 'Wholesale', 'Customer', 'Supplier'], CTK = {Private: 'p', Wholesale: 'w', Customer: 'c', Supplier: 's'};
+const ctList = v => v === 'Both' ? ['Private', 'Wholesale'] : String(v || '').split(',').map(x => x.trim()).filter(x => CTY.includes(x));
+const ctPW = v => { const l = ctList(v), p = l.includes('Private'), w = l.includes('Wholesale'); return p && w ? 'Both' : w ? 'Wholesale' : p ? 'Private' : ''; };
+window.CTYPES = {CTY, CTK, list: ctList, pw: ctPW, join: l => CTY.filter(x => l.includes(x)).join(',')};
 /* Dec 15: each category gets its own soft colour (same name = same colour everywhere) */
 const CATPAL = [['#2F5D3A','#EAF3EC'],['#9A5B13','#FBF1E3'],['#2D5B8C','#E8F0F9'],['#8A3B5A','#F8E9EF'],['#5B4A9A','#EFECF8'],['#2E7A74','#E5F4F2'],['#8C6A12','#FAF4DF'],['#A0442F','#FBEBE6']];
 const catCol = n => { let h = 0; for (const ch of String(n).toLowerCase()) h = (h * 31 + ch.codePointAt(0)) >>> 0; return CATPAL[h % CATPAL.length]; };
@@ -206,11 +212,11 @@ function fieldHtml(f, v, row, isNew) {
   if (f.t === 'bool') return `<label class="f chk${w}"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${f.l}</span></label>`;
   if (f.t === 'lists') {   /* Dec 15 (Albert): compact Customer type + Categories box — one row each, coloured categories, "N selected" */
     const L = (S.contact_lists || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), have = Array.isArray(v) ? v : [];
-    const ct0 = row ? (row.customer_type ?? '') : '', ct = isNew && !ct0 ? 'Private' : ct0;
-    const seg = (val, k, lbl) => `<button type="button" class="ctsb${ct === val ? ' on' : ''}" data-ctv="${val}" data-k="${k}" aria-pressed="${ct === val}" title="${lbl}" aria-label="${lbl}"><img src="/badges/${k}${ct === val ? '' : '-off'}.webp" alt=""></button>`;   // Dec 15: round badge only — green = on, red = off
+    const ct0 = row ? (row.customer_type ?? '') : '', ct = isNew && !ct0 ? 'Private' : ct0, onL = ctList(ct);
+    const seg = (val, k, lbl) => { const on = onL.includes(val); return `<button type="button" class="ctsb${on ? ' on' : ''}" data-ctv="${val}" data-k="${k}" aria-pressed="${on}" title="${lbl}" aria-label="${lbl}"><img src="/badges/t-${k}${on ? '' : '-off'}.webp" alt=""></button>`; };   // round badge only — green = on, red = off; tap each one on / off
     const n = have.filter(h => L.some(l => l.name === h)).length;
     return `<div class="f w ctcat cmp">
-     <div class="ccr"><span class="ccl">Customer type</span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'Private')}${seg('Wholesale', 'w', 'Wholesale')}</div></div>
+     <div class="ccr"><span class="ccl">Customer type <em class="cch2">tap to turn on / off</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}</div></div>
      <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div></div>`;
   }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
@@ -264,7 +270,9 @@ const scrapLog = async () => {
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-scrap]')) scrapLog(); });
 /* Dec 14: Customer type segmented control in Edit contact (one only) */
-document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg'); g.dataset.v = b.dataset.ctv; g.querySelectorAll('[data-ctv]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); const im = x.querySelector('img'); if (im && x.dataset.k) im.src = '/badges/' + x.dataset.k + (on ? '' : '-off') + '.webp'; }); });
+document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg');
+  const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const im = b.querySelector('img'); if (im && b.dataset.k) im.src = '/badges/t-' + b.dataset.k + (on ? '' : '-off') + '.webp';
+  g.dataset.v = window.CTYPES.join([...g.querySelectorAll('.ctsb.on')].map(x => x.dataset.ctv)); });
 /* Dec 13 (Albert): "+ Add a list" inside New / Edit contact: type a name, it is saved and ticked */
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ladd]'); if (!b) return;
@@ -601,7 +609,10 @@ const after = {
  customers() {
   const st = id => S.orders.filter(o => o.customer_id === id && o.status !== 'Cancelled');
   const nOrd = id => S.orders.filter(o => o.customer_id === id).length;
-  const ty = c => ['Private', 'Wholesale', 'Both'].includes(c.customer_type) ? c.customer_type : c.customer_type == null || c.customer_type === '' ? '' : 'Private';   // same reading as the P/W badge
+  const tys = c => { const l = ctList(c.customer_type); return l.length || c.customer_type == null || c.customer_type === '' ? l : ['Private']; };   // Dec 15: P / W / C / S, several allowed
+  const ty = c => { const l = tys(c); return l.length === 1 ? l[0] : l.length ? 'Mixed' : ''; };
+  const tyTxt = c => tys(c).join(' · ') || 'No type';
+  const tyImg = c => tys(c).map(x => `<img class="ccb" src="/badges/t-${CTK[x]}.webp" alt="${x}" title="${x}">`).join('');
   const CAT_URL = 'https://albert-lebar-catalogue.vercel.app';
   let CAT = window.__alCat || null;   // customer_id -> {token, active}
   const loadCat = () => sb.from('customer_catalogues').select('customer_id,token,expires_at,pin,items,last_seen_at').then(({data}) => { const m = {}; (data || []).forEach(r => { m[r.customer_id] = {token: r.token, active: !r.expires_at || new Date(r.expires_at) > new Date(), pin: r.pin, n: Array.isArray(r.items) ? r.items.length : 0, seen: r.last_seen_at, exp: r.expires_at}; }); CAT = window.__alCat = m; if ($('#cus')) draw(); });
@@ -619,7 +630,7 @@ const after = {
     const t = ty(c), k = CAT && CAT[c.id], act = k && k.active, wa = waNum(c.phone), os = S.orders.filter(o => o.customer_id === c.id).sort((a, b) => String(b.due_on || '').localeCompare(String(a.due_on || '')));
     const row = (l, v) => `<dt>${l}</dt><dd>${v}</dd>`;
     const ago = x => { if (!x) return 'Not opened yet'; const m = Math.round((Date.now() - new Date(x)) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(x).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}); };
-    d.innerHTML = `<div class="cvh"><span class="cav ${t === 'Wholesale' ? 'w' : 'p'}">${esc(ini(c.name))}</span><div class="ccn"><h2>${esc(c.name)}</h2><small>${esc(t || 'No type')} · ${esc(c.city || 'No city')}</small></div>${BADGE[t] ? `<img class="ccb" src="${BADGE[t]}" alt="${t}">` : ''}<button type="button" class="cvx" data-cvx="1" aria-label="Close">&times;</button></div>
+    d.innerHTML = `<div class="cvh"><span class="cav ${tys(c).includes('Wholesale') ? 'w' : 'p'}">${esc(ini(c.name))}</span><div class="ccn"><h2>${esc(c.name)}</h2><small>${esc(tyTxt(c))} · ${esc(c.city || 'No city')}</small></div><span class="ccbs">${tyImg(c)}</span><button type="button" class="cvx" data-cvx="1" aria-label="Close">&times;</button></div>
      <div class="cvb"><section><h3>Details</h3><dl class="ccd">${row('Phone', `<span dir="ltr">${esc(c.phone || '—')}</span>`)}${row('Email', esc(c.email || '—'))}${row('City', esc(c.city || '—'))}${row('Sizes', esc(c.sizes || '—'))}</dl>
       ${c.notes ? `<h3>Notes</h3><p class="cvn">${esc(c.notes)}</p>` : ''}</section>
       <section><h3>Catalogue</h3><dl class="ccd">${row('Status', act ? '<span class="cpill on">● Active</span>' : k ? '<span class="cpill">Expired</span>' : '<span class="cpill">None</span>')}${k ? row('Pieces', k.n) + row('Code', `<b>${esc(k.pin || '—')}</b>`) + row('Last seen', ago(k.seen)) : ''}</dl>
@@ -629,16 +640,16 @@ const after = {
     d.showModal();
   };
   const card = c => {
-    const t = ty(c), k = CAT && CAT[c.id], act = k && k.active, wa = waNum(c.phone), tcls = t === 'Wholesale' ? 'w' : 'p';
+    const t = ty(c), k = CAT && CAT[c.id], act = k && k.active, wa = waNum(c.phone), tcls = tys(c).includes('Wholesale') ? 'w' : 'p';
     return `<article class="ccard" data-cid="${c.id}" tabindex="0" aria-label="Edit ${esc(c.name)}">
-     <div class="cctop"><span class="cav ${tcls}">${esc(ini(c.name))}</span><div class="ccn"><b>${esc(c.name)}</b><small>${esc(t || 'No type')} · ${esc(c.city || 'No city')}</small></div><button type="button" class="ccview" data-cview="${c.id}" title="View" aria-label="View ${esc(c.name)}">${EYEI}</button>${BADGE[t] ? `<img class="ccb" src="${BADGE[t]}" alt="${t}" title="${t}">` : ''}</div>
+     <div class="cctop"><span class="cav ${tcls}">${esc(ini(c.name))}</span><div class="ccn"><b>${esc(c.name)}</b><small>${esc(tyTxt(c))} · ${esc(c.city || 'No city')}</small></div><button type="button" class="ccview" data-cview="${c.id}" title="View" aria-label="View ${esc(c.name)}">${EYEI}</button><span class="ccbs">${tyImg(c)}</span></div>
      <dl class="ccd"><dt>Phone</dt><dd dir="ltr">${esc(c.phone || '—')}</dd><dt>Orders</dt><dd>${nOrd(c.id)}</dd><dt>Catalogue</dt><dd>${act ? '<span class="cpill on">● Active</span>' : '<span class="cpill">None</span>'}</dd></dl>
      <div class="ccbtns">${wa ? `<a class="btn sm ccwa" href="https://wa.me/${wa}" target="_blank" rel="noopener" data-cc="1">${WAI}WhatsApp</a>` : `<button type="button" class="btn sm ccwa" disabled title="No phone number">${WAI}WhatsApp</button>`}
       ${k && k.token ? `<a class="btn sm" href="${CAT_URL}/c.html?c=${esc(k.token)}" target="_blank" rel="noopener" data-cc="1">Catalogue</a>` : `<button type="button" class="btn sm" data-mk="${c.id}">Create catalogue</button>`}
       <button type="button" class="btn sm ccedit" data-cedit="${c.id}" title="Edit contact" aria-label="Edit ${esc(c.name)}">✎</button></div></article>`;
   };
   const kpis = () => {
-    const all = S.customers, wp = all.filter(c => c.phone).length, pr = all.filter(c => ty(c) === 'Private').length, wh = all.filter(c => ty(c) === 'Wholesale').length;
+    const all = S.customers, wp = all.filter(c => c.phone).length, pr = all.filter(c => tys(c).includes('Private')).length, wh = all.filter(c => tys(c).includes('Wholesale')).length;
     const links = CAT ? Object.values(CAT).filter(x => x.active).length : null, L = (S.contact_lists || []).length;
     $('#ckpis').innerHTML = `<div class="ck"><small>All contacts</small><b>${all.length}</b><span>${wp} with a phone</span></div>
      <div class="ck"><small>Private</small><b class="g">${pr}</b><span>P</span></div><div class="ck"><small>Wholesale</small><b class="bl">${wh}</b><span>W</span></div>
@@ -646,15 +657,15 @@ const after = {
      <div class="ck"><small>Categories</small><b>${L}</b><span>${L ? (L === 1 ? '1 category' : L + ' categories') : 'Create one with “+ New category”'}</span></div>`;
   };
   const tabs = base => {
-    const n = {all: base.length, Private: base.filter(c => ty(c) === 'Private').length, Wholesale: base.filter(c => ty(c) === 'Wholesale').length, orders: base.filter(c => nOrd(c.id) > 0).length, nocat: base.filter(c => !(CAT && CAT[c.id] && CAT[c.id].active)).length};
-    $('#ctabs').innerHTML = [['all', 'All'], ['Private', 'Private'], ['Wholesale', 'Wholesale'], ['orders', 'With orders'], ['nocat', 'No catalogue']].map(([k, l]) => `<button type="button" role="tab" data-ctab="${k}" class="${TAB === k ? 'on' : ''}" aria-selected="${TAB === k}">${l}<span>${n[k]}</span></button>`).join('');
+    const n = {all: base.length, Private: base.filter(c => tys(c).includes('Private')).length, Wholesale: base.filter(c => tys(c).includes('Wholesale')).length, Customer: base.filter(c => tys(c).includes('Customer')).length, Supplier: base.filter(c => tys(c).includes('Supplier')).length, orders: base.filter(c => nOrd(c.id) > 0).length, nocat: base.filter(c => !(CAT && CAT[c.id] && CAT[c.id].active)).length};
+    $('#ctabs').innerHTML = [['all', 'All'], ['Private', 'Private'], ['Wholesale', 'Wholesale'], ['Customer', 'Customer'], ['Supplier', 'Supplier'], ['orders', 'With orders'], ['nocat', 'No catalogue']].map(([k, l]) => `<button type="button" role="tab" data-ctab="${k}" class="${TAB === k ? 'on' : ''}" aria-selected="${TAB === k}">${l}<span>${n[k]}</span></button>`).join('');
   };
   const draw = () => {
    const q = $('#cq').value.toLowerCase(), city = $('#ccity').value, srt = $('#csort').value;
    const L = ((window.MSEL || {}).cl || []);   // Dec 13 (Albert): List filter, tick one or more
    const base = S.customers.filter(c => (!L.length || (c.lists || []).some(x => L.includes(x))) && (!city || (c.city || '').trim() === city) && [c.name, c.phone, c.city, c.email].join(' ').toLowerCase().includes(q));
    kpis(); tabs(base);
-   let r = base.filter(c => TAB === 'all' || (TAB === 'orders' ? nOrd(c.id) > 0 : TAB === 'nocat' ? !(CAT && CAT[c.id] && CAT[c.id].active) : ty(c) === TAB));
+   let r = base.filter(c => TAB === 'all' || (TAB === 'orders' ? nOrd(c.id) > 0 : TAB === 'nocat' ? !(CAT && CAT[c.id] && CAT[c.id].active) : tys(c).includes(TAB)));
    r = r.slice().sort(srt === 'new' ? (a, b) => String(b.created_at || b.id).localeCompare(String(a.created_at || a.id), undefined, {numeric: true}) : srt === 'orders' ? (a, b) => nOrd(b.id) - nOrd(a.id) || String(a.name).localeCompare(String(b.name)) : (a, b) => String(a.name || '').localeCompare(String(b.name || '')));
    if (view() === 'cards') { $('#cus').innerHTML = `<div class="ccards">${r.map(card).join('')}${ME.ro ? '' : '<button type="button" class="ccard ccadd" data-add="customers">+ Add contact</button>'}</div>${r.length ? '' : `<p class="muted" style="margin-top:12px">${S.customers.length ? 'No contacts match.' : 'No contacts yet.'}</p>`}`; return; }
    $('#cus').innerHTML = table('customers', [
