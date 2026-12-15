@@ -197,7 +197,7 @@ const loadAll = () => Promise.all(Object.keys(E).map(load));
 /* ---------- generic form ---------- */
 /* Dec 15 (Albert): contact types P / W / C / S — a contact can have several (marketing only, prices unchanged).
    Saved in customers.customer_type as one text, e.g. "Private,Supplier". Old values Private / Wholesale / Both still read the same. */
-const CTY = ['Private', 'Wholesale', 'Customer', 'Supplier'], CTK = {Private: 'p', Wholesale: 'w', Customer: 'c', Supplier: 's'};
+const CTY = ['Private', 'Wholesale', 'Customer', 'Supplier', 'Family'], CTK = {Private: 'p', Wholesale: 'w', Customer: 'c', Supplier: 's', Family: 'f'};
 const ctList = v => v === 'Both' ? ['Private', 'Wholesale'] : String(v || '').split(',').map(x => x.trim()).filter(x => CTY.includes(x));
 const ctPW = v => { const l = ctList(v), p = l.includes('Private'), w = l.includes('Wholesale'); return p && w ? 'Both' : w ? 'Wholesale' : p ? 'Private' : ''; };
 window.CTYPES = {CTY, CTK, list: ctList, pw: ctPW, join: l => CTY.filter(x => l.includes(x)).join(',')};
@@ -217,7 +217,7 @@ function fieldHtml(f, v, row, isNew) {
     const seg = (val, k, lbl) => { const on = onL.includes(val); return `<button type="button" class="ctsb${on ? ' on' : ''}" data-ctv="${val}" data-k="${k}" aria-pressed="${on}" title="${lbl}" aria-label="${lbl}"><img src="/badges/t-${k}${on ? '' : '-off'}.webp" alt=""></button>`; };   // round badge only — green = on, red = off; tap each one on / off
     const n = have.filter(h => L.some(l => l.name === h)).length;
     return `<div class="f w ctcat cmp">
-     <div class="ccr"><span class="ccl">Customer type <em class="cch2">tap to turn on / off</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}</div></div>
+     <div class="ccr"><span class="ccl">Customer type <em class="cch2">tap to turn on / off</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}${seg('Family', 'f', 'F · Family')}</div></div>
      <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<span class="ccbrk" aria-hidden="true"></span><button type="button" class="ladd ccbtn" data-ladd><b aria-hidden="true">+</b>New<span class="ccw"> category</span></button><button type="button" class="ladd ccbtn cced" data-catedit aria-pressed="false"${L.length ? '' : ' hidden'}><b aria-hidden="true">✎</b>Edit<span class="ccw"> categories</span></button></div></div></div>`;
   }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
@@ -716,8 +716,8 @@ const after = {
      <div class="ck"><small>Categories</small><b>${L}</b><span>${L ? (L === 1 ? '1 category' : L + ' categories') : 'Create one with “+ New category”'}</span></div>`;
   };
   const tabs = base => {
-    const n = {all: base.length, Private: base.filter(c => tys(c).includes('Private')).length, Wholesale: base.filter(c => tys(c).includes('Wholesale')).length, Customer: base.filter(c => tys(c).includes('Customer')).length, Supplier: base.filter(c => tys(c).includes('Supplier')).length, orders: base.filter(c => nOrd(c.id) > 0).length, nocat: base.filter(c => !(CAT && CAT[c.id] && CAT[c.id].active)).length};
-    $('#ctabs').innerHTML = [['all', 'All'], ['Private', 'Private'], ['Wholesale', 'Wholesale'], ['Customer', 'Customer'], ['Supplier', 'Supplier'], ['orders', 'With orders'], ['nocat', 'No catalogue']].map(([k, l]) => `<button type="button" role="tab" data-ctab="${k}" class="${TAB === k ? 'on' : ''}" aria-selected="${TAB === k}">${l}<span>${n[k]}</span></button>`).join('');
+    const n = {all: base.length, Private: base.filter(c => tys(c).includes('Private')).length, Wholesale: base.filter(c => tys(c).includes('Wholesale')).length, Customer: base.filter(c => tys(c).includes('Customer')).length, Supplier: base.filter(c => tys(c).includes('Supplier')).length, Family: base.filter(c => tys(c).includes('Family')).length, orders: base.filter(c => nOrd(c.id) > 0).length, nocat: base.filter(c => !(CAT && CAT[c.id] && CAT[c.id].active)).length};
+    $('#ctabs').innerHTML = [['all', 'All'], ['Private', 'Private'], ['Wholesale', 'Wholesale'], ['Customer', 'Customer'], ['Supplier', 'Supplier'], ['Family', 'Family'], ['orders', 'With orders'], ['nocat', 'No catalogue']].map(([k, l]) => `<button type="button" role="tab" data-ctab="${k}" class="${TAB === k ? 'on' : ''}" aria-selected="${TAB === k}">${l}<span>${n[k]}</span></button>`).join('');
   };
   const draw = () => {
    const q = $('#cq').value.toLowerCase(), city = $('#ccity').value, srt = $('#csort').value;

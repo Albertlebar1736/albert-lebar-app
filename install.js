@@ -678,7 +678,7 @@ const isOn = t => !!t && Date.now() - new Date(t).getTime() < 120000;
 const TYPES = ['Private', 'Wholesale', 'Both', ''];
 const BADGE = {p: '/badges/p.webp', w: '/badges/w.webp', b: '/badges/b.webp', e: '/badges/e.webp', poff: '/badges/p-off.webp', woff: '/badges/w-off.webp'};
 const normT = v => { if (TYPES.includes(v)) return v; if (v == null) return ''; const C = window.CTYPES; return C ? (C.pw(v) || (C.list(v).length ? '' : 'Private')) : 'Private'; };   // Dec 15: reads "Private,Supplier" etc. as its P/W part
-const keepCS = (raw, pw) => { const C = window.CTYPES; if (!C) return pw; const rest = C.list(raw).filter(x => x === 'Customer' || x === 'Supplier'); if (!rest.length) return pw; const l = (pw === 'Both' ? ['Private', 'Wholesale'] : pw ? [pw] : []).concat(rest); return C.join(l); };   // cycling P/W here keeps C and S
+const keepCS = (raw, pw) => { const C = window.CTYPES; if (!C) return pw; const rest = C.list(raw).filter(x => x !== 'Private' && x !== 'Wholesale'); if (!rest.length) return pw; const l = (pw === 'Both' ? ['Private', 'Wholesale'] : pw ? [pw] : []).concat(rest); return C.join(l); };   // cycling P/W here keeps C and S
 const tKey = v => ({Private: 'p', Wholesale: 'w', Both: 'b'})[v] || 'e';
 const tName = v => v || 'None';
 const stSrc = (ty, on) => { const k = tKey(ty); return k === 'p' || k === 'w' ? BADGE[on ? k : k + 'off'] : BADGE[k]; };

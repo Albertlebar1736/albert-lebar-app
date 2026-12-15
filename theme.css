@@ -228,3 +228,33 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .ctcat .cmb:hover{filter:brightness(.93)}
 .ctcat .cren .btn{min-height:30px}
 @media(max-width:520px){.ctcat .lsel .ladd.ccbtn{flex:1 1 0;justify-content:center;padding:0 12px 0 6px}.ctcat .lsel .ccw{display:none}}
+/* Dec 15 (Albert): every Categories button looks like the Customer type badges — glossy, silver rim, cream letters.
+   Green = ticked (on), red = not ticked (off). "+ New" / "Edit" are glossy silver. */
+.ctcat .lsel .lchk,.ctcat .lsel .ladd.ccbtn{position:relative;overflow:hidden;border:0!important;border-radius:999px;min-height:34px;padding:0 15px;
+  box-shadow:0 0 0 2px #E4E7EA,0 0 0 3.5px #9CA3A9,0 2px 4px 2px rgba(0,0,0,.18),inset 0 -3px 6px rgba(0,0,0,.25);margin:3px;
+  font:700 13.5px Georgia,'Times New Roman',serif;letter-spacing:.02em;color:#FFF8E4!important;text-shadow:0 1px 1.5px rgba(70,30,0,.55)}
+.ctcat .lsel .lchk{background:radial-gradient(ellipse 120% 140% at 50% 115%,#E0574A 0%,#B3271D 55%,#8E1B14 100%)!important}
+.ctcat .lsel .lchk:has(input:checked){background:radial-gradient(ellipse 120% 140% at 50% 115%,#9BE04F 0%,#4FA21E 50%,#2F7A10 100%)!important;font-weight:700}
+.ctcat .lsel .lchk::after,.ctcat .lsel .ladd.ccbtn::after{content:"";position:absolute;left:8%;right:8%;top:1px;height:52%;border-radius:999px 999px 60% 60%/999px 999px 100% 100%;
+  background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.08));pointer-events:none}
+.ctcat .lsel .lchk:hover{filter:brightness(1.07)}
+.ctcat .lsel .lchk span{position:relative;z-index:1}
+.ctcat .lsel .lchk:has(input:checked) span::before{content:"✓ "}
+.ctcat .lsel .ladd.ccbtn{background:radial-gradient(ellipse 120% 140% at 50% 115%,#FFFFFF 0%,#D7DBDF 55%,#AEB5BB 100%)!important;color:#1F4A2B!important;text-shadow:0 1px 0 rgba(255,255,255,.7);padding:0 15px 0 6px}
+.ctcat .lsel .ladd.ccbtn b{position:relative;z-index:1;background:radial-gradient(circle at 50% 30%,#9BE04F,#2F7A10)!important;color:#FFF8E4!important;box-shadow:0 0 0 1.5px #E4E7EA}
+.ctcat .lsel .ladd.ccbtn>*{position:relative;z-index:1}
+.ctcat.catman .lsel .cced{background:radial-gradient(ellipse 120% 140% at 50% 115%,#9BE04F 0%,#4FA21E 50%,#2F7A10 100%)!important;color:#FFF8E4!important;text-shadow:0 1px 1.5px rgba(70,30,0,.55)}
+.ctcat.catman .lsel .cced b{background:rgba(255,255,255,.25)!important}
+/* edit mode: chips keep their glossy look; rename / delete buttons sit on top */
+.ctcat.catman .lsel .lchk,.ctcat.catman .lsel .lchk:has(input:checked){color:#FFF8E4!important;padding-right:5px;gap:5px}
+.ctcat.catman .lsel .lchk span::before{content:""!important}
+.ctcat .cmb{position:relative;z-index:1;background:rgba(255,255,255,.88)!important;color:#1F4A2B!important;text-shadow:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ctcat .cmb.del{color:#B3261E!important}
+.ctcat .lsel{gap:6px}
+/* edit mode keeps the glossy look (overrides the older white edit chips) */
+.ctcat.catman .lsel .lchk{background:radial-gradient(ellipse 120% 140% at 50% 115%,#E0574A 0%,#B3271D 55%,#8E1B14 100%)!important;border:0!important}
+.ctcat.catman .lsel .lchk:has(input:checked){background:radial-gradient(ellipse 120% 140% at 50% 115%,#9BE04F 0%,#4FA21E 50%,#2F7A10 100%)!important;border:0!important}
+.ctcat.catman .lsel .cced,.ctcat.catman .lsel .cced *{color:#FFF8E4!important}
+.ctcat .lsel .ladd.ccbtn{gap:0}
+.ctcat .lsel .ladd.ccbtn b{margin-right:8px}
+.ctcat .lsel .ladd.ccbtn .ccw{margin-left:.28em}
