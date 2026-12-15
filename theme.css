@@ -416,3 +416,10 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
  .cpage .ctabs{flex-wrap:nowrap;overflow-x:auto;gap:20px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);mask-image:linear-gradient(90deg,#000 84%,transparent);padding-right:30px}
  .cpage .ctabs::-webkit-scrollbar{display:none}
 }
+/* Dec 15 (Albert): "+ Add contact" tile = exactly a contact card's size (stretches to its row; rows are all card height) */
+.cpage .ccards{align-items:stretch;grid-auto-rows:1fr}
+.cpage .ccard.ccadd{min-height:0;height:auto;display:flex;align-items:center;justify-content:center;border:2px dashed #436944;background:#FBFDF9;color:#2F5D3A;font:600 16px Inter,system-ui,sans-serif;border-radius:22px;padding:20px 22px;box-shadow:none;cursor:pointer}
+.cpage .ccard.ccadd:hover{background:#F2F8F0}
+.cpage .ccard.ccadd:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+@media(min-width:1200px){.cpage .ccard.ccadd{border-radius:18px;padding:14px 14px 12px}}
+@media(max-width:640px){.cpage .ccard.ccadd{min-height:0}}
