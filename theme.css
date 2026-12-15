@@ -212,7 +212,14 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .ctcat .ctseg{flex-wrap:wrap}
 .ctcat .cch2{font-style:normal;font-weight:400;font-size:11.5px;color:var(--mute)}
 /* Dec 15: rename / delete categories in the Edit contact box */
-.ctcat .cced{display:inline-block;margin-top:6px;border:0;background:none;padding:0;color:#2F5D3A;font:500 12px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:2px;align-self:flex-start}
+/* Dec 15: "+ New category" and "Edit categories" — one matching pair of buttons under the chips */
+.ctcat .lsel .ccbrk{flex-basis:100%;height:0;margin-top:2px;border-top:1px dashed #DCE3D6;padding-top:6px}
+.ctcat .lsel .ladd.ccbtn{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 14px 0 6px;border:1px solid #2F5D3A;border-radius:999px;background:#fff;color:#2F5D3A;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;transition:background .12s}
+.ctcat .lsel .ladd.ccbtn b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#EAF3EC;color:#2F5D3A;font-size:14px;font-weight:700;line-height:1}
+.ctcat .lsel .ladd.ccbtn:hover{background:#F0F7F1}
+.ctcat .lsel .ladd.ccbtn[hidden]{display:none}
+.ctcat.catman .lsel .cced{background:#2F5D3A;color:#fff}
+.ctcat.catman .lsel .cced b{background:rgba(255,255,255,.2);color:#fff}
 .ctcat.catman .ccr:last-child{background:#fff;border-radius:10px;margin:0 -8px;padding:8px}
 .ctcat.catman .lsel .lchk,.ctcat.catman .lsel .lchk:has(input:checked){background:#fff!important;color:var(--cc)!important;border:1px solid var(--cc)!important;cursor:default;padding-right:4px;gap:4px}
 .ctcat.catman .lsel .lchk span::before{content:""!important}
@@ -220,4 +227,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .ctcat .cmb.del{background:#FBE9E7;color:#B3261E;font-size:16px}
 .ctcat .cmb:hover{filter:brightness(.93)}
 .ctcat .cren .btn{min-height:30px}
-@media(max-width:520px){.ctcat .ccl{flex-wrap:wrap}.ctcat .cced{margin:0 0 0 auto}}
+@media(max-width:520px){.ctcat .lsel .ladd.ccbtn{flex:1 1 0;justify-content:center;padding:0 12px 0 6px}.ctcat .lsel .ccw{display:none}}

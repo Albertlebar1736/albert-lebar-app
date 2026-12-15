@@ -205,7 +205,8 @@ window.CTYPES = {CTY, CTK, list: ctList, pw: ctPW, join: l => CTY.filter(x => l.
 const CATPAL = [['#2F5D3A','#EAF3EC'],['#9A5B13','#FBF1E3'],['#2D5B8C','#E8F0F9'],['#8A3B5A','#F8E9EF'],['#5B4A9A','#EFECF8'],['#2E7A74','#E5F4F2'],['#8C6A12','#FAF4DF'],['#A0442F','#FBEBE6']];
 const catCol = n => { let h = 0; for (const ch of String(n).toLowerCase()) h = (h * 31 + ch.codePointAt(0)) >>> 0; return CATPAL[h % CATPAL.length]; };
 const catChip = (n, on) => { const [c, b] = catCol(n); return `<label class="lchk" dir="auto" style="--cc:${c};--cb:${b}"><input type="checkbox" value="${esc(n)}"${on ? ' checked' : ''}><span>${esc(n)}</span></label>`; };
-const catCount = box => { const w = box && box.closest('.ctcat'); if (!w) return; const n = box.querySelectorAll('input:checked').length, e = w.querySelector('.ccn'); if (e) { e.textContent = n + ' selected'; e.hidden = !n; } };
+const catCount = box => { const w = box && box.closest('.ctcat'); if (!w) return; const n = box.querySelectorAll('input:checked').length, e = w.querySelector('.ccn'); if (e) { e.textContent = n + ' selected'; e.hidden = !n; }
+  const ed = box.querySelector('[data-catedit]'), any = !!box.querySelector('.lchk'); if (ed) { ed.hidden = !any; if (!any && w.classList.contains('catman')) catMode(box, false); } };
 document.addEventListener('change', e => { if (e.target.closest('.ctcat .lsel')) catCount(e.target.closest('.lsel')); });
 function fieldHtml(f, v, row, isNew) {
   const id = 'f_' + f.k, req = f.req ? ' required' : '', w = (f.w || f.t === 'area') ? ' w' : '';
@@ -217,7 +218,7 @@ function fieldHtml(f, v, row, isNew) {
     const n = have.filter(h => L.some(l => l.name === h)).length;
     return `<div class="f w ctcat cmp">
      <div class="ccr"><span class="ccl">Customer type <em class="cch2">tap to turn on / off</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}</div></div>
-     <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em><button type="button" class="cced" data-catedit aria-pressed="false">✎ Edit categories</button></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<button type="button" class="ladd" data-ladd>+ New category</button></div></div></div>`;
+     <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<span class="ccbrk" aria-hidden="true"></span><button type="button" class="ladd ccbtn" data-ladd><b aria-hidden="true">+</b>New<span class="ccw"> category</span></button><button type="button" class="ladd ccbtn cced" data-catedit aria-pressed="false"${L.length ? '' : ' hidden'}><b aria-hidden="true">✎</b>Edit<span class="ccw"> categories</span></button></div></div></div>`;
   }
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
@@ -277,7 +278,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.ctseg [da
    Rename updates the shared list and every contact that has it; delete removes it from the list and from every contact. */
 const catMode = (box, on) => {
   const w = box.closest('.ctcat'), b = w.querySelector('[data-catedit]');
-  w.classList.toggle('catman', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ Done editing' : '✎ Edit categories';
+  w.classList.toggle('catman', on); b.setAttribute('aria-pressed', on); b.innerHTML = on ? '<b aria-hidden="true">✓</b>Done<span class="ccw"> editing</span>' : '<b aria-hidden="true">✎</b>Edit<span class="ccw"> categories</span>';
   box.querySelectorAll('.lchk').forEach(ch => {
     ch.querySelectorAll('.cmb').forEach(x => x.remove());
     if (on) { const nm = ch.querySelector('input').value; ch.insertAdjacentHTML('beforeend', `<button type="button" class="cmb" data-catren="${esc(nm)}" title="Rename ${esc(nm)}" aria-label="Rename ${esc(nm)}">✎</button><button type="button" class="cmb del" data-catdel="${esc(nm)}" title="Delete ${esc(nm)}" aria-label="Delete ${esc(nm)}">×</button>`); }
