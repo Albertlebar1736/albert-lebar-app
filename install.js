@@ -209,6 +209,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #catDlg .cchip{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
 #catDlg .cchip:hover{border-color:#2F5D3A}
 #catDlg .cchip.on{background:#2F5D3A;border-color:#2F5D3A;color:#fff}
+.cexq{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.cexq .cchip{min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:99px;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}.cexq .cchip:hover{border-color:#2F5D3A}.cexq .cchip.on{background:#2F5D3A;border-color:#2F5D3A;color:#fff}.cexq .cchip[disabled]{opacity:.45;cursor:default}
 #catDlg .cb{flex:1;min-height:0;overflow:auto;padding:4px 24px 24px}
 #catDlg .cg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 #catDlg .ci{position:relative;display:block;width:100%;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;transition:border-color .12s,box-shadow .12s}
@@ -253,6 +254,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #catDlg .cex a.btn{color:var(--ink)}
 #catDlg .cmainbtn{width:100%;min-height:52px;border:0;border-radius:10px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 #catDlg .cmainbtn:hover{background:#264d30}
+#catDlg .cexp~.fp-alt,#catDlg #ctExp~.fp-alt{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:#fff;font:400 15px Inter,system-ui,sans-serif}
 #catDlg .cmainbtn:disabled,#catDlg .c2 .btn:disabled{opacity:.6;cursor:default}
 #catDlg .c2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #catDlg .c2 .btn{width:100%;min-height:46px}
@@ -265,7 +267,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* Phone: the send side moves under the pieces; the main button stays at the bottom of the screen */
 @media(max-width:760px){
  #catDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
- #catDlg .cw{display:block;height:100%;overflow:auto;padding-bottom:88px}
+ #catDlg .cw{display:block;height:100%;overflow:auto;padding-bottom:150px}   /* room for the fixed button bar */
  #catDlg .ch{position:sticky;top:0;z-index:5;flex-wrap:wrap;gap:8px 10px;padding:12px 14px}
  #catDlg .ch h2{font-size:24px;flex:1 1 calc(100% - 64px)}
  #catDlg .ctag{order:3}
@@ -274,8 +276,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
  #catDlg .cb{overflow:visible;padding:4px 14px 18px}
  #catDlg .cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  #catDlg .cr{border-left:0;border-top:1px solid var(--line);overflow:visible;padding:18px 14px}
- #catDlg .cact{position:static;box-shadow:none;margin-bottom:0;padding-bottom:0}
- #catDlg .cmainbtn{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+ #catDlg .cact{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#f7faf6;box-shadow:0 -6px 16px rgba(0,0,0,.12)}
+ #catDlg .cact .cmainbtn{grid-column:1/-1;position:static;width:100%;min-height:50px;box-shadow:none}
+ #catDlg .cact .c2{display:contents}
+ #catDlg .cact .c2 .btn{min-height:42px;width:100%}
+ #catDlg .cact .clink{min-height:42px;padding:0 12px;align-self:center}
 }
 #pvDlg{width:min(1180px,96vw);height:92vh;max-height:92vh;padding:0;border:0;border-radius:14px;background:#fbfaf6;color:#141414;overflow:auto;font:400 17px/1.6 'Cormorant Garamond',Georgia,serif}
 #pvDlg .pvx{position:sticky;top:12px;float:right;margin:12px 14px 0 0;width:44px;height:44px;border:1px solid #e7e2d6;border-radius:50%;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:3}
@@ -550,9 +555,23 @@ function attach() {
       if (tok && c) { codeIn.value = pin || ''; codeIn.dataset.orig = pin || ''; codeIn.dataset.cid = c.id; codeIn.disabled = false; codeIn.required = true; codeIn.placeholder = ''; }
       else { codeIn.placeholder = 'Created with the catalogue'; }
       if (expIn) {
-        const note = () => { const v = expIn.value, t0 = nowL(); expIn.nextElementSibling.textContent = !tok ? 'Set with the catalogue' : !v ? 'No expiry' : v < t0 ? 'Expired. Pick a new date and save to reopen it.' : 'Link works until ' + fmtDT(v); };
+        const note = () => { const v = expIn.value, t0 = nowL(); (form.querySelector('#f_cexpN') || {}).textContent = !tok ? 'Set with the catalogue' : !v ? 'No expiry' : v < t0 ? 'Expired. Pick a new date and save to reopen it.' : 'Link works until ' + fmtDT(v); };
         if (tok && c) { expIn.value = exp; expIn.dataset.orig = exp; expIn.dataset.cid = c.id; expIn.disabled = false; }
-        expIn.addEventListener('input', () => { exp = expIn.value; note(); upd(); }); note();
+        expIn.addEventListener('input', () => { exp = expIn.value; note(); upd(); mark(); }); note();
+        /* Dec 15 (Albert): same quick choices as "Create catalogue" — No expiry · 7 days · 30 days · Pick date… */
+        const qc = document.createElement('div'); qc.className = 'cexq'; qc.setAttribute('role', 'group'); qc.setAttribute('aria-label', 'Quick expiry');
+        qc.innerHTML = [['none', 'No expiry'], ['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" data-qexp="${k}"${tok && c ? '' : ' disabled'}>${l}</button>`).join('');
+        expIn.closest('label').appendChild(qc);
+        let qPick = false;
+        const mark = () => { const v = expIn.value, d = v ? Math.round((new Date(v) - Date.now()) / 864e5) : null, k = qPick ? 'pick' : !v ? 'none' : d === 7 ? '7' : d === 30 ? '30' : 'pick'; qc.querySelectorAll('[data-qexp]').forEach(b => b.classList.toggle('on', b.dataset.qexp === k)); };
+        qc.addEventListener('click', e => {
+          const b = e.target.closest('[data-qexp]'); if (!b || b.disabled) return; e.preventDefault();
+          const k = b.dataset.qexp; qPick = k === 'pick';
+          if (k === 'pick') { mark(); setTimeout(() => { if (expIn._fp) expIn._fp.open(); else expIn.focus(); }, 0); return; }
+          expIn.value = k === 'none' ? '' : dtL(Math.ceil((Date.now() + (+k) * 864e5) / 9e5) * 9e5);   // rounded up to the next quarter hour
+          expIn.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        mark();
       }
       codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 4); pin = codeIn.value.length === 4 ? codeIn.value : pin; upd(); });
     }

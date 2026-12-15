@@ -32,6 +32,8 @@ input.flatpickr-input.form-control[readonly]{cursor:pointer;background:#fff}`;
       onChange: () => { el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }
     }, o, el.getAttribute('min') ? {minDate: el.getAttribute('min')} : {}, el.getAttribute('max') ? {maxDate: el.getAttribute('max')} : {}));
     el._fp = fp;
+    /* Dec 15: the calendar's own hour / minute boxes must never block a form from saving (e.g. 08:08 with 15-minute steps) */
+    [fp.hourElement, fp.minuteElement].forEach(x => { if (x) { x.setAttribute('step', 'any'); x.removeAttribute('required'); } });
     /* the alt field looks like the original one */
     if (fp.altInput) {
       fp.altInput.className = (el.className || '') + ' fp-alt';
@@ -39,6 +41,9 @@ input.flatpickr-input.form-control[readonly]{cursor:pointer;background:#fff}`;
       if (!fp.altInput.placeholder) fp.altInput.placeholder = o.noCalendar ? 'Select time' : o.enableTime ? 'Select date and time' : 'Select date';
       if (el.required) fp.altInput.required = true;
       if (el.disabled) fp.altInput.disabled = true;
+      /* Dec 15: when the app turns the field on or off later (e.g. Catalogue expiration in Edit contact), the shown field follows */
+      fp.altInput.hidden = el.hidden;
+      new MutationObserver(() => { fp.altInput.disabled = el.disabled; fp.altInput.required = el.required; fp.altInput.hidden = el.hidden; }).observe(el, {attributes: true, attributeFilter: ['disabled', 'required', 'hidden']});
     }
     /* when the app sets or clears the value in code, the calendar follows */
     let busy = false;
