@@ -706,15 +706,78 @@ const after = {
     book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>',
     pen: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>'
   };
+  /* Dec 15 (Albert): "Expired" → Renew catalogue calendar. Only customer_catalogues.expires_at changes, and only on Renew. */
+  const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const dOnly = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const fmtD = d => d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+  const fmtDD = d => d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).replace(',', ',');
+  const plus = k => { const t = dOnly(new Date()); if (k === 'w') t.setDate(t.getDate() + 7); else if (k === 'm') t.setMonth(t.getMonth() + 1); else if (k === 'q') t.setMonth(t.getMonth() + 3); else t.setFullYear(t.getFullYear() + 1); return t; };
+  let RN = null;
+  const renewClose = () => { if (!RN) return; RN.pop.remove(); RN.bd && RN.bd.remove(); RN.btn.classList.remove('open'); RN.btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('keydown', RN.esc, true); window.removeEventListener('resize', RN.place); const b = RN.btn; RN = null; b.isConnected && b.focus(); };
+  const renewDraw = () => {
+    const {pop, sel, q, ym, exp} = RN, today = dOnly(new Date());
+    const first = new Date(ym.getFullYear(), ym.getMonth(), 1), lead = (first.getDay() + 6) % 7, days = new Date(ym.getFullYear(), ym.getMonth() + 1, 0).getDate();
+    const canPrev = new Date(ym.getFullYear(), ym.getMonth(), 0) >= today;
+    let cells = ''; for (let i = 0; i < lead; i++) cells += '<span></span>';
+    for (let d = 1; d <= days; d++) { const x = new Date(ym.getFullYear(), ym.getMonth(), d), past = x < today, on = sel && +x === +sel, tdy = +x === +today;
+      cells += `<button type="button" class="rnd${on ? ' on' : ''}${tdy ? ' tdy' : ''}" data-rd="${+x}"${past ? ' disabled' : ''} aria-label="${fmtDD(x)}"${on ? ' aria-pressed="true"' : ''}>${d}</button>`; }
+    pop.querySelector('.rnbody').innerHTML = `
+      <div class="rnq" role="group" aria-label="Quick choice">${[['w', '+1 week'], ['m', '+1 month'], ['q', '+3 months'], ['y', '+1 year']].map(([k, l]) => `<button type="button" data-rq="${k}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${l}</button>`).join('')}</div>
+      <div class="rnm"><button type="button" class="rnnav" data-rm="-1" aria-label="Previous month"${canPrev ? '' : ' disabled'}>‹</button><b>${MON[ym.getMonth()]} ${ym.getFullYear()}</b><button type="button" class="rnnav" data-rm="1" aria-label="Next month">›</button></div>
+      <div class="rnw">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(w => `<span>${w}</span>`).join('')}</div>
+      <div class="rng">${cells}</div>
+      <div class="rnnew">New expiry: <b>${sel ? fmtDD(sel) : '—'}</b></div>`;
+    pop.querySelector('[data-rok]').disabled = !sel;
+  };
+  const renewOpen = (btn, cid) => {
+    if (RN && RN.btn === btn) return renewClose();
+    renewClose();
+    const k = CAT && CAT[cid]; if (!k || !k.exp) return;
+    const c = S.customers.find(x => x.id === cid), exp = new Date(k.exp), sel = plus('m');
+    const phone = matchMedia('(max-width:640px)').matches;
+    const bd = phone ? Object.assign(document.createElement('div'), {className: 'rnbd'}) : null;
+    const pop = document.createElement('div'); pop.className = 'rnpop' + (phone ? ' sheet' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Renew catalogue for ' + (c ? c.name : ''));
+    pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>Renew catalogue</h3><p class="rnwas">Expired on ${fmtD(exp)}</p><div class="rnbody"></div>
+      <div class="rnbtns"><button type="button" class="rncx" data-rcx>Cancel</button><button type="button" class="rnok" data-rok>Renew</button></div>`;
+    if (bd) { document.body.appendChild(bd); bd.onclick = renewClose; }
+    document.body.appendChild(pop);
+    RN = {btn, cid, pop, bd, exp, sel, q: 'm', ym: new Date(sel.getFullYear(), sel.getMonth(), 1)};
+    RN.esc = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); renewClose(); } };
+    RN.place = () => { if (phone || !RN) return; const r = btn.getBoundingClientRect(), w = pop.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w + 34));
+      pop.style.left = (x + scrollX) + 'px'; pop.style.top = (r.bottom + scrollY + 12) + 'px'; pop.querySelector('.rnarr').style.left = (r.left + r.width / 2 - x - 8) + 'px'; };
+    document.addEventListener('keydown', RN.esc, true); window.addEventListener('resize', RN.place);
+    btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    renewDraw(); RN.place();
+    if (!phone) setTimeout(() => { const b = pop.getBoundingClientRect(); if (b.bottom > innerHeight - 8) scrollBy({top: b.bottom - innerHeight + 16, behavior: 'smooth'}); }, 0);   // the whole calendar, Renew included, is on screen
+    pop.onclick = async e => {
+      const t = e.target.closest('button'); if (!t || t.disabled) return;
+      if (t.dataset.rq) { RN.q = t.dataset.rq; RN.sel = plus(RN.q); RN.ym = new Date(RN.sel.getFullYear(), RN.sel.getMonth(), 1); return renewDraw(); }
+      if (t.dataset.rm) { RN.ym = new Date(RN.ym.getFullYear(), RN.ym.getMonth() + +t.dataset.rm, 1); return renewDraw(); }
+      if (t.dataset.rd) { RN.sel = new Date(+t.dataset.rd); RN.q = null; return renewDraw(); }
+      if (t.hasAttribute('data-rcx')) return renewClose();
+      if (t.hasAttribute('data-rok')) {
+        const d = RN.sel; if (!d) return;
+        const until = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59);   // the link works to the end of the chosen day
+        t.disabled = true; t.textContent = 'Saving…';
+        const {error} = await sb.from('customer_catalogues').update({expires_at: until.toISOString()}).eq('customer_id', RN.cid);
+        if (error) { t.disabled = false; t.textContent = 'Renew'; return toast('Could not renew: ' + error.message); }
+        const nm = c ? c.name : 'The'; renewClose(); toast(`${nm}'s catalogue now works until ${fmtD(until)}`); loadCat();
+      }
+    };
+    setTimeout(() => { const f = pop.querySelector('.rnq .on'); f && f.focus(); }, 0);
+  };
+  window.__rnOut = e => { if (RN && e.target.isConnected && !RN.pop.contains(e.target) && !RN.btn.contains(e.target)) renewClose(); };
+  if (!window.__rnDoc) { window.__rnDoc = 1; document.addEventListener('click', e => window.__rnOut && window.__rnOut(e)); window.addEventListener('hashchange', () => document.querySelectorAll('.rnpop,.rnbd').forEach(x => x.remove())); }
   const card = c => {
     const k = CAT && CAT[c.id], wa = waNum(c.phone), tel = String(c.phone || '').replace(/[^\d+]/g, ''), nm = esc(c.name);
+    const expd = !!(k && k.exp && new Date(k.exp) <= new Date());   // Dec 15 (Albert): catalogue past its expiry date
     const bd = tys(c).map(x => `<span class="csb${TYL[x].length > 1 ? ' l3' : ''}" title="${esc(x === 'IDB' ? 'I.D.B' : x === 'LDB' ? 'L.D.B' : x)}">${TYL[x]}</span>`).join('');
     const sb = (cls, ico, lbl, attrs) => `<${attrs.href ? 'a' : 'button type="button"'} class="csbtn ${cls}" title="${lbl}" aria-label="${lbl} – ${nm}" ${Object.entries(attrs).map(([a, v]) => v === true ? a : `${a}="${v}"`).join(' ')}>${ico}</${attrs.href ? 'a' : 'button'}>`;
     const off = lbl => `<button type="button" class="csbtn off" title="${lbl} – no phone number" aria-label="${lbl} – no phone number" aria-disabled="true" data-cc="1">`;
-    return `<article class="ccard cs" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
+    return `<article class="ccard cs${expd ? ' cs-expired' : ''}" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
      <div class="csr"><span class="csi">${esc(ini(c.name))}</span><b class="csn" dir="auto" title="${nm}">${nm}</b><button type="button" class="csol" data-olc="${c.id}" data-cc="1" title="Online now" aria-label="Online now" hidden>Online</button><span class="csbs">${bd}</span></div>
      <div class="csl" aria-hidden="true"></div>
-     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}</div></article>`;
+     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}${expd ? `<button type="button" class="csexp" data-renew="${c.id}" data-cc="1" title="Catalogue expired – tap to renew" aria-label="Catalogue expired – renew for ${nm}" aria-haspopup="dialog">Expired</button>` : ''}</div></article>`;
   };
   const kpis = () => {
     const all = S.customers, wp = all.filter(c => c.phone).length, pr = all.filter(c => tys(c).includes('Private')).length, wh = all.filter(c => tys(c).includes('Wholesale')).length;
@@ -745,6 +808,7 @@ const after = {
   $('#ctabs').onclick = e => { const b = e.target.closest('[data-ctab]'); if (b) { TAB = b.dataset.ctab; draw(); } };
   document.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { try { localStorage.setItem('al_contacts_view', b.dataset.cv); } catch (e) {} document.querySelectorAll('[data-cv]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); draw(); });
   $('#cus').onclick = e => {
+   const rn = e.target.closest('[data-renew]'); if (rn) { renewOpen(rn, +rn.dataset.renew); return; }
    const vb = e.target.closest('[data-cview]'); if (vb) { const c = S.customers.find(x => String(x.id) === vb.dataset.cview); if (c) openView(c); return; }
    if (e.target.closest('[data-cc],[data-mk],[data-add],a,button:not([data-cedit])')) return;
    const cdv = e.target.closest('[data-cedit]') || e.target.closest('.ccard[data-cid]'); if (!cdv) return;
