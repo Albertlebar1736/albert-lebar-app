@@ -581,7 +581,7 @@ document.addEventListener('click', async e => {
   if (e.target.closest('[data-kcat]')) {
     const cu = custOf(); if (!cu) return say('Choose a customer first.');
     const ALx = A(); const {data: cc} = await ALx.sb.from('customer_catalogues').select('id,items,expires_at,show_prices').eq('customer_id', cu.id).maybeSingle();
-    if (!cc || (cc.expires_at && new Date(cc.expires_at) <= new Date())) return say(`This customer has no catalogue link. <button type="button" class="btn" data-mk="${cu.id}" style="margin-left:8px">Create catalogue</button>`);
+    if (!cc || !cc.expires_at || new Date(cc.expires_at) <= new Date()) return say(`This customer has no catalogue link. <button type="button" class="btn" data-mk="${cu.id}" style="margin-left:8px">Create catalogue</button>`);
     const have = new Set((cc.items || []).map(x => x.sku)), add = CART.filter(c => !have.has(c.sku));
     if (!add.length) return say('All these pieces are already in ' + h(cu.name) + "'s catalogue.", 'ok');
     const paths = add.map(c => full(c).photo_path).filter(Boolean), long = {};

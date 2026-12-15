@@ -354,7 +354,7 @@ async function openPicker(cust) {
      <div class="cs"><h3>Selected</h3><div class="cnum"><span id="ctN">0</span><small id="ctNl">pieces</small></div><div class="cth" id="ctTh"></div></div>
      <label class="csw"><span>Show prices</span><span class="sw"><input type="checkbox" id="ctP" role="switch"><i></i></span></label>
      <label class="csw" title="On: on a phone the customer must add the app before seeing the catalogue. Off: they can also view it in the browser."><span>Require the app</span><span class="sw"><input type="checkbox" id="ctReq" role="switch"><i></i></span></label>
-     <div class="cs"><h3>Link expires</h3><div class="cexp" role="radiogroup" aria-label="Link expires">${[['none', 'No expiry'], ['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-checked="false" data-exp="${k}">${l}</button>`).join('')}</div>
+     <div class="cs"><h3>Link expires</h3><div class="cexp" role="radiogroup" aria-label="Link expires">${[['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-checked="false" data-exp="${k}">${l}</button>`).join('')}</div>
       <input type="datetime-local" id="ctExp" aria-label="Expiry date and time" hidden><p class="cexpn" id="ctExpN"></p></div>
      <div class="cs"><h3>Send on WhatsApp</h3><div class="cwa"><select id="ctCc" aria-label="Country code">${ccs.map(([k, n]) => `<option value="${k}"${k === cc0 ? ' selected' : ''}>+${k} ${h(n)}</option>`).join('')}</select><input type="tel" id="ctTel" dir="ltr" inputmode="tel" value="${h(num0)}" placeholder="050-1234567" aria-label="WhatsApp number"></div>
       <textarea id="ctMsg" aria-label="Message">Hi ${h(nm1)}, we have prepared a jewellery catalogue for you from Albert Lebar:</textarea></div>
@@ -379,7 +379,7 @@ async function openPicker(cust) {
   if (ex) { const skus = new Set((ex.items || []).map(x => x.sku)); items.forEach(i => { if (skus.has(i.sku)) sel.add(i.id); }); $c('#ctP').checked = !!ex.show_prices; $c('#ctReq').checked = !!ex.require_app; }
 
   /* link expiry: No expiry / 7 days / 30 days / Pick date… (an existing expiry stays as it is) */
-  let expMode = ex && ex.expires_at ? 'pick' : 'none';
+  let expMode = ex && ex.expires_at ? 'pick' : '7';   // Dec 15 (Albert): every catalogue needs a date — new ones start at 7 days
   if (ex && ex.expires_at) $c('#ctExp').value = dtL(ex.expires_at);
   $c('#ctExp').min = nowL();
   const expVal = () => expMode === 'none' ? '' : expMode === 'pick' ? $c('#ctExp').value : dtL(Date.now() + (+expMode) * 864e5);
@@ -465,7 +465,8 @@ async function openPicker(cust) {
   const save = async () => {
     if (!telOk()) { err('The WhatsApp number looks incomplete. Fix it, or leave it empty to choose the contact in WhatsApp.', 1); return false; }
     const exv = expVal();
-    if (exv && exv < nowL()) { err('That time has already passed. Pick a later date and time, or choose No expiry.', 1); return false; }
+    if (!exv) { err('Choose when the link expires (7 days, 30 days or a date). Without a date the customer cannot log in.', 1); return false; }
+    if (exv < nowL()) { err('That time has already passed. Pick a later date and time.', 1); return false; }
     busy(true); err(ex ? 'Saving the catalogue…' : 'Creating the catalogue…');
     const pick = items.filter(i => sel.has(i.id)), prices = $c('#ctP').checked;
     const paths = pick.map(i => i.photo_path).filter(Boolean), long = {};
@@ -555,15 +556,15 @@ function attach() {
       if (tok && c) { codeIn.value = pin || ''; codeIn.dataset.orig = pin || ''; codeIn.dataset.cid = c.id; codeIn.disabled = false; codeIn.required = true; codeIn.placeholder = ''; }
       else { codeIn.placeholder = 'Created with the catalogue'; }
       if (expIn) {
-        const note = () => { const v = expIn.value, t0 = nowL(); (form.querySelector('#f_cexpN') || {}).textContent = !tok ? 'Set with the catalogue' : !v ? 'No expiry' : v < t0 ? 'Expired. Pick a new date and save to reopen it.' : 'Link works until ' + fmtDT(v); };
+        const note = () => { const v = expIn.value, t0 = nowL(); (form.querySelector('#f_cexpN') || {}).textContent = !tok ? 'Set with the catalogue' : !v ? 'No date – the customer cannot log in' : v < t0 ? 'Expired. Pick a new date and save to reopen it.' : 'Link works until ' + fmtDT(v); };
         if (tok && c) { expIn.value = exp; expIn.dataset.orig = exp; expIn.dataset.cid = c.id; expIn.disabled = false; }
         expIn.addEventListener('input', () => { exp = expIn.value; note(); upd(); mark(); }); note();
         /* Dec 15 (Albert): same quick choices as "Create catalogue" — No expiry · 7 days · 30 days · Pick date… */
         const qc = document.createElement('div'); qc.className = 'cexq'; qc.setAttribute('role', 'group'); qc.setAttribute('aria-label', 'Quick expiry');
-        qc.innerHTML = [['none', 'No expiry'], ['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" data-qexp="${k}"${tok && c ? '' : ' disabled'}>${l}</button>`).join('');
+        qc.innerHTML = [['7', '7 days'], ['30', '30 days'], ['pick', 'Pick date…']].map(([k, l]) => `<button type="button" class="cchip" data-qexp="${k}"${tok && c ? '' : ' disabled'}>${l}</button>`).join('');
         expIn.closest('label').appendChild(qc);
         let qPick = false;
-        const mark = () => { const v = expIn.value, d = v ? Math.round((new Date(v) - Date.now()) / 864e5) : null, k = qPick ? 'pick' : !v ? 'none' : d === 7 ? '7' : d === 30 ? '30' : 'pick'; qc.querySelectorAll('[data-qexp]').forEach(b => b.classList.toggle('on', b.dataset.qexp === k)); };
+        const mark = () => { const v = expIn.value, d = v ? Math.round((new Date(v) - Date.now()) / 864e5) : null, k = qPick ? 'pick' : !v ? '' : d === 7 ? '7' : d === 30 ? '30' : 'pick'; qc.querySelectorAll('[data-qexp]').forEach(b => b.classList.toggle('on', b.dataset.qexp === k)); };
         qc.addEventListener('click', e => {
           const b = e.target.closest('[data-qexp]'); if (!b || b.disabled) return; e.preventDefault();
           const k = b.dataset.qexp; qPick = k === 'pick';

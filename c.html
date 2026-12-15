@@ -498,6 +498,7 @@ const login = (msg) => {
       b.disabled = false;
       if (!d || d.reason === 'missing') return fail('This catalogue is no longer available. Please contact us for an updated one.');
       if (d.reason === 'expired') return fail('This catalogue has expired. Please contact us for an updated one.');
+      if (d.reason === 'nodate') return fail('This catalogue is not open yet. Please contact us and we will open it for you.');
       if (d.reason === 'locked') return fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.');
       er.textContent = 'The phone number, email or code is not correct.' + (d.left != null && d.left <= 3 ? ` ${d.left} tries left.` : '');
     } catch (err) { b.disabled = false; er.textContent = 'Could not connect. Please try again in a moment.'; }
@@ -509,7 +510,7 @@ if (PREVIEW) {
   window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data && e.data.type === 'al-preview') { try { localStorage.removeItem('alcart_preview'); } catch (x) {} CART = []; NOTE = ''; show(e.data.cat); } });
   window.parent.postMessage({type: 'al-preview-ready'}, location.origin);
 } else if (saved && saved.phone && saved.pin) {
-  call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; mine(); ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
+  call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; mine(); ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'nodate' ? fail('This catalogue is not open yet. Please contact us and we will open it for you.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
 } else login();
 const z = document.getElementById('zoom');
 main.addEventListener('click', e => { const p = e.target.closest('[data-z]'); if (!p) return; document.getElementById('zimg').src = p.dataset.z; z.showModal(); });

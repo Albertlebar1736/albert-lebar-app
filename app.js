@@ -674,7 +674,7 @@ const after = {
   const tyImg = c => tys(c).map(x => `<img class="ccb" src="/badges/t-${CTK[x]}.webp" alt="${x}" title="${x}">`).join('');
   const CAT_URL = 'https://albert-lebar-catalogue.vercel.app';
   let CAT = window.__alCat || null;   // customer_id -> {token, active}
-  const loadCat = () => sb.from('customer_catalogues').select('customer_id,token,expires_at,pin,items,last_seen_at').then(({data}) => { const m = {}; (data || []).forEach(r => { m[r.customer_id] = {token: r.token, active: !r.expires_at || new Date(r.expires_at) > new Date(), pin: r.pin, n: Array.isArray(r.items) ? r.items.length : 0, seen: r.last_seen_at, exp: r.expires_at}; }); CAT = window.__alCat = m; if ($('#cus')) draw(); });
+  const loadCat = () => sb.from('customer_catalogues').select('customer_id,token,expires_at,pin,items,last_seen_at').then(({data}) => { const m = {}; (data || []).forEach(r => { m[r.customer_id] = {token: r.token, active: !!r.expires_at && new Date(r.expires_at) > new Date()   /* Dec 15 (Albert): no date = not active */, pin: r.pin, n: Array.isArray(r.items) ? r.items.length : 0, seen: r.last_seen_at, exp: r.expires_at}; }); CAT = window.__alCat = m; if ($('#cus')) draw(); });
   let TAB = 'all';
   const view = () => { try { return localStorage.getItem('al_contacts_view') || 'cards'; } catch (e) { return 'cards'; } };
   const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '972' + d.slice(1); else if (d.length === 9) d = '972' + d; return d; };
@@ -732,13 +732,13 @@ const after = {
   const renewOpen = (btn, cid) => {
     if (RN && RN.btn === btn) return renewClose();
     renewClose();
-    const k = CAT && CAT[cid]; if (!k || !k.exp) return;
-    const c = S.customers.find(x => x.id === cid), exp = new Date(k.exp), sel = plus('m');
+    const k = CAT && CAT[cid]; if (!k || !k.token) return;
+    const c = S.customers.find(x => x.id === cid), exp = k.exp ? new Date(k.exp) : null, sel = plus('m');
     const phone = matchMedia('(max-width:640px)').matches;
     const bd = phone ? Object.assign(document.createElement('div'), {className: 'rnbd'}) : null;
     const pop = document.createElement('div'); pop.className = 'rnpop' + (phone ? ' sheet' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Renew catalogue for ' + (c ? c.name : ''));
-    pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>Renew catalogue</h3><p class="rnwas${exp > new Date() ? ' ok' : ''}">${exp > new Date() ? 'Expires on' : 'Expired on'} ${fmtD(exp)}</p><div class="rnbody"></div>
-      <div class="rnbtns"><button type="button" class="rncx" data-rcx>Cancel</button><button type="button" class="rnok" data-rok>Renew</button></div>`;
+    pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>${exp ? 'Renew catalogue' : 'Set expiry date'}</h3><p class="rnwas${exp && exp > new Date() ? ' ok' : ''}">${!exp ? 'No date – the customer cannot log in' : exp > new Date() ? 'Expires on ' + fmtD(exp) : 'Expired on ' + fmtD(exp)}</p><div class="rnbody"></div>
+      <div class="rnbtns"><button type="button" class="rncx" data-rcx>Cancel</button><button type="button" class="rnok" data-rok>${exp ? 'Renew' : 'Set date'}</button></div>`;
     if (bd) { document.body.appendChild(bd); bd.onclick = renewClose; }
     document.body.appendChild(pop);
     RN = {btn, cid, pop, bd, exp, sel, q: 'm', ym: new Date(sel.getFullYear(), sel.getMonth(), 1)};
@@ -760,7 +760,7 @@ const after = {
         const until = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59);   // the link works to the end of the chosen day
         t.disabled = true; t.textContent = 'Saving…';
         const {error} = await sb.from('customer_catalogues').update({expires_at: until.toISOString()}).eq('customer_id', RN.cid);
-        if (error) { t.disabled = false; t.textContent = 'Renew'; return toast('Could not renew: ' + error.message); }
+        if (error) { t.disabled = false; t.textContent = exp ? 'Renew' : 'Set date'; return toast('Could not renew: ' + error.message); }
         const nm = c ? c.name : 'The'; renewClose(); toast(`${nm}'s catalogue now works until ${fmtD(until)}`); loadCat();
       }
     };
@@ -771,14 +771,15 @@ const after = {
   const card = c => {
     const k = CAT && CAT[c.id], wa = waNum(c.phone), tel = String(c.phone || '').replace(/[^\d+]/g, ''), nm = esc(c.name);
     const expd = !!(k && k.exp && new Date(k.exp) <= new Date());   // Dec 15 (Albert): catalogue past its expiry date
-    const left = k && k.exp && !expd ? Math.ceil((new Date(k.exp) - Date.now()) / 864e5) : null;   // Dec 15 (Albert): days left before it expires
+    const nod = !!(k && k.token && !k.exp);   // Dec 15 (Albert): catalogue without a date — the customer cannot log in
+    const left = k && k.exp && !expd ? Math.max(1, Math.round((dOnly(new Date(k.exp)) - dOnly(new Date())) / 864e5)) : null;   // calendar days   // Dec 15 (Albert): days left before it expires
     const bd = tys(c).map(x => `<span class="csb${TYL[x].length > 1 ? ' l3' : ''}" title="${esc(x === 'IDB' ? 'I.D.B' : x === 'LDB' ? 'L.D.B' : x)}">${TYL[x]}</span>`).join('');
     const sb = (cls, ico, lbl, attrs) => `<${attrs.href ? 'a' : 'button type="button"'} class="csbtn ${cls}" title="${lbl}" aria-label="${lbl} – ${nm}" ${Object.entries(attrs).map(([a, v]) => v === true ? a : `${a}="${v}"`).join(' ')}>${ico}</${attrs.href ? 'a' : 'button'}>`;
     const off = lbl => `<button type="button" class="csbtn off" title="${lbl} – no phone number" aria-label="${lbl} – no phone number" aria-disabled="true" data-cc="1">`;
-    return `<article class="ccard cs${expd ? ' cs-expired' : ''}" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
+    return `<article class="ccard cs${expd || nod ? ' cs-expired' : ''}" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
      <div class="csr"><span class="csi">${esc(ini(c.name))}</span><b class="csn" dir="auto" title="${nm}">${nm}</b><button type="button" class="csol" data-olc="${c.id}" data-cc="1" title="Online now" aria-label="Online now" hidden>Online</button><span class="csbs">${bd}</span></div>
      <div class="csl" aria-hidden="true"></div>
-     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}${left != null ? `<button type="button" class="csexp csleft${left <= 7 ? ' soon' : ''}" data-renew="${c.id}" data-cc="1" title="Catalogue expires in ${left === 1 ? '1 day' : left + ' days'} – tap to extend" aria-label="Catalogue expires in ${left === 1 ? '1 day' : left + ' days'} – extend for ${nm}" aria-haspopup="dialog">${left === 1 ? '1 day' : left + ' days'}</button>` : ''}${expd ? `<button type="button" class="csexp" data-renew="${c.id}" data-cc="1" title="Catalogue expired – tap to renew" aria-label="Catalogue expired – renew for ${nm}" aria-haspopup="dialog">Expired</button>` : ''}</div></article>`;
+     <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}${nod ? `<button type="button" class="csexp" data-renew="${c.id}" data-cc="1" title="No expiry date – the customer cannot log in. Tap to set a date" aria-label="No expiry date – set a date for ${nm}" aria-haspopup="dialog">No date</button>` : ''}${left != null ? `<button type="button" class="csexp csleft${left <= 7 ? ' soon' : ''}" data-renew="${c.id}" data-cc="1" title="Catalogue expires in ${left === 1 ? '1 day' : left + ' days'} – tap to extend" aria-label="Catalogue expires in ${left === 1 ? '1 day' : left + ' days'} – extend for ${nm}" aria-haspopup="dialog">${left === 1 ? '1 day' : left + ' days'}</button>` : ''}${expd ? `<button type="button" class="csexp" data-renew="${c.id}" data-cc="1" title="Catalogue expired – tap to renew" aria-label="Catalogue expired – renew for ${nm}" aria-haspopup="dialog">Expired</button>` : ''}</div></article>`;
   };
   const kpis = () => {
     const all = S.customers, wp = all.filter(c => c.phone).length, pr = all.filter(c => tys(c).includes('Private')).length, wh = all.filter(c => tys(c).includes('Wholesale')).length;
