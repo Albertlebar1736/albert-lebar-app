@@ -441,3 +441,6 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .rnnew{margin-top:5px;border-radius:6px;padding:3px 5px;font-size:8.5px}
 .rnbtns{gap:4px;margin-top:5px}
 .rnbtns button{min-height:0;padding:4px 9px;border-radius:6px;font:600 9.5px/1.2 Inter,system-ui,sans-serif}
+.rnbtns .rnclr{margin-right:auto;background:#fff;border:1px solid #E9C9C5;color:#A4302A}
+.rnbtns .rnclr.sure{background:#A4302A;border-color:#A4302A;color:#fff}
+.rnbtns button{padding:4px 7px}

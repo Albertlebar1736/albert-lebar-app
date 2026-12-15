@@ -739,7 +739,7 @@ const after = {
     const bd = phone ? Object.assign(document.createElement('div'), {className: 'rnbd'}) : null;
     const pop = document.createElement('div'); pop.className = 'rnpop' + (phone ? ' sheet' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Renew catalogue for ' + (c ? c.name : ''));
     pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>${exp ? 'Renew catalogue' : 'Set expiry date'}</h3><p class="rnwas${exp && exp > new Date() ? ' ok' : ''}">${!exp ? 'No date – the customer cannot log in' : exp > new Date() ? 'Expires on ' + fmtD(exp) : 'Expired on ' + fmtD(exp)}</p><div class="rnbody"></div>
-      <div class="rnbtns"><button type="button" class="rncx" data-rcx>Cancel</button><button type="button" class="rnok" data-rok>${exp ? 'Renew' : 'Set date'}</button></div>`;
+      <div class="rnbtns">${exp ? '<button type="button" class="rnclr" data-rclr title="Remove the date – the customer cannot log in">Clear</button>' : ''}<button type="button" class="rncx" data-rcx>Cancel</button><button type="button" class="rnok" data-rok>${exp ? 'Renew' : 'Set date'}</button></div>`;
     if (bd) { document.body.appendChild(bd); bd.onclick = renewClose; }
     document.body.appendChild(pop);
     RN = {btn, cid, pop, bd, exp, sel, q: 'm', ym: new Date(sel.getFullYear(), sel.getMonth(), 1)};
@@ -757,6 +757,13 @@ const after = {
       if (t.dataset.rm) { RN.ym = new Date(RN.ym.getFullYear(), RN.ym.getMonth() + +t.dataset.rm, 1); return renewDraw(); }
       if (t.dataset.rd) { RN.sel = new Date(+t.dataset.rd); RN.q = null; return renewDraw(); }
       if (t.hasAttribute('data-rcx')) return renewClose();
+      if (t.hasAttribute('data-rclr')) {   // Dec 15 (Albert): Clear = remove the expiry date (asks once: "Sure?")
+        if (!t.classList.contains('sure')) { t.classList.add('sure'); t.textContent = 'Sure?'; return; }
+        t.disabled = true; t.textContent = '…';
+        const {error} = await sb.from('customer_catalogues').update({expires_at: null}).eq('customer_id', RN.cid);
+        if (error) { t.disabled = false; t.classList.remove('sure'); t.textContent = 'Clear'; return toast('Could not clear: ' + error.message); }
+        const nm = c ? c.name : 'The'; renewClose(); toast(`${nm}'s catalogue date cleared – they cannot log in until you set a new date`); loadCat(); return;
+      }
       if (t.hasAttribute('data-rok')) {
         const d = RN.sel; if (!d) return;
         const until = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59);   // the link works to the end of the chosen day
