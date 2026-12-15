@@ -712,7 +712,7 @@ const after = {
     const sb = (cls, ico, lbl, attrs) => `<${attrs.href ? 'a' : 'button type="button"'} class="csbtn ${cls}" title="${lbl}" aria-label="${lbl} – ${nm}" ${Object.entries(attrs).map(([a, v]) => v === true ? a : `${a}="${v}"`).join(' ')}>${ico}</${attrs.href ? 'a' : 'button'}>`;
     const off = lbl => `<button type="button" class="csbtn off" title="${lbl} – no phone number" aria-label="${lbl} – no phone number" aria-disabled="true" data-cc="1">`;
     return `<article class="ccard cs" data-cid="${c.id}" tabindex="0" aria-label="Edit ${nm}">
-     <div class="csr"><span class="csi">${esc(ini(c.name))}</span><b class="csn" dir="auto" title="${nm}">${nm}</b><span class="csbs">${bd}</span></div>
+     <div class="csr"><span class="csi">${esc(ini(c.name))}</span><b class="csn" dir="auto" title="${nm}">${nm}</b><button type="button" class="csol" data-olc="${c.id}" data-cc="1" title="Online now" aria-label="Online now" hidden>Online</button><span class="csbs">${bd}</span></div>
      <div class="csl" aria-hidden="true"></div>
      <div class="csb5">${wa ? sb('wa', WAI, 'WhatsApp', {href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : off('WhatsApp') + WAI + '</button>'}${tel ? sb('call', ICO.call, 'Call', {href: `tel:${esc(tel)}`, 'data-cc': '1'}) : off('Call') + ICO.call + '</button>'}${k && k.token ? sb('cat', ICO.book, 'Catalogue', {href: `${CAT_URL}/c.html?c=${esc(k.token)}`, target: '_blank', rel: 'noopener', 'data-cc': '1'}) : sb('cat', ICO.book, 'Create catalogue', {'data-mk': c.id})}${sb('view', EYEI, 'View', {'data-cview': c.id})}${sb('edit', ICO.pen, 'Edit', {'data-cedit': c.id})}</div></article>`;
   };

@@ -687,7 +687,9 @@ const drawOnl = () => { const o = document.getElementById('onl'); if (!o) return
 const seenTxt = t => { if (!t) return 'Has not opened the catalogue yet'; const x = new Date(t), m = Math.round((Date.now() - x) / 60000); return 'Last seen ' + (m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : fmtDT(dtL(x))); };
 const stHTML = id => { const on = isOn(SEEN[id]), ty = normT((CUS[id] || {}).customer_type), tip = stTip(ty, on, SEEN[id]); return `<span class="olb" data-ol="${id}"><button type="button" class="sb" data-ty="${id}" title="${h(tip)} (tap to change the type)" aria-label="${h(tip)}. Tap to change the customer type."><img alt="" src="${stSrc(ty, on)}"></button></span>`; };
 const onHTML = id => `<span class="ol on" data-olt="${id}"${isOn(SEEN[id]) ? '' : ' hidden'}>Online</span>`;
-const drawOnline = id => { const sp = document.querySelector(`[data-ol="${id}"]`); if (sp) { const tmp = document.createElement('span'); tmp.innerHTML = stHTML(id); sp.replaceWith(tmp.firstChild); } const ot = document.querySelector(`[data-olt="${id}"]`); if (ot) ot.hidden = !isOn(SEEN[id]); };
+/* Dec 15 (Albert): "Online" button on the contact cards — same rule (catalogue seen in the last 2 minutes), shown / hidden on every refresh */
+const drawCardsOnl = () => document.querySelectorAll('[data-olc]').forEach(b => { const on = isOn(SEEN[+b.dataset.olc]); if (b.hidden === on) b.hidden = !on; });
+const drawOnline = id => { document.querySelectorAll(`[data-olc="${id}"]`).forEach(b => { b.hidden = !isOn(SEEN[id]); }); const sp = document.querySelector(`[data-ol="${id}"]`); if (sp) { const tmp = document.createElement('span'); tmp.innerHTML = stHTML(id); sp.replaceWith(tmp.firstChild); } const ot = document.querySelector(`[data-olt="${id}"]`); if (ot) ot.hidden = !isOn(SEEN[id]); };
 const WA_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="margin-right:5px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
 const WA_ICO = WA_SVG.replace('width="15" height="15"', 'width="20" height="20"').replace('margin-right:5px', 'margin:0');
 const MAIL_ICO = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>';
@@ -751,7 +753,7 @@ document.addEventListener('click', async e => {
   if (c) openPicker(c);
 }, true);
 const view = document.getElementById('view');
-if (view) new MutationObserver(() => { if (document.querySelector('#cus table')) tagRows(); }).observe(view, {childList: true, subtree: true});
+if (view) new MutationObserver(() => { if (document.querySelector('#cus table')) tagRows(); if (document.querySelector('[data-olc]')) drawCardsOnl(); }).observe(view, {childList: true, subtree: true});
 const editDlg = form.closest('dialog'); if (editDlg) editDlg.addEventListener('close', () => { TOK = null; });
 const toast = msg => { let box = document.getElementById('olToast'); if (!box) { box = document.createElement('div'); box.id = 'olToast'; document.body.appendChild(box); } const d = document.createElement('div'); d.innerHTML = '<i></i>' + h(msg); box.appendChild(d); setTimeout(() => d.remove(), 10000); };
 const poll = async () => {
@@ -761,6 +763,7 @@ const poll = async () => {
   data.forEach(r => { SEEN[r.customer_id] = r.last_seen_at; now[r.customer_id] = isOn(r.last_seen_at); if (ONL && now[r.customer_id] && !ONL[r.customer_id]) toast(r.customer_name + ' is viewing the catalogue now'); });
   ONL = now;
   document.querySelectorAll('[data-ol]').forEach(sp => drawOnline(+sp.dataset.ol));
+  drawCardsOnl();
   const o = document.getElementById('onl');
   if (o) drawOnl();
 };

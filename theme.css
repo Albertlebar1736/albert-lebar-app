@@ -296,3 +296,13 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .ccards{align-items:start}
 .csn{text-align:left}
 .csi{direction:rtl;unicode-bidi:plaintext}
+/* Dec 15 (Albert): "Online" button on the contact card (shows only while the customer is in the catalogue) */
+.csol{flex:none;white-space:nowrap;position:relative;overflow:hidden;margin-left:auto;margin-right:8px;height:24px;padding:0 11px;border-radius:7px;cursor:default;
+  font:600 11.5px/1 Inter,system-ui,sans-serif;color:#fff;border:2.5px solid transparent;display:inline-flex;align-items:center;
+  background:linear-gradient(180deg,#5FD07A 0%,#2E9E4F 55%,#1F7A3B 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 3px rgba(0,0,0,.22),0 1px 0 #8F949A,0 3px 6px rgba(20,90,40,.3),0 0 10px rgba(80,210,120,.45)}
+.csol::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none}
+.csol[hidden]{display:none}
+.csol:not([hidden])+.csbs{margin-inline-start:0}
