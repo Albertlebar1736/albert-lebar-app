@@ -723,11 +723,11 @@ const after = {
     for (let d = 1; d <= days; d++) { const x = new Date(ym.getFullYear(), ym.getMonth(), d), past = x < today, on = sel && +x === +sel, tdy = +x === +today;
       cells += `<button type="button" class="rnd${on ? ' on' : ''}${tdy ? ' tdy' : ''}" data-rd="${+x}"${past ? ' disabled' : ''} aria-label="${fmtDD(x)}"${on ? ' aria-pressed="true"' : ''}>${d}</button>`; }
     pop.querySelector('.rnbody').innerHTML = `
-      <div class="rnq" role="group" aria-label="Quick choice">${[['w', '+1 week'], ['m', '+1 month'], ['q', '+3 months'], ['y', '+1 year']].map(([k, l]) => `<button type="button" data-rq="${k}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${l}</button>`).join('')}</div>
+      <div class="rnq" role="group" aria-label="Quick choice">${[['w', '+1 wk'], ['m', '+1 mo'], ['q', '+3 mo'], ['y', '+1 yr']].map(([k, l]) => `<button type="button" data-rq="${k}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${l}</button>`).join('')}</div>
       <div class="rnm"><button type="button" class="rnnav" data-rm="-1" aria-label="Previous month"${canPrev ? '' : ' disabled'}>‹</button><b>${MON[ym.getMonth()]} ${ym.getFullYear()}</b><button type="button" class="rnnav" data-rm="1" aria-label="Next month">›</button></div>
       <div class="rnw">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(w => `<span>${w}</span>`).join('')}</div>
       <div class="rng">${cells}</div>
-      <div class="rnnew">New expiry: <b>${sel ? fmtDD(sel) : '—'}</b></div>`;
+      <div class="rnnew">Until <b>${sel ? fmtDD(sel) : '—'}</b></div>`;
     pop.querySelector('[data-rok]').disabled = !sel;
   };
   const renewOpen = (btn, cid) => {
@@ -735,7 +735,7 @@ const after = {
     renewClose();
     const k = CAT && CAT[cid]; if (!k || !k.token) return;
     const c = S.customers.find(x => x.id === cid), exp = k.exp ? new Date(k.exp) : null, sel = plus('m');
-    const phone = matchMedia('(max-width:640px)').matches;
+    const phone = false;   // Dec 15 (Albert): same small box on phones too (no bottom sheet)
     const bd = phone ? Object.assign(document.createElement('div'), {className: 'rnbd'}) : null;
     const pop = document.createElement('div'); pop.className = 'rnpop' + (phone ? ' sheet' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Renew catalogue for ' + (c ? c.name : ''));
     pop.innerHTML = `<i class="rnarr" aria-hidden="true"></i><h3>${exp ? 'Renew catalogue' : 'Set expiry date'}</h3><p class="rnwas${exp && exp > new Date() ? ' ok' : ''}">${!exp ? 'No date – the customer cannot log in' : exp > new Date() ? 'Expires on ' + fmtD(exp) : 'Expired on ' + fmtD(exp)}</p><div class="rnbody"></div>
@@ -745,7 +745,8 @@ const after = {
     RN = {btn, cid, pop, bd, exp, sel, q: 'm', ym: new Date(sel.getFullYear(), sel.getMonth(), 1)};
     RN.esc = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); renewClose(); } };
     RN.place = () => { if (phone || !RN) return; const r = btn.getBoundingClientRect(), w = pop.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w + 34));
-      pop.style.left = (x + scrollX) + 'px'; pop.style.top = (r.bottom + scrollY + 12) + 'px'; pop.querySelector('.rnarr').style.left = (r.left + r.width / 2 - x - 8) + 'px'; };
+      pop.style.left = (x + scrollX) + 'px'; pop.style.top = (r.bottom + scrollY + 12) + 'px'; pop.querySelector('.rnarr').style.left = Math.max(10, Math.min(w - 20, r.left + r.width / 2 - x - 5)) + 'px';
+      const b = pop.getBoundingClientRect(); if (b.bottom > innerHeight - 8 && r.top - b.height - 12 > 8) { pop.style.top = (r.top + scrollY - b.height - 12) + 'px'; pop.classList.add('up'); } else pop.classList.remove('up'); };
     document.addEventListener('keydown', RN.esc, true); window.addEventListener('resize', RN.place);
     btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
     renewDraw(); RN.place();
