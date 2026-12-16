@@ -147,7 +147,7 @@ function openOrder(oid) {
       <div><small>Balance</small><b class="${tot - (+o.paid || 0) > 0 ? 'r' : ''}">${money(tot - (+o.paid || 0), o.currency)}</b></div></div>
      <label class="obnotes">Notes <textarea data-ok="notes" rows="2" dir="auto">${h(o.notes || '')}</textarea></label>
      <p class="oberr" role="alert"></p>
-     <div class="obbtns"><button type="button" class="btn" data-close>Cancel</button>${ro ? '' : '<button type="submit" class="btn pri" data-save>Save order</button>'}</div></form>`;
+     <div class="obbtns">${o.id && !ro ? '<button type="button" class="btn obdel" data-odel>Delete order</button>' : ''}<button type="button" class="btn" data-close>Cancel</button>${ro ? '' : '<button type="submit" class="btn pri" data-save>Save order</button>'}</div></form>`;
   };
   const pull = () => {
     dlg.querySelectorAll('[data-ok]').forEach(e => { const k = e.dataset.ok; o[k] = e.type === 'number' ? +e.value || 0 : k === 'customer_id' ? (+e.value || null) : e.value; });
@@ -158,6 +158,7 @@ function openOrder(oid) {
   dlg.onclick = e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.hasAttribute('data-close')) { e.preventDefault(); dlg.close(); return; }
+    if (t.hasAttribute('data-odel')) { e.preventDefault(); delOrder(o, ls, t); return; }
     if (t.hasAttribute('data-addcustom')) { pull(); ls.push({kind: 'custom', status: 'New request', qty: 1, price: 0, description: ''}); render(); dlg.querySelector('.obline:last-child [data-k="description"]').focus(); }
     if (t.hasAttribute('data-addstock')) { pull(); const v = (dlg.querySelector('#obFind').value || '').split(' · ')[0].trim(); const it = (A().allItems() || []).find(i => i.sku === v && !i.deleted_at);
       if (!it) { dlg.querySelector('.oberr').textContent = 'Choose a piece from the list (type its code).'; return; }
@@ -182,6 +183,16 @@ function openOrder(oid) {
     }
     dlg.close(); A().toast(`Order #${id} saved`); await refresh();
   };
+}
+
+/* Dec 16 (Albert): "Delete order" on every order — asks first; removes the order and its pieces; reserved stock goes back (database rule) */
+async function delOrder(o, ls, btn) {
+  const c = cust(o.customer_id), n = ls.length, res = ls.filter(l => l.reserved).length;
+  if (!confirm(`Delete order #${o.id}${c ? ' – ' + c.name : ''}?\n\n${n === 1 ? '1 piece' : n + ' pieces'} will be removed.${res ? `\n${res === 1 ? '1 reserved piece goes' : res + ' reserved pieces go'} back to stock.` : ''}\nThis cannot be undone.`)) return;
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  const {error} = await A().sb.from('orders').delete().eq('id', o.id);
+  if (error) { btn.disabled = false; btn.textContent = 'Delete order'; dlg.querySelector('.oberr').textContent = 'Could not delete: ' + error.message; return; }
+  dlg.close(); A().toast(`Order #${o.id} deleted`); await refresh();
 }
 
 /* ---------- page wiring ---------- */

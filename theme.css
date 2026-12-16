@@ -531,3 +531,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .kpi .sclines b.scsil{color:#5A6B7A}
 .kpi .stscr{display:block;margin-top:8px;font-size:11px;line-height:1.2;color:#6B6B60}.kpi .stscr:empty{display:none}.kpi .stscr b{display:inline;font-size:11px;color:#8A7A3A;font-weight:600}
 #stG,#st14G,#stSG{font-size:14px!important;margin:4px 0 2px}
+.obbtns .obdel{margin-right:auto;color:#A4302A;border-color:#E8C9C5;background:#fff}.obbtns .obdel:hover{background:#FBEDEB}
