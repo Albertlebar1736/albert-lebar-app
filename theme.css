@@ -537,3 +537,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .kpi.kpeek small .stscr{display:inline;margin:0 2px 0 8px;font-weight:400}
 .kpi.kpeek:not(.open)>b,.kpi.kpeek:not(.open)>span,.kpi.kpeek:not(.open) small .stscr{display:none}
 .kpi.kpeek:not(.open)>div{display:none}
+.kpis+.obdash,.kshow+.obdash{margin-top:18px}
