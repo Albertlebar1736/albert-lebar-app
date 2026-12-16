@@ -621,7 +621,8 @@ const after = {
    /* Dec 16 (Albert): Silver / 14K / 18K scrap now shown as "+ Scrap" in their Stock weight boxes; the Scrap box shows only Pure and PT */
    scrT.forEach(([k, e]) => { e.innerHTML = `+ Scrap <b>${fmtG(v(k))}</b>`; });
    if (scG && scN) {
-   scG.innerHTML = `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0) + v('pure'))}</b><b class="scsil">PT ${fmtG(v('pt'))}</b>`;
+   /* Dec 16 (Albert): "pure should be 0" — Pure counts only scrap logged as Pure; 9K/14K/18K scrap is no longer converted into it */
+   scG.innerHTML = `<b class="scpure">Pure ${fmtG(v('pure'))}</b><b class="scsil">PT ${fmtG(v('pt'))}</b>`;
    scN.textContent = '';   /* Dec 13 (Albert): no cost line in the box (cost stays in the scrap log) */
    }
   }
