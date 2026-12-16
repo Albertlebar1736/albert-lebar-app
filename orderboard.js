@@ -62,6 +62,7 @@ const shown = () => O.lines.filter(l => {
   if (f.owner === '-' ? ownerOf(l) : f.owner && ownerOf(l).toLowerCase() !== f.owner.toLowerCase()) return false;
   if (f.kind && l.kind !== f.kind) return false;
   if (f.late && !overdue(l)) return false;
+  if (f.owed && !(balance(order(l.order_id) || {}) > 0)) return false;   // Dec 16 (Albert): Credit ✎ – only orders with money still owed
   return true;
 });
 
@@ -95,7 +96,8 @@ function draw() {
      <div class="obtabs" role="tablist">${[['open', 'All open'], ...COLS.map(c => [c.k, c.l]), ['all', 'Everything']].map(([k, l]) => `<button type="button" role="tab" data-ocol="${k}" aria-selected="${f.col === k}" class="${f.col === k ? 'on' : ''}">${l} <span>${cnt(k)}</span></button>`).join('')}</div>
      <div class="obsel"><label><span>Owner:</span><select data-of="owner"><option value="">Everyone</option>${owners}<option value="-"${f.owner === '-' ? ' selected' : ''}>No owner</option></select></label>
      <label><span>Type:</span><select data-of="kind"><option value="">All</option><option value="stock"${f.kind === 'stock' ? ' selected' : ''}>From stock</option><option value="custom"${f.kind === 'custom' ? ' selected' : ''}>Made to order</option></select></label>
-     <button type="button" class="oblate${f.late ? ' on' : ''}" data-olate aria-pressed="${f.late}">Overdue <span>${lateN}</span></button></div></div>` +
+     <button type="button" class="oblate${f.late ? ' on' : ''}" data-olate aria-pressed="${f.late}">Overdue <span>${lateN}</span></button>
+     <button type="button" class="oblate obowed${f.owed ? ' on' : ''}" data-oowed aria-pressed="${!!f.owed}">Balance due <span>${O.orders.filter(o => !isClosed(o.status) && balance(o) > 0).length}</span></button></div></div>` +
     (!O.lines.length ? `<div class="obempty">No orders yet. Requests from the customer catalogue appear here, or press “+ New order”.</div>`
     : phone || !['open', 'all'].includes(f.col) ? `<div class="oblist">${list.length ? list.sort((a, b) => COLS.findIndex(c => c.k === colOf(a.status)) - COLS.findIndex(c => c.k === colOf(b.status)) || String(a.due_on || '9').localeCompare(String(b.due_on || '9'))).map(card).join('') : '<div class="obempty">Nothing here.</div>'}</div>`
     : `<div class="obboard">${COLS.filter(c => c.k !== 'off' || f.col === 'all').map(c => { const ls = list.filter(l => colOf(l.status) === c.k).sort((a, b) => String(a.due_on || '9').localeCompare(String(b.due_on || '9')));
@@ -206,6 +208,7 @@ document.addEventListener('click', e => {
   const nb = e.target.closest('[data-onew]'); if (nb) { openOrder(null); return; }
   const t = e.target.closest('[data-ocol]'); if (t) { O.f.col = t.dataset.ocol; keepF(); draw(); return; }
   if (e.target.closest('[data-olate]')) { O.f.late = !O.f.late; keepF(); draw(); return; }
+  if (e.target.closest('[data-oowed]')) { O.f.owed = !O.f.owed; keepF(); draw(); return; }
   if (e.target.closest('[data-stop]')) return;
   const c = e.target.closest('.obc'); if (c && c.closest('#obd')) { const l = O.lines.find(x => x.id === +c.dataset.line); l && openOrder(l.order_id); }
 });
@@ -247,5 +250,5 @@ async function dash() {
 }
 new MutationObserver(() => { if ((location.hash || '#dashboard') === '#dashboard' && document.querySelector('#view .kick') && !document.getElementById('obDash')) dash(); }).observe(document.getElementById('view'), {childList: true});
 
-window.OB = {mount, refresh};
+window.OB = {mount, refresh, owed: () => { O.f = {col: 'open', owner: '', kind: '', late: false, owed: true}; keepF(); }};
 })();

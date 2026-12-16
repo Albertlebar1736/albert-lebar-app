@@ -456,6 +456,7 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .obsel select{border:0;background:none;font:500 13.5px Inter,system-ui,sans-serif;color:var(--ink);min-height:36px}
 .oblate{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:38px;padding:0 12px;font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer}
 .oblate span{font-size:11.5px;background:#f6e3e1;color:#A4302A;border-radius:999px;padding:1px 7px;margin-left:4px}
+.obowed span{background:#FBF3DF;color:#8A6A1F}.obowed.on{background:#2F5D3A!important;border-color:#2F5D3A!important;color:#fff}
 .oblate.on{background:#A4302A;border-color:#A4302A;color:#fff}.oblate.on span{background:rgba(255,255,255,.25);color:#fff}
 .obboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
 .obboard:has(.obcol:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -547,3 +548,5 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .kpis .obk small{color:var(--mute);font-size:13px}.kpis .obk b{display:block;font-size:22px;font-weight:600}.kpis .obk span{display:block;font-size:12px;color:var(--mute)}
 .kpis .obk.r b{color:#A4302A}
 .kpis .kpi{min-width:0}
+/* Dec 16 (Albert): on the phone the Overdue and Balance due buttons wrap onto their own line so they can be seen */
+@media(max-width:899px){#obd .obsel{flex-wrap:wrap;overflow:visible}#obd .obsel label{flex:1 1 40%}#obd .obsel .oblate{flex:1 1 40%}}

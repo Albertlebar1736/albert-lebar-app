@@ -273,6 +273,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-scrap]')) 
 /* Dec 16 (Albert): ✎ on the Dashboard boxes opens their own page (18K / 14K / Silver → Stock filtered to that metal, Open orders → Orders) */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-kgo]'); if (!b) return; e.preventDefault(); e.stopPropagation();
  if (b.dataset.kgold) { try { sessionStorage.setItem('al_stk_gold', b.dataset.kgold); } catch (x) {} }
+ if (b.dataset.kowed && window.OB && window.OB.owed) window.OB.owed();   // Dec 16 (Albert): Credit ✎ opens Orders with only orders that still owe money
  location.hash = '#' + b.dataset.kgo; }, true);
 /* Dec 14: Customer type segmented control in Edit contact (one only) */
 document.addEventListener('click', e => { const b = e.target.closest('.ctseg [data-ctv]'); if (!b) return; const g = b.closest('.ctseg');
@@ -483,7 +484,7 @@ const V = {
   (() => { const k = [ds('Stock weight') && `<div class="kpi kpeek"><small>18K<span class="stscr" id="stScr18k"></span></small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kpeek"><small>14K<span class="stscr" id="stScr14k"></span></small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kpeek"><small>Silver<span class="stscr" id="stScrsilver"></span></small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kscrap kpeek"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Open scrap log" title="Scrap log">✎</button></small><div id="scG" class="sclines">…</div><span id="scN">&nbsp;</span></div>`,
   false && /* Dec 13 (Albert): "middle no need" — Gold content value card removed */ ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi kpeek"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
-  ds('Balance to collect') && `<div class="kpi kpeek"><small>Credit</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
+  ds('Balance to collect') && `<div class="kpi kpeek"><small>Credit<button type="button" class="kedit" data-kgo="orders" data-kowed="1" aria-label="Open orders with a balance due" title="Open orders with a balance due">✎</button></small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
   return k.length ? `<div class="kpis" style="margin-top:20px">${k.join('')}</div>` : ''; })() +
   `<div class="grid2"${ds('Open orders by due date') && ds('Needs attention') ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}>${ds('Open orders by due date') ? `<div class="card"><h2>Open orders by due date</h2>${table('orders', [
     {l:'Order', f:o => '#' + o.id}, {l:'Customer', f:o => esc(custName(o.customer_id)) + `<div class="muted">${esc(o.description)}</div>`},
