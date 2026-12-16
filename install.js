@@ -231,8 +231,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #catDlg .cnum{font:600 50px/1 'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;color:var(--ink)}
 #catDlg .cnum small{font:500 14px Inter,system-ui,sans-serif;color:var(--mute);margin-left:6px}
 #catDlg .cth{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-#catDlg .cth span{width:46px;height:46px;border-radius:8px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:var(--mute)}
+#catDlg .cth span,#catDlg .cth .cthb{padding:0;cursor:default;width:46px;height:46px;border-radius:8px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:var(--mute)}
 #catDlg .cth img{width:90%;height:90%;object-fit:contain}
+#catDlg .cth .cthb{cursor:pointer;font:inherit;font-size:11px;transition:border-color .15s,box-shadow .15s}#catDlg .cth .cthb:hover,#catDlg .cth .cthb:focus-visible{border-color:#2F5D3A;box-shadow:0 0 0 2px rgba(47,93,58,.18);outline:none}
 #catDlg .csw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500;cursor:pointer}
 #catDlg .sw{position:relative;width:48px;height:28px;flex:none}
 #catDlg .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
@@ -435,7 +436,8 @@ async function openPicker(cust) {
   const count = () => {
     $c('#ctN').textContent = sel.size; $c('#ctNl').textContent = sel.size === 1 ? 'piece' : 'pieces'; $c('#ctOnlyN').textContent = sel.size;
     const pick = items.filter(i => sel.has(i.id)), max = 10;
-    $c('#ctTh').innerHTML = pick.slice(0, max).map(i => `<span title="${h(i.sku)}">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="">` : h(i.sku)}</span>`).join('') + (pick.length > max ? `<span>+${pick.length - max}</span>` : '');
+    /* Dec 16 (Albert): "when click on the item i need to access to it" – each selected piece opens its details */
+    $c('#ctTh').innerHTML = pick.slice(0, max).map(i => `<button type="button" class="cthb" data-thopen="${i.id}" title="Open ${h(i.sku)}" aria-label="Open ${h(i.sku)}">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="">` : h(i.sku)}</button>`).join('') + (pick.length > max ? `<span>+${pick.length - max}</span>` : '');
   };
   const card = i => `<button type="button" class="ci${sel.has(i.id) ? ' on' : ''}" data-ci="${i.id}" aria-pressed="${sel.has(i.id)}"><span class="tk">${TICK}</span><div class="ph">${THUMB[i.photo_path] ? `<img src="${h(THUMB[i.photo_path])}" alt="" loading="lazy">` : '<span class="muted">No photo</span>'}</div><div class="lb"><b>${h(i.sku)}</b><span>${h(title(i))}${i.size ? ' · ' + h(i.size) : ''}</span></div></button>`;
   const draw = () => {
@@ -447,6 +449,12 @@ async function openPicker(cust) {
     $c('#ctG').innerHTML = shown.length ? shown.map(card).join('') : `<p class="muted">${onlySel ? 'No pieces selected yet.' : 'No pieces match.'}</p>`;
   };
   $c('#ctQ').oninput = draw; ['#dk', '#dc', '#dz', '#da', '#dst'].forEach(id => $c(id).onchange = () => { if (id === '#dc') fillSizes(); draw(); });
+  $c('#ctTh').onclick = e => {
+    const b = e.target.closest('[data-thopen]'); if (!b) return;
+    const A = window.ALX || {}, id = +b.dataset.thopen;
+    const row = ((A.allItems && A.allItems()) || []).find(x => +x.id === id) || items.find(x => +x.id === id);
+    if (row && A.openForm) A.openForm('items', row);
+  };
   $c('#ctG').onclick = e => { const b = e.target.closest('[data-ci]'); if (!b) return; const id = +b.dataset.ci; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); b.setAttribute('aria-pressed', sel.has(id)); count(); };
   $c('#ctOnly').onclick = () => { onlySel = !onlySel; $c('#ctOnly').classList.toggle('on', onlySel); $c('#ctOnly').setAttribute('aria-pressed', onlySel); draw(); };
   $c('#ctAll').onclick = () => { shown.forEach(i => sel.add(i.id)); draw(); count(); };
