@@ -225,7 +225,7 @@ document.addEventListener('drop', e => {
 addEventListener('resize', () => { if (document.getElementById('obd')) draw(); });
 
 /* ---------- Dashboard: my orders today + overdue ---------- */
-const OB_DASH_ON = false;
+const OB_DASH_ON = true;
 async function dash() {
   /* Dec 16 (Albert): My orders today + Overdue boxes switched off for now ("maybe in future") – set OB_DASH_ON = true to bring them back */
   if (!OB_DASH_ON) return;
