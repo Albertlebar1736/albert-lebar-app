@@ -101,7 +101,7 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 /* Scrap box: Pure (24K content) line under the karat lines (Albert, Dec 13) */
 .kpi .sclines{gap:0}
 .kpi .sclines b{font-size:clamp(15px,1.45vw,19px)}
-.kpi .sclines b,.kpi .sclines b.scpure{font-size:clamp(15px,1.4vw,18px);line-height:1.12;font-weight:600}
+.kpi .sclines b,.kpi .sclines b.scpure,.kpi .sclines b.scsil{font-size:clamp(15px,1.4vw,18px);line-height:1.12;font-weight:600}
 /* Dashboard: eye button to hide a box, "Show hidden boxes" link (Albert, Dec 13) */
 .kpi small .khide{border:0;background:none;cursor:pointer;color:var(--muted,#8a948c);padding:0 2px;margin:-4px 0 -4px 6px;line-height:0;vertical-align:middle;opacity:.7}
 .kpi small .khide:hover{opacity:1;color:var(--green)}
@@ -528,3 +528,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .obdash a.r b{color:#A4302A}
 @media(max-width:640px){.obdash{grid-template-columns:1fr 1fr}}
 .obf>*{min-width:0;max-width:100%}#obd{min-width:0;max-width:100%;overflow-x:clip}
+.kpi .sclines b.scsil{color:#5A6B7A}

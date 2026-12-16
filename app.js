@@ -241,16 +241,16 @@ const scrapLog = async () => {
  const g = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' gr';
  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
  d.innerHTML = `<div class="scf"><div class="sch"><h2>Scrap log</h2><button type="button" class="dx" data-scx aria-label="Close">&times;</button></div>
-  <div class="scb"><span>18K <b>${g(bal('18k'))}</b></span><span>14K <b>${g(bal('14k'))}</b></span><span>Cost in <b>${ils(L.filter(r => r.direction !== 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span><span>Cost out <b>${ils(L.filter(r => r.direction === 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span></div>
+  <div class="scb"><span>18K <b>${g(bal('18k'))}</b></span><span>14K <b>${g(bal('14k'))}</b></span><span>Pure <b>${g(bal('pure'))}</b></span><span>Silver <b>${g(bal('silver'))}</b></span><span>Cost in <b>${ils(L.filter(r => r.direction !== 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span><span>Cost out <b>${ils(L.filter(r => r.direction === 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span></div>
   <form class="sca"><label><span>Date</span><input id="scD" type="date" value="${today}" required></label>
    <label><span>In / Out</span><select id="scDir"><option value="in">In</option><option value="out">Out</option></select></label>
-   <label><span>Karat</span><select id="scK"><option value="18k">18K</option><option value="14k">14K</option></select></label>
+   <label><span>Karat</span><select id="scK"><option value="18k">18K</option><option value="14k">14K</option><option value="pure">Pure</option><option value="silver">Silver</option></select></label>
    <label><span>Grams</span><input id="scGr" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label>
    <label><span>Cost (₪)</span><input id="scCost" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
    <label class="wide"><span>Note</span><input id="scNote" type="text" placeholder="e.g. from customer, to refinery"></label>
    <button type="submit" class="btn" style="background:var(--green);color:#fff;border-color:var(--green)">Add</button></form>
   <p class="err" id="scErr">${error ? 'Could not load: ' + esc(error.message) : ''}</p>
-  <div class="scl">${L.length ? `<table><thead><tr><th>Date</th><th>In/Out</th><th>Karat</th><th class="n">Grams</th><th class="n">Cost</th><th>Note</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(fmtDay(r.moved_on))}</td><td><span class="pill ${r.direction === 'out' ? 'po' : 'pi'}">${r.direction === 'out' ? 'Out' : 'In'}</span></td><td>${esc(String(r.karat).toUpperCase())}</td><td class="n">${g(num(r.grams))}</td><td class="n">${r.cost == null ? '—' : ils(num(r.cost))}</td><td>${esc(r.note || '')}</td><td><button type="button" class="ldel" data-scdel="${r.id}" aria-label="Delete" title="Delete">&times;</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No scrap yet. Add the first one above.</p>'}</div></div>`;
+  <div class="scl">${L.length ? `<table><thead><tr><th>Date</th><th>In/Out</th><th>Karat</th><th class="n">Grams</th><th class="n">Cost</th><th>Note</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(fmtDay(r.moved_on))}</td><td><span class="pill ${r.direction === 'out' ? 'po' : 'pi'}">${r.direction === 'out' ? 'Out' : 'In'}</span></td><td>${esc(({pure: 'Pure', silver: 'Silver'})[r.karat] || String(r.karat).toUpperCase())}</td><td class="n">${g(num(r.grams))}</td><td class="n">${r.cost == null ? '—' : ils(num(r.cost))}</td><td>${esc(r.note || '')}</td><td><button type="button" class="ldel" data-scdel="${r.id}" aria-label="Delete" title="Delete">&times;</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No scrap yet. Add the first one above.</p>'}</div></div>`;
  d.querySelector('[data-scx]').onclick = () => d.close();
  d.querySelector('.sca').onsubmit = async ev => {
   ev.preventDefault();
@@ -614,7 +614,7 @@ const after = {
    /* Dec 13 (Albert): one line per karat, no total; lowest karat on top, highest at the bottom */
    const ks = [...new Set(['14k', '18k', ...(sc || []).map(r => String(r.karat || '').toLowerCase())])].filter(k => /^\d+k$/.test(k)).sort((a, b) => parseInt(a) - parseInt(b));
    const fine = k => ({9: .375, 14: .585, 18: .75, 22: .916})[parseInt(k)] ?? parseInt(k) / 24;
-   scG.innerHTML = ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('') + `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0))}</b>`;
+   scG.innerHTML = ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('') + `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0) + v('pure'))}</b><b class="scsil">Silver ${fmtG(v('silver'))}</b>`;   /* Dec 16 (Albert): Pure scrap counts 1:1 in Pure; Silver on its own line */
    scN.textContent = '';   /* Dec 13 (Albert): no cost line in the box (cost stays in the scrap log) */
   }
   const gS = $('#stSG'), nS = $('#stSN');
