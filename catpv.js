@@ -27,10 +27,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cpv .dt{font-size:17px;color:#3a3a3a;margin-top:10px}
 .cpv .pr{font-weight:500;font-size:21px;margin-top:12px;color:#9a7b2f}
 .cpv .ask{font-style:italic;font-size:17px;margin-top:12px;color:#6b6b6b}
-.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(5,minmax(96px,1fr)) minmax(170px,2fr) auto}
+.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(6,minmax(96px,1fr)) minmax(150px,2fr) auto}
+.cpv .cd .ph{position:relative}.cpv .hid{position:absolute;top:10px;left:10px;z-index:2;padding:4px 9px;border-radius:999px;background:#F3F1EC;border:1px solid #DDD8CC;color:#6b6b6b;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .phead .pacts .invbar.cpvbar .cpvcur select{min-width:130px}
 @media(max-width:900px){.phead .pacts .invbar.cpvbar{grid-template-columns:1fr 1fr}.phead .pacts .invbar.cpvbar .sq{grid-column:1/-1}}
-@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:2/5}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
+@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:3/5}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
 .cpv .fb{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(120px,1fr));gap:12px;margin:0 0 18px;align-items:end;font-family:Inter,system-ui,sans-serif}
 .cpv .fb label{display:grid;gap:4px;font-size:12px;color:#6b6b6b}
 .cpv .fb input,.cpv .fb select{min-height:42px;border:1px solid #e7e2d6;border-radius:8px;background:#fff;padding:0 10px;font:400 15px Inter,system-ui,sans-serif;color:#141414}
@@ -148,7 +149,7 @@ const loadItems = async () => {
   if (ITEMS && Date.now() - at < 60000) return ITEMS;
   const all = [];
   for (let i = 0; i < 20; i++) {
-    const {data, error} = await db.from('items').select('id,sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,qty,size,price,photo_path,photos,video,catalogue,audience').eq('in_catalogue', true).is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
+    const {data, error} = await db.from('items').select('id,sku,category,karat,color,weight_g,stones,dia_ct,dia_pcs,dia_quality,qty,size,price,photo_path,photos,video,catalogue,audience,in_catalogue').is('deleted_at', null).order('sku').range(i * 1000, i * 1000 + 999);
     if (error || !data) break;
     all.push(...data);
     if (data.length < 1000) break;
@@ -191,7 +192,7 @@ const card = (i, cur) => {
   const list = [i.photo_path, ...(i.photos || [])].filter((p, k, a) => p && a.indexOf(p) === k).map(p => URLS[p]).filter(Boolean);
   const vu = vidUrl(i); if (vu) list.push(vu);
   PH[i.sku] = list;
-  return `<article class="cd"><div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(title(i))} ${h(i.sku)}">${list[0] && !isV(list[0]) ? `<img src="${h(list[0])}" alt="${h(title(i))}" loading="lazy" draggable="false">` : list[0] ? '' : '<span class="no">Photo on request</span>'}${dots(list.length)}${vu ? `<button type="button" class="v3" data-v3="${h(i.sku)}" aria-label="Play the 360° video of ${h(i.sku)}" title="360° video">${PLAY}360°</button>` : ''}</div>
+  return `<article class="cd"><div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(title(i))} ${h(i.sku)}">${list[0] && !isV(list[0]) ? `<img src="${h(list[0])}" alt="${h(title(i))}" loading="lazy" draggable="false">` : list[0] ? '' : '<span class="no">Photo on request</span>'}${i.in_catalogue ? '' : '<span class="hid" title="Not in the customer catalogue">Hidden</span>'}${dots(list.length)}${vu ? `<button type="button" class="v3" data-v3="${h(i.sku)}" aria-label="Play the 360° video of ${h(i.sku)}" title="360° video">${PLAY}360°</button>` : ''}</div>
 <div class="tx"><div class="tl"><h3><span class="cc">${h(i.sku)} ·</span>${h(title(i))}</h3></div><div class="pz">${priceOf(i)}</div>
 <div class="icr"><button type="button" class="cib vw" data-v="${h(i.sku)}" title="View" aria-label="View ${h(i.sku)}">${EYE}</button><button type="button" class="cib ad" data-a="${h(i.sku)}" title="Add to cart" aria-label="Add ${h(i.sku)} to cart">${BAGP}</button></div></div></article>`;
 };
@@ -215,7 +216,9 @@ const fitCodes = () => document.querySelectorAll('.cpv .cd .tl').forEach(t => { 
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCodes());
 let fitT = null; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitCodes, 150); });
 let token = 0;
-const F = {q: '', k: '', c: '', a: '', z: ''};
+const F = {q: '', k: '', c: '', a: '', z: '', v: 'all'};
+/* Dec 16 (Albert): "all team can see all catalogue" — the team sees every piece here; "Customers" shows only the pieces marked "Show in catalogue" */
+try { if (localStorage.getItem('al_cpv_v') === 'cust') F.v = 'cust'; } catch (e) {}
 const opts = (vals, all) => `<option value="">${all}</option>` + vals.map(v => `<option${v ? '' : ' value=""'}>${h(v)}</option>`).join('');
 const uniq = (arr, num) => [...new Set(arr.filter(Boolean))].sort((x, y) => num ? String(x).localeCompare(String(y), undefined, {numeric: true}) : String(x).localeCompare(String(y)));
 /* Dec 14 (Albert): "Catalogue filter same as inventory" — Catalogue, Description, Size, Customer type, Status, Search,
@@ -227,6 +230,7 @@ const zRow = i => { const c = SC(); return i.category === 'Rings' && c.ringRow ?
 const match = i => {
   const k = mv('pk'), c = mv('pc'), a = mv('pa'), z = mv('pz'), st = mv('pst');
   const zOk = !z.length || z.includes(i.size) || (() => { const r = zRow(i); return !!r && z.includes(r.label); })();
+  if (F.v === 'cust' && !i.in_catalogue) return false;
   return (!k.length || k.includes(i.catalogue || 'Lebar')) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && zOk
     && (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x))))
     && (!F.q || [i.sku, title(i), i.stones, i.karat, i.color, i.category].join(' ').toLowerCase().includes(F.q));
@@ -246,7 +250,9 @@ const fillSizes = items => {
 const drawGrid = (g, items, cur) => {
   const r = items.filter(match), box = g.querySelector('.res'); if (!box) return;
   CUR_ITEMS = items;
-  box.innerHTML = `<p class="ct">${r.length === items.length ? `${items.length} pieces are marked “Show in catalogue”. This is how they look to a customer.` : `Showing ${r.length} of ${items.length} pieces.`}</p>${r.length ? `<div class="gr">${r.map(i => card(i, cur)).join('')}</div>` : '<p class="ms">No pieces match.</p>'}`;
+  const nOn = items.filter(i => i.in_catalogue).length, base = F.v === 'cust' ? nOn : items.length;
+  const head = F.v === 'cust' ? `${nOn} pieces are marked “Show in catalogue”. This is how they look to a customer.` : `All ${items.length.toLocaleString('en-US')} pieces · ${nOn} shown to customers. Pieces marked “Hidden” are not in the customer catalogue.`;
+  box.innerHTML = `<p class="ct">${r.length === base ? head : `Showing ${r.length.toLocaleString('en-US')} of ${base.toLocaleString('en-US')} pieces.`}</p>${r.length ? `<div class="gr">${r.map(i => card(i, cur)).join('')}</div>` : '<p class="ms">No pieces match.</p>'}`;
   sync(); fitCodes();
 };
 const render = async g => {
@@ -265,7 +271,8 @@ const render = async g => {
   const pa = document.querySelector('#view>.phead .pacts');
   const bar = document.createElement('div'); bar.className = 'invbar cpvbar';
   const IST = ['Available', 'Reserved', 'On approval', 'Sold', 'In workshop'];   // same as Inventory / Stock
-  bar.innerHTML = `<label class="fl"><span>Catalogue</span><select id="pk">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'Select')}</select></label>
+  bar.innerHTML = `<label class="fl cpvshow"><span>Show</span><select id="pv"><option value="all"${F.v === 'all' ? ' selected' : ''}>All</option><option value="cust"${F.v === 'cust' ? ' selected' : ''}>Customers</option></select></label>
+   <label class="fl"><span>Catalogue</span><select id="pk">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'Select')}</select></label>
    <label class="fl"><span>Description</span><select id="pc">${opts(uniq(items.map(i => i.category)), 'Select')}</select></label>
    <label class="fl"><span>Size</span><select id="pz">${opts(sizeList(items), 'Select')}</select></label>
    <label class="fl"><span>Customer type</span><select id="pa">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'Select')}</select></label>
@@ -275,6 +282,7 @@ const render = async g => {
   const curSel = document.getElementById('cur');
   if (curSel) { const old = curSel.closest('.bar'); bar.querySelector('.cpvcur').appendChild(curSel); if (old && !old.children.length) old.remove(); } else bar.querySelector('.cpvcur').remove();
   if (pa) { pa.querySelectorAll('.cpvbar').forEach(x => x.remove()); pa.appendChild(bar); } else g.prepend(bar);
+  const pv = bar.querySelector('#pv'); pv.addEventListener('change', () => { F.v = pv.value; try { localStorage.setItem('al_cpv_v', F.v); } catch (e) {} drawGrid(g, items, cur); });
   bar.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { F.q = el.value.trim().toLowerCase(); drawGrid(g, items, cur); }));
   ['pk', 'pc', 'pz', 'pa', 'pst'].forEach(id => { const el = document.getElementById(id); el && el.addEventListener('change', () => { if (id === 'pc') fillSizes(items); drawGrid(g, items, cur); }); });
   if (!PST) db.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data}) => { if (!data) return; PST = new Map(); data.forEach(p => { const v = p.status || 'Available'; if (!PST.has(p.item_id)) PST.set(p.item_id, new Set()); PST.get(p.item_id).add(v); }); if (g.isConnected) drawGrid(g, items, cur); });
