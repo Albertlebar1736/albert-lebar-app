@@ -176,6 +176,8 @@ const dash = '<span class="dash">—</span>';
 const val = v => (v == null || v === '') ? dash : h(v);
 /* search and the three dropdowns; the tabs are counted on top of these */
 function base() {
+  /* Dec 16 (Albert): the Dashboard ✎ on 18K / 14K / Silver opens Stock filtered to that metal (sessionStorage al_stk_gold) */
+  try { const g = sessionStorage.getItem('al_stk_gold'); if (g && P.rows) { sessionStorage.removeItem('al_stk_gold'); const m = [...new Set(P.rows.map(goldOf))].find(x => String(x).toLowerCase() === g.toLowerCase()); P.f.gold = m || ''; P.f.st = ''; P.page = 0; } } catch (e) {}
   const f = P.f, q = f.q.trim().toLowerCase();
   return (P.rows || []).filter(r =>
     (!q || [r.shown, r.code, r.it.sku, r.it.name, r.rfid_epc].some(x => String(x || '').toLowerCase().includes(q))) &&

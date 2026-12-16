@@ -232,8 +232,8 @@ async function dash() {
   const mine = O.lines.filter(l => !isClosed(l.status) && ownerOf(l).toLowerCase() === me);
   const dueToday = mine.filter(l => l.due_on && new Date(l.due_on + 'T12:00') <= new Date(t.getTime() + 864e5 - 1));
   const late = O.lines.filter(overdue).length;
-  const html = `<a href="#orders" data-mine="1" class="obk"><small>My orders today</small><b>${dueToday.length}</b><span>${mine.length} open ${mine.length === 1 ? 'piece' : 'pieces'} for me</span></a>
-   <a href="#orders" data-late="1" class="obk${late ? ' r' : ''}"><small>Overdue orders</small><b>${late}</b><span>${late ? 'past their due date' : 'nothing overdue'}</span></a>`;
+  const html = `<a href="#orders" data-mine="1" class="obk"><small>My orders today</small><b>${dueToday.length}</b></a>
+   <a href="#orders" data-late="1" class="obk${late ? ' r' : ''}"><small>Overdue orders</small><b>${late}</b></a>`;
   const go = e => { const a = e.target.closest('a'); if (!a) return; if (a.dataset.mine) { O.f = {col: 'open', owner: me, kind: '', late: false}; } else { O.f = {col: 'open', owner: '', kind: '', late: true}; } keepF(); };
   /* Dec 16 (Albert): all boxes on one line – My orders today + Overdue go at the end of the boxes row */
   const kp = v.querySelector('.kpis'), ph = v.querySelector('.phead');
