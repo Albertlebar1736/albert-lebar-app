@@ -538,3 +538,12 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .kpi.kpeek:not(.open)>b,.kpi.kpeek:not(.open)>span,.kpi.kpeek:not(.open) small .stscr{display:none}
 .kpi.kpeek:not(.open)>div{display:none}
 .kpis+.obdash,.kshow+.obdash{margin-top:18px}
+/* Dec 16 (Albert): all Dashboard boxes on one line (8 on a computer, 4 on a tablet, 2 on a phone) */
+.kpis{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis .obk{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;min-width:0}
+.kpis .obk:hover{border-color:#2F5D3A}
+.kpis .obk small{color:var(--mute);font-size:13px}.kpis .obk b{display:block;font-size:22px;font-weight:600}.kpis .obk span{display:block;font-size:12px;color:var(--mute)}
+.kpis .obk.r b{color:#A4302A}
+.kpis .kpi{min-width:0}

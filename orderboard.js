@@ -232,13 +232,15 @@ async function dash() {
   const mine = O.lines.filter(l => !isClosed(l.status) && ownerOf(l).toLowerCase() === me);
   const dueToday = mine.filter(l => l.due_on && new Date(l.due_on + 'T12:00') <= new Date(t.getTime() + 864e5 - 1));
   const late = O.lines.filter(overdue).length;
-  const box = document.createElement('div'); box.id = 'obDash'; box.className = 'obdash';
-  box.innerHTML = `<a href="#orders" data-mine="1"><small>My orders today</small><b>${dueToday.length}</b><span>${mine.length} open ${mine.length === 1 ? 'piece' : 'pieces'} for me</span></a>
-   <a href="#orders" data-late="1" class="${late ? 'r' : ''}"><small>Overdue orders</small><b>${late}</b><span>${late ? 'past their due date' : 'nothing overdue'}</span></a>`;
-  /* Dec 16 (Albert): the metal / scrap / balance boxes come first, right under the green header; My orders today + Overdue go under them */
+  const html = `<a href="#orders" data-mine="1" class="obk"><small>My orders today</small><b>${dueToday.length}</b><span>${mine.length} open ${mine.length === 1 ? 'piece' : 'pieces'} for me</span></a>
+   <a href="#orders" data-late="1" class="obk${late ? ' r' : ''}"><small>Overdue orders</small><b>${late}</b><span>${late ? 'past their due date' : 'nothing overdue'}</span></a>`;
+  const go = e => { const a = e.target.closest('a'); if (!a) return; if (a.dataset.mine) { O.f = {col: 'open', owner: me, kind: '', late: false}; } else { O.f = {col: 'open', owner: '', kind: '', late: true}; } keepF(); };
+  /* Dec 16 (Albert): all boxes on one line – My orders today + Overdue go at the end of the boxes row */
   const kp = v.querySelector('.kpis'), ph = v.querySelector('.phead');
-  if (kp) { const sh = kp.nextElementSibling && kp.nextElementSibling.classList.contains('kshow') ? kp.nextElementSibling : kp; sh.after(box); } else ph ? ph.after(box) : v.prepend(box);
-  box.onclick = e => { const a = e.target.closest('a'); if (!a) return; if (a.dataset.mine) { O.f = {col: 'open', owner: me, kind: '', late: false}; } else { O.f = {col: 'open', owner: '', kind: '', late: true}; } keepF(); };
+  if (kp) { kp.insertAdjacentHTML('beforeend', html); const mk = document.createElement('i'); mk.id = 'obDash'; mk.hidden = true; kp.appendChild(mk); kp.querySelectorAll('a.obk').forEach(a => a.onclick = go); return; }
+  const box = document.createElement('div'); box.id = 'obDash'; box.className = 'obdash'; box.innerHTML = html;
+  ph ? ph.after(box) : v.prepend(box);
+  box.onclick = go;
 }
 new MutationObserver(() => { if ((location.hash || '#dashboard') === '#dashboard' && document.querySelector('#view .kick') && !document.getElementById('obDash')) dash(); }).observe(document.getElementById('view'), {childList: true});
 
