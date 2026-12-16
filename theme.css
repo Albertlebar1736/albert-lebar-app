@@ -529,3 +529,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 @media(max-width:640px){.obdash{grid-template-columns:1fr 1fr}}
 .obf>*{min-width:0;max-width:100%}#obd{min-width:0;max-width:100%;overflow-x:clip}
 .kpi .sclines b.scsil{color:#5A6B7A}
+.kpi .stscr{display:block;margin-top:10px;font-size:13px;color:#6B6B60}.kpi .stscr:empty{display:none}.kpi .stscr b{color:#8A7A3A;font-weight:600}

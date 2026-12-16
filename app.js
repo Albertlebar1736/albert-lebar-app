@@ -476,7 +476,7 @@ const V = {
   const bal = open.reduce((a, o) => a + toIls(num(o.total) - num(o.paid), o.currency), 0);
   const al = alerts();
   return head('Dashboard') +
-  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span></div>`, ds('Stock weight') && `<div class="kpi kscrap"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Open scrap log" title="Scrap log">✎</button></small><div id="scG" class="sclines">…</div><span id="scN">&nbsp;</span></div>`,
+  (() => { const k = [ds('Stock weight') && `<div class="kpi"><small>Stock weight 18K</small><b id="stG">…</b><span id="stN">&nbsp;</span><span class="stscr" id="stScr18k"></span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight 14K</small><b id="st14G">…</b><span id="st14N">&nbsp;</span><span class="stscr" id="stScr14k"></span></div>`, ds('Stock weight') && `<div class="kpi"><small>Stock weight Silver</small><b id="stSG">…</b><span id="stSN">&nbsp;</span><span class="stscr" id="stScrsilver"></span></div>`, ds('Stock weight') && `<div class="kpi kscrap"><small>Scrap <button type="button" class="kedit" data-scrap aria-label="Open scrap log" title="Scrap log">✎</button></small><div id="scG" class="sclines">…</div><span id="scN">&nbsp;</span></div>`,
   false && /* Dec 13 (Albert): "middle no need" — Gold content value card removed */ ds('Gold content value today') && `<div class="kpi"><small>Gold content value today</small><b>${R.gold ? ils(mVal) : '—'}</b><span>${R.gold ? `at $${R.gold.toFixed(2)}/g × ₪${R.usd.toFixed(3)}` : 'waiting for gold price'}</span></div>`,
   ds('Open orders') && `<div class="kpi"><small>Open orders</small><b>${open.length}</b><span>${soon.length} due within 7 days</span></div>`,
   ds('Balance to collect') && `<div class="kpi"><small>Balance to collect</small><b>${ils(bal)}</b><span>on open orders</span></div>`].filter(Boolean);
@@ -606,16 +606,20 @@ const after = {
   n.textContent = pcs + (pcs === 1 ? ' piece' : ' pieces');   /* Dec 13 (Albert): "only 32 pieces" — other metals line removed */
   const g14 = $('#st14G'), n14 = $('#st14N');
   /* Dec 13 (Albert): Scrap box = scrap log (in minus out), per karat (table scrap_moves) */
-  const scG = $('#scG'), scN = $('#scN');
-  if (scG && scN) {
+  const scG = $('#scG'), scN = $('#scN'), scrT = ['18k', '14k', 'silver'].map(k => [k, $('#stScr' + k)]).filter(([, e]) => e);
+  if ((scG && scN) || scrT.length) {
    const {data: sc} = await sb.from('scrap_moves').select('direction,karat,grams,cost');
    const v = k => (sc || []).filter(r => r.karat === k).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.grams), 0);
    const cost = (sc || []).reduce((a, r) => a + (r.direction === 'out' ? -1 : 1) * num(r.cost), 0);   /* Dec 13 (Albert): cost in minus cost out */
    /* Dec 13 (Albert): one line per karat, no total; lowest karat on top, highest at the bottom */
    const ks = [...new Set(['9k', '14k', '18k', ...(sc || []).map(r => String(r.karat || '').toLowerCase())])].filter(k => /^\d+k$/.test(k)).sort((a, b) => parseInt(a) - parseInt(b));
    const fine = k => ({9: .375, 14: .585, 18: .75, 22: .916})[parseInt(k)] ?? parseInt(k) / 24;
-   scG.innerHTML = `<b class="scsil">Silver ${fmtG(v('silver'))}</b>` + ks.map(k => `<b>${k.toUpperCase()} ${fmtG(v(k))}</b>`).join('') + `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0) + v('pure'))}</b><b class="scsil">PT ${fmtG(v('pt'))}</b>`;   /* Dec 16 (Albert): Silver, 9K, 14K, 18K, Pure, PT */   /* Dec 16 (Albert): Pure scrap counts 1:1 in Pure; Silver on its own line */
+   /* Dec 16 (Albert): Silver / 14K / 18K scrap now shown as "+ Scrap" in their Stock weight boxes; the Scrap box shows only Pure and PT */
+   scrT.forEach(([k, e]) => { e.innerHTML = `+ Scrap <b>${fmtG(v(k))}</b>`; });
+   if (scG && scN) {
+   scG.innerHTML = `<b class="scpure">Pure ${fmtG(ks.reduce((a, k) => a + v(k) * fine(k), 0) + v('pure'))}</b><b class="scsil">PT ${fmtG(v('pt'))}</b>`;
    scN.textContent = '';   /* Dec 13 (Albert): no cost line in the box (cost stays in the scrap log) */
+   }
   }
   const gS = $('#stSG'), nS = $('#stSN');
   if (gS && nS) { const gg = sil.reduce((a, p) => a + num(p.gram) * q(p), 0), pp = sil.reduce((a, p) => a + q(p), 0); gS.textContent = fmtG(gg); nS.textContent = pp + (pp === 1 ? ' piece' : ' pieces'); }
