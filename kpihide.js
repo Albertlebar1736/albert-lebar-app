@@ -14,7 +14,7 @@
       const n = name(box); if (!n) return;
       box.dataset.kname = n;
       const sm = box.querySelector('small');
-      if (sm && !sm.querySelector('.khide')) sm.insertAdjacentHTML('beforeend', `<button type="button" class="khide" aria-label="Hide this box" title="Hide this box">${EYE}</button>`);
+      if (sm && !sm.querySelector('.khide')) { const pk = box.classList.contains('kpeek'), t = pk ? 'Show the numbers' : 'Hide this box'; sm.insertAdjacentHTML('beforeend', `<button type="button" class="khide" aria-label="${t}" title="${t}">${EYE}</button>`); }
       box.hidden = hid.has(n);
     });
     const shown = [...wrap.querySelectorAll(':scope > .kpi')].filter(b => b.hidden).length;
@@ -26,6 +26,8 @@
 
   document.addEventListener('click', e => {
     const h = e.target.closest('.kpi .khide');
+    /* Dec 16 (Albert): 18K / 14K / Silver boxes – the eye shows / hides the numbers (closed every time the page opens) */
+    if (h && h.closest('.kpi.kpeek')) { e.preventDefault(); e.stopPropagation(); const box = h.closest('.kpi'), o = box.classList.toggle('open'); h.setAttribute('aria-label', o ? 'Hide the numbers' : 'Show the numbers'); h.title = h.getAttribute('aria-label'); return; }
     if (h) { e.preventDefault(); e.stopPropagation(); const box = h.closest('.kpi'), s = load(); s.add(box.dataset.kname); save(s); apply(box.parentElement); return; }
     const sh = e.target.closest('.kshow .kshowb');
     if (sh) { e.preventDefault(); const wrap = sh.closest('.kshow').previousElementSibling; save(new Set()); if (wrap) apply(wrap); }
