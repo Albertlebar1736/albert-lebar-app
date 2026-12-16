@@ -3,7 +3,7 @@
    The filter keeps its normal look. Tapping it opens a list with a tick box per option.
    The ticked values live in window.MSEL[<select id>]; app.js filters with them. */
 (() => {
-const IDS = ['fk', 'fc', 'fz', 'fa', 'fst', 'cl', 'pk', 'pc', 'pz', 'pa', 'pst', 'xk', 'xc', 'xz', 'dk', 'dc', 'dz', 'da', 'dst'];   // d*: Create catalogue window (Dec 14)   // x*: customer catalogue (c.html), Dec 14   // cl: Contacts List filter (Dec 13); p*: Catalogue page filters, same as Inventory (Dec 14)
+const IDS = ['fk', 'fc', 'fz', 'fa', 'fst', 'cl', 'pk', 'pc', 'pz', 'pa', 'pst', 'pco', 'xk', 'xc', 'xz', 'dk', 'dc', 'dz', 'da', 'dst'];   // d*: Create catalogue window (Dec 14)   // x*: customer catalogue (c.html), Dec 14   // cl: Contacts List filter (Dec 13); p*: Catalogue page filters, same as Inventory (Dec 14)
 window.MSEL = window.MSEL || {};
 const st = document.createElement('style');
 st.textContent = `.msp{position:fixed;z-index:1000;min-width:180px;max-width:min(320px,92vw);max-height:min(360px,60vh);overflow:hidden;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,20,.18);padding:6px 0;font-size:15px}

@@ -27,11 +27,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cpv .dt{font-size:17px;color:#3a3a3a;margin-top:10px}
 .cpv .pr{font-weight:500;font-size:21px;margin-top:12px;color:#9a7b2f}
 .cpv .ask{font-style:italic;font-size:17px;margin-top:12px;color:#6b6b6b}
-.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(6,minmax(96px,1fr)) minmax(150px,2fr) auto}
+.phead .pacts .invbar.cpvbar{grid-template-columns:repeat(7,minmax(90px,1fr)) minmax(140px,2fr) auto}
 .cpv .cd .ph{position:relative}.cpv .hid{position:absolute;top:10px;left:10px;z-index:2;padding:4px 9px;border-radius:999px;background:#F3F1EC;border:1px solid #DDD8CC;color:#6b6b6b;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .phead .pacts .invbar.cpvbar .cpvcur select{min-width:130px}
 @media(max-width:900px){.phead .pacts .invbar.cpvbar{grid-template-columns:1fr 1fr}.phead .pacts .invbar.cpvbar .sq{grid-column:1/-1}}
-@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:3/5}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
+@media(max-width:600px){#view .phead .pacts .invbar.cpvbar{grid-template-columns:repeat(4,minmax(0,1fr))}#view .phead .pacts .invbar.cpvbar .sq{grid-column:1/-1}#view .phead .pacts .invbar.cpvbar .cpvcur{grid-column:1/3}#view .phead .pacts .invbar.cpvbar .cpvcur select{min-width:0}}
 .cpv .fb{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(120px,1fr));gap:12px;margin:0 0 18px;align-items:end;font-family:Inter,system-ui,sans-serif}
 .cpv .fb label{display:grid;gap:4px;font-size:12px;color:#6b6b6b}
 .cpv .fb input,.cpv .fb select{min-height:42px;border:1px solid #e7e2d6;border-radius:8px;background:#fff;padding:0 10px;font:400 15px Inter,system-ui,sans-serif;color:#141414}
@@ -228,10 +228,11 @@ const mv = id => ((window.MSEL || {})[id] || []).slice();
 const SC = () => window.SIZE_CHARTS || {};
 const zRow = i => { const c = SC(); return i.category === 'Rings' && c.ringRow ? c.ringRow(i.size) : i.category === 'Bracelets' && c.braceletRow ? c.braceletRow(i.size) : i.category === 'Pendants' && c.pendantRow ? c.pendantRow(i.size) : null; };
 const match = i => {
-  const k = mv('pk'), c = mv('pc'), a = mv('pa'), z = mv('pz'), st = mv('pst');
+  const k = mv('pk'), c = mv('pc'), a = mv('pa'), z = mv('pz'), st = mv('pst'), co = mv('pco');
   const zOk = !z.length || z.includes(i.size) || (() => { const r = zRow(i); return !!r && z.includes(r.label); })();
   if (F.v === 'cust' && !i.in_catalogue) return false;
   return (!k.length || k.includes(i.catalogue || 'Lebar')) && (!c.length || c.includes(i.category)) && (!a.length || a.includes(i.audience || 'Hidden')) && zOk
+    && (!co.length || co.includes(i.color || 'No colour'))
     && (!st.length || (PST && PST.get(i.id) && st.some(x => PST.get(i.id).has(x))))
     && (!F.q || [i.sku, title(i), i.stones, i.karat, i.color, i.category].join(' ').toLowerCase().includes(F.q));
 };
@@ -275,6 +276,7 @@ const render = async g => {
    <label class="fl"><span>Catalogue</span><select id="pk">${opts(uniq(items.map(i => i.catalogue || 'Lebar')), 'Select')}</select></label>
    <label class="fl"><span>Description</span><select id="pc">${opts(uniq(items.map(i => i.category)), 'Select')}</select></label>
    <label class="fl"><span>Size</span><select id="pz">${opts(sizeList(items), 'Select')}</select></label>
+   <label class="fl"><span>Colour</span><select id="pco">${opts([...['Yellow', 'White', 'Rose', 'Two-tone'].filter(v => items.some(i => i.color === v)), ...uniq(items.map(i => i.color)).filter(v => !['Yellow', 'White', 'Rose', 'Two-tone'].includes(v)), ...(items.some(i => !i.color) ? ['No colour'] : [])], 'Select')}</select></label>
    <label class="fl"><span>Customer type</span><select id="pa">${opts(uniq(items.map(i => i.audience || 'Hidden')), 'Select')}</select></label>
    <label class="fl"><span>Status</span><select id="pst">${opts(IST, 'Select')}</select></label>
    <label class="fl sq"><span>Search</span><input type="search" data-f="q" autocomplete="off" value="${h(F.q)}" aria-label="Search by code or description"></label>
@@ -284,7 +286,7 @@ const render = async g => {
   if (pa) { pa.querySelectorAll('.cpvbar').forEach(x => x.remove()); pa.appendChild(bar); } else g.prepend(bar);
   const pv = bar.querySelector('#pv'); pv.addEventListener('change', () => { F.v = pv.value; try { localStorage.setItem('al_cpv_v', F.v); } catch (e) {} drawGrid(g, items, cur); });
   bar.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { F.q = el.value.trim().toLowerCase(); drawGrid(g, items, cur); }));
-  ['pk', 'pc', 'pz', 'pa', 'pst'].forEach(id => { const el = document.getElementById(id); el && el.addEventListener('change', () => { if (id === 'pc') fillSizes(items); drawGrid(g, items, cur); }); });
+  ['pk', 'pc', 'pz', 'pco', 'pa', 'pst'].forEach(id => { const el = document.getElementById(id); el && el.addEventListener('change', () => { if (id === 'pc') fillSizes(items); drawGrid(g, items, cur); }); });
   if (!PST) db.from('item_pieces').select('item_id,status').is('deleted_at', null).then(({data}) => { if (!data) return; PST = new Map(); data.forEach(p => { const v = p.status || 'Available'; if (!PST.has(p.item_id)) PST.set(p.item_id, new Set()); PST.get(p.item_id).add(v); }); if (g.isConnected) drawGrid(g, items, cur); });
   drawGrid(g, items, cur);
 };
