@@ -38,6 +38,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .xph .xadd{width:96px;height:96px;border:1px dashed var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .xph .xadd b{font-size:22px;font-weight:400;line-height:1}
 .xph .xmsg{font-size:13px;color:var(--mute);min-height:1em;margin:0}
+.pvw{position:relative;display:inline-block;width:max-content}
+.pvw .pvx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--red);font-size:16px;line-height:1;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pvw .pvx.sure{background:var(--red);color:#fff;border-color:var(--red)}
+body.ro .pvw .pvx{display:none}
 body.ro .xph .xadd,body.ro .xph .xt button{display:none}
 </style>`);
 async function draw(box, item, msg) {
@@ -81,6 +85,27 @@ async function attach() {
   const {data: item} = await db.from('items').select('id,sku,photos').eq('sku', sku.value.trim()).is('deleted_at', null).maybeSingle();
   if (!item) { box.innerHTML = '<span>More photos</span><p class="xmsg">Could not find this product.</p>'; return; }
   draw(box, item);
+  mainX(ph, box, item);
+}
+/* Dec 16 (Albert): ✕ on the main photo – removes it; the first "More photo" becomes the main photo (asks once: click again) */
+async function mainX(ph, box, item) {
+  const lab = ph.closest('label'), img = lab && lab.querySelector('img.pv');
+  if (!img || lab.querySelector('.pvx')) return;
+  const w = document.createElement('span'); w.className = 'pvw'; img.before(w); w.appendChild(img);
+  w.insertAdjacentHTML('beforeend', '<button type="button" class="pvx" aria-label="Remove main photo" title="Remove main photo">✕</button>');
+  const b = w.querySelector('.pvx');
+  b.onclick = async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.title = 'Click again to remove the main photo'; return; }
+    b.disabled = true;
+    const list = Array.isArray(item.photos) ? item.photos : [], nextMain = list[0] || null, next = list.slice(1);
+    const {error} = await db.from('items').update({photo_path: nextMain, photos: next}).eq('id', item.id);
+    if (error) { b.disabled = false; b.dataset.sure = ''; b.classList.remove('sure'); return draw(box, item, 'Could not remove: ' + error.message); }
+    ph.dataset.keep = nextMain || '';
+    item.photos = next;
+    if (nextMain) { const {data} = await db.storage.from('item-photos').createSignedUrl(nextMain, 60 * 60 * 6); if (data && data.signedUrl) img.src = data.signedUrl; b.dataset.sure = ''; b.classList.remove('sure'); b.disabled = false; b.title = 'Remove main photo'; }
+    else { w.remove(); const sm = lab.querySelector('small'); if (sm) sm.textContent = 'JPG or PNG.'; }
+    draw(box, item, nextMain ? 'Main photo removed – the next photo is now the main photo.' : 'Main photo removed.');
+  };
 }
 new MutationObserver(() => { if (/product/i.test((form.querySelector('h2') || {}).textContent || '')) attach(); }).observe(form, {childList: true});
 })();

@@ -382,7 +382,7 @@ function openForm(t, row, preset) {
       const el = $('#f_' + x.k);
       if (x.t === 'photo') {
         const file = el.files && el.files[0];
-        if (!file) { rec[x.k] = row[x.k] ?? null; continue; }
+        if (!file) { rec[x.k] = 'keep' in el.dataset ? (el.dataset.keep || null) : (row[x.k] ?? null); continue; }   /* Dec 16 (Albert): main photo ✕ (photos.js) sets data-keep */
         const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
         const path = `${String(rec.sku || 'item').replace(/[^\w-]/g, '_')}/${Date.now()}.${ext}`;
         $('#fErr').textContent = 'Uploading photo…';
