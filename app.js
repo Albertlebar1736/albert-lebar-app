@@ -244,7 +244,7 @@ const scrapLog = async () => {
   <div class="scb"><span>18K <b>${g(bal('18k'))}</b></span><span>14K <b>${g(bal('14k'))}</b></span><span>Pure <b>${g(bal('pure'))}</b></span><span>Silver <b>${g(bal('silver'))}</b></span><span>Cost in <b>${ils(L.filter(r => r.direction !== 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span><span>Cost out <b>${ils(L.filter(r => r.direction === 'out').reduce((a, r) => a + num(r.cost), 0))}</b></span></div>
   <form class="sca"><label><span>Date</span><input id="scD" type="date" value="${today}" required></label>
    <label><span>In / Out</span><select id="scDir"><option value="in">In</option><option value="out">Out</option></select></label>
-   <label><span>Karat</span><select id="scK"><option value="18k">18K</option><option value="14k">14K</option><option value="pure">Pure</option><option value="silver">Silver</option></select></label>
+   <label><span>Karat</span><select id="scK"><option value="silver">Silver</option><option value="18k" selected>18K</option><option value="14k">14K</option><option value="pure">Pure</option></select></label>
    <label><span>Grams</span><input id="scGr" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label>
    <label><span>Cost (₪)</span><input id="scCost" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
    <label class="wide"><span>Note</span><input id="scNote" type="text" placeholder="e.g. from customer, to refinery"></label>
