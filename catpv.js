@@ -469,7 +469,7 @@ const ini2 = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0
 const custOf = () => CUST && ((A().customers && A().customers()) || []).find(c => c.id === CUST) || null;
 let PICK = false, PQ = '', MSG = null, MISS = new Set(), OPT = -1;
 let SUPS = [], SUPL = false;
-const loadSups = async () => { if (SUPL) return; SUPL = true; try { const {data} = await A().sb.from('suppliers').select('name').order('name'); SUPS = (data || []).map(x => x.name).filter(Boolean); if (OPT >= 0) cartPage(); } catch (e) { SUPL = false; } };
+const loadSups = async () => { if (SUPL) return; SUPL = true; try { const {data} = await A().sb.from('customers').select('name').ilike('customer_type', '%supplier%').order('name');   /* Dec 17: suppliers = Contacts with the Supplier category */ SUPS = (data || []).map(x => x.name).filter(Boolean); if (OPT >= 0) cartPage(); } catch (e) { SUPL = false; } };
 const KMET = ['24k', '22k', '18k', '14k', '9k', 'Platinum', 'Silver'], KCOL = ['Yellow', 'White', 'Rose', 'Two-tone'];
 document.head.insertAdjacentHTML('beforeend', `<style>
 #cartRoot{font-family:Inter,system-ui,sans-serif}
@@ -534,7 +534,7 @@ const optRow = (c, i, so, met, col) => `<tr class="kopr"><td colspan="11"><div c
   <div class="kof2"><label class="kof"><span>Metal</span><select data-kom><option value="">Choose</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
   <label class="kof"><span>Colour</span><select data-koc><option value="">Choose</option>${[...new Set([...KCOL, col].filter(Boolean))].map(v => `<option${v === col ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
   <label class="kof"><span>Size</span><input data-kos list="kosl" value="${h(c.size || '')}" maxlength="20" placeholder="Choose or type" autocomplete="off">${so ? `<datalist id="kosl">${so.map(z => `<option value="${h(z)}">`).join('')}</datalist>` : ''}</label>
-  <label class="kof"><span>Supplier</span><select data-kosp><option value="">Choose</option>${[...new Set([...SUPS, c.supplier || ''].filter(Boolean))].map(v => `<option${v === c.supplier ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label></div>
+  <label class="kof"><span>Supplier</span><select data-kosp><option value="">Choose</option>${[...new Set([...SUPS, c.supplier || ''].filter(Boolean))].map(v => `<option${v === (c.supplier || (SUPS.length === 1 ? SUPS[0] : '')) ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label></div>
   <div class="kob"><button type="button" class="btn kwhite" data-kocx>Cancel</button><button type="button" class="btn kgo" data-kosv>Save</button></div></div></td></tr>`;
 const cartPage = () => {
   const root = document.getElementById('cartRoot'); if (!root) return;
