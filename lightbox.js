@@ -59,11 +59,14 @@ let down = null;
 document.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY}; }, true);
 const moved = e => down && (Math.abs(e.clientX - down.x) > 10 || Math.abs(e.clientY - down.y) > 10);
 
+/* app.js keeps its photo cache and client inside a block, so this file has its own client (same as the other scripts) */
+const LBDB = window.supabase && window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
+const LBC = {};
 async function signed(paths) {
   const out = {}, need = [];
-  paths.forEach(p => { if (/^(\/|https?:|blob:|data:)/.test(p)) out[p] = p; else if (typeof PHOTO !== 'undefined' && PHOTO[p]) out[p] = PHOTO[p]; else need.push(p); });
-  if (need.length && typeof sb !== 'undefined') {
-    try { const {data} = await sb.storage.from(typeof BUCKET !== 'undefined' ? BUCKET : 'item-photos').createSignedUrls(need, 60 * 60 * 6); (data || []).forEach(d => { if (d.signedUrl) out[d.path] = d.signedUrl; }); } catch (x) {}
+  paths.forEach(p => { if (/^(\/|https?:|blob:|data:)/.test(p)) out[p] = p; else if (LBC[p]) out[p] = LBC[p]; else need.push(p); });
+  if (need.length && LBDB) {
+    try { const {data} = await LBDB.storage.from('item-photos').createSignedUrls(need, 60 * 60 * 6); (data || []).forEach(d => { if (d.signedUrl) out[d.path] = LBC[d.path] = d.signedUrl; }); } catch (x) {}
   }
   return out;
 }
@@ -77,7 +80,8 @@ document.addEventListener('click', async e => {
     e.preventDefault(); e.stopPropagation();
     const im = imA; let ph = [];
     try { ph = JSON.parse(im.dataset.ph || '[]'); } catch (x) {}
-    const urls = await signed(ph);
+    const n0 = +(im.dataset.n || 0), urls = await signed(ph.filter((p, k) => k !== n0));
+    if (ph[n0]) urls[ph[n0]] = ci.currentSrc || ci.src;
     const slides = ph.filter(p => urls[p]).map((p, k) => ({src: urls[p], label: k === 0 ? 'Main photo' : ''}));
     const v = im.querySelector('.v3i');
     if (v && v.dataset.v3i) {
