@@ -353,7 +353,7 @@ const addToCart = sku => {
   const i = itemOf(sku); if (!i) return;
   const c = CART.find(x => x.sku === sku);
   if (c) c.qty = Math.min(20, c.qty + 1);
-  else { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i)}); }
+  else { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i), added: new Date().toISOString()}); }
   save(); sync(); flash('Added to cart ✓');
 };
 let vw = null;
@@ -432,7 +432,7 @@ document.addEventListener('click', async e => {
     if (!data) return;
     await sign([data.photo_path]).catch(() => {});
     const so = sizeOpts(data);
-    CART.push({sku, size: so && data.size && so.includes(String(data.size)) ? String(data.size) : '', qty: 1, it: snap(data)}); save(); sync();
+    CART.push({sku, size: so && data.size && so.includes(String(data.size)) ? String(data.size) : '', qty: 1, it: snap(data), added: new Date().toISOString()}); save(); sync();
   }
   openCart();
 }, true);
@@ -493,6 +493,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .kact .btn{min-height:36px;padding:0 12px;font-size:13px}
 .kgo{background:var(--green);color:#fff;border:1px solid var(--green)}
 .kico{width:36px;height:36px;padding:0!important;display:grid;place-items:center}
+.kt td.kdt{white-space:nowrap;color:#55594F;font-size:13px}
 .kico.on{border:2px solid #2F5D3A;background:#F5FFF7}
 .kt tr.kopr td{border-top:0;padding-top:0}.kopt{margin-left:auto;width:min(640px,100%);background:#fff;border:1px solid #E3E6DA;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:18px 20px}
 .kopt h5{margin:0 0 2px;font:600 15px Inter,system-ui,sans-serif}.kopt p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
@@ -528,7 +529,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
  .kt td[data-l]::before{content:attr(data-l);color:var(--mute);font-size:13px}.kt td.kc2,.kt td.kc3{grid-column:2}.kt td.kac{grid-column:1/-1;padding-top:8px}.kt td.kac .kact{justify-content:flex-end}.kt td[data-l="Colour"]{justify-content:space-between}.kin{max-width:60%}}
 </style>`);
 /* Dec 17 (Albert): ✎ on a Cart row = Metal, Colour and Size for this order only (the product does not change) */
-const optRow = (c, i, so, met, col) => `<tr class="kopr"><td colspan="10"><div class="kopt" role="group" aria-label="Order details for ${h(i.sku)}">
+const optRow = (c, i, so, met, col) => `<tr class="kopr"><td colspan="11"><div class="kopt" role="group" aria-label="Order details for ${h(i.sku)}">
   <h5>Order details · ${h(i.sku)}${i.category ? ' ' + h(i.category) : ''}</h5><p>Only for this order. The product itself does not change.</p>
   <div class="kof2"><label class="kof"><span>Metal</span><select data-kom><option value="">Choose</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
   <label class="kof"><span>Colour</span><select data-koc><option value="">Choose</option>${[...new Set([...KCOL, col].filter(Boolean))].map(v => `<option${v === col ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
@@ -546,7 +547,7 @@ const cartPage = () => {
   const BG = {Private: '/badges/p-off.webp', Wholesale: '/badges/w-off.webp', Both: '/badges/b.webp'};
   const ph = i => { const u = ALx.photo && i.photo_path ? ALx.photo(i.photo_path) : URLS[i.photo_path]; return u ? `<img src="${h(u)}" alt="">` : '<span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b5b5b5" stroke-width="1.5"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>Photo</span>'; };
   const rows = CART.map((c, ix) => { const i = full(c), so = sizeOpts(i), bad = (MISS.has(ix) || false) && !c.size; const col = c.colour || i.color || '', met = c.metal || i.karat || '';
-    return `<tr data-ix="${ix}"><td class="kc1"><div class="kim">${ph(i)}</div></td><td class="kc2"><b>${h(i.sku)}</b></td>
+    return `<tr data-ix="${ix}"><td data-l="Date" class="kdt">${c.added ? h(new Date(c.added).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'})) : '—'}</td><td class="kc1"><div class="kim">${ph(i)}</div></td><td class="kc2"><b>${h(i.sku)}</b></td>
      <td class="kc3 kpr"><b>${h(i.category || '—')}</b></td>
      <td data-l="Metal">${h(met || '—')}</td><td data-l="Colour">${h(col || '—')}</td>
      <td data-l="Size">${so ? `<select class="ksz${!c.size ? ' bad' : ''}" data-ksz aria-label="Size for ${h(i.sku)}"><option value="">Choose</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>` : h(c.size || '—')}</td>
@@ -556,7 +557,7 @@ const cartPage = () => {
      <td class="kac"><div class="kact"><button type="button" class="btn kgo" data-kord>Order</button><button type="button" class="btn kico${OPT === ix ? ' on' : ''}" data-kopt title="Order details" aria-label="Order details for ${h(i.sku)}" aria-expanded="${OPT === ix}">✎</button><button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>${OPT === ix ? optRow(c, i, so, met, col) : ''}`; }).join('');
   const list = PICK ? ((ALx.customers && ALx.customers()) || []).filter(c => [c.name, c.phone, c.city].join(' ').toLowerCase().includes(PQ.toLowerCase())).slice(0, 40) : [];
   root.innerHTML = head('Cart', `${d} design${d === 1 ? '' : 's'} · ${pcs(n)}. Choose a customer, check sizes, then create the order.`, `<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn kwhite" data-kback>← Continue browsing</button>${n ? `<button type="button" class="btn kclr" data-kclr>🗑 Clear cart</button>` : ''}</div>`, [['dashboard', 'Dashboard']]) +
-   (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Image</th><th>Code</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+   (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Date</th><th>Image</th><th>Code</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
      <div class="knote"><label for="kNote">Note for this order (optional)</label><textarea id="kNote" maxlength="1000" placeholder="Engraving, changes, delivery date…">${h(NOTE)}</textarea></div></div>
      <aside><div class="kbox"><h3>Customer</h3>${cu ? `<div class="kcu"><span class="cav ${ty === 'Wholesale' ? 'w' : 'p'}">${h(ini2(cu.name))}</span><div class="ccn"><b>${h(cu.name)}</b><small>${h(ty || 'No type')} · <span dir="ltr">${h(cu.phone || 'No phone')}</span></small></div>${BG[ty] ? `<img class="ccb" src="${BG[ty]}" alt="${ty}">` : ''}</div>` : '<p class="muted" style="margin:0">No customer chosen yet.</p>'}
       <div class="klinks"><button type="button" data-kpick>${cu ? 'Change customer' : 'Choose customer'} ▾</button><button type="button" data-knew>+ New contact</button></div>
@@ -581,7 +582,7 @@ const createOrder = async lines => {
   const ALx = A(), cu = custOf();
   const pr = lines.map(c => Number(full(c).price) || 0), allP = pr.every(p => p > 0);
   const rec = {customer_id: cu.id, status: 'New request', source: 'cart', description: lines.map(c => c.sku).join(', '), notes: NOTE || null,
-    request: lines.map(c => ({sku: c.sku, qty: c.qty, size: c.size || '', metal: c.metal || '', colour: c.colour || '', supplier: c.supplier || '', ref: c.ref || '', note: c.note || ''})), total: allP ? lines.reduce((a, c, i) => a + pr[i] * c.qty, 0) : 0};
+    request: lines.map(c => ({sku: c.sku, qty: c.qty, size: c.size || '', metal: c.metal || '', colour: c.colour || '', supplier: c.supplier || '', added: c.added || '', ref: c.ref || '', note: c.note || ''})), total: allP ? lines.reduce((a, c, i) => a + pr[i] * c.qty, 0) : 0};
   const {data, error} = await ALx.sb.from('orders').insert(rec).select('id').single();
   if (error) return say('Could not create the order: ' + error.message);
   const gone = new Set(lines); CART = CART.filter(c => !gone.has(c)); if (!CART.length) NOTE = ''; MISS = new Set(); save2(); sync();
