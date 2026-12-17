@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .lbx .lbt button.on{opacity:1;border-color:#fff}.lbx .lbt img{width:100%;height:100%;object-fit:cover}
 .lbx .lbt .v{display:flex;align-items:center;justify-content:center;font:600 11px Inter,system-ui,sans-serif;color:#1E2320}
 .lbx .lbc{color:#fff;font:600 13px Inter,system-ui,sans-serif;background:rgba(255,255,255,.15);border-radius:12px;padding:4px 12px}
-.mc .im img,#dlgForm img.pv,#dlgForm .xph .xt img{cursor:zoom-in}
+.mc .im[data-ph],.mc .im img,#dlgForm img.pv,#dlgForm .xph .xt img{cursor:zoom-in}
 @media(max-width:640px){.lbx .lbx-a{display:none}.lbx .lbm{width:94vw;height:62vh}}
 </style>`);
 
@@ -71,9 +71,11 @@ async function signed(paths) {
 document.addEventListener('click', async e => {
   if (lb || moved(e)) return;
   /* Inventory card photo */
-  const ci = e.target.closest('.mc .im img');
-  if (ci && !e.target.closest('.ar,.v3i')) {
-    const im = ci.closest('.im'); let ph = [];
+  /* the whole photo area of the card opens it (not only the picture itself) */
+  const imA = !e.target.closest('.ar,.v3i,button,input,label,a') && e.target.closest('.mc .im[data-ph]'), ci = imA && imA.querySelector('img');
+  if (ci) {
+    e.preventDefault(); e.stopPropagation();
+    const im = imA; let ph = [];
     try { ph = JSON.parse(im.dataset.ph || '[]'); } catch (x) {}
     const urls = await signed(ph);
     const slides = ph.filter(p => urls[p]).map((p, k) => ({src: urls[p], label: k === 0 ? 'Main photo' : ''}));
