@@ -467,7 +467,8 @@ const BIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke=
 const waNum2 = p => { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '972' + d.slice(1); else if (d.length === 9) d = '972' + d; return d; };
 const ini2 = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('') || '?').toUpperCase();
 const custOf = () => CUST && ((A().customers && A().customers()) || []).find(c => c.id === CUST) || null;
-let PICK = false, PQ = '', MSG = null, MISS = new Set();
+let PICK = false, PQ = '', MSG = null, MISS = new Set(), OPT = -1;
+const KMET = ['24k', '22k', '18k', '14k', '9k', 'Platinum', 'Silver'], KCOL = ['Yellow', 'White', 'Rose', 'Two-tone'];
 document.head.insertAdjacentHTML('beforeend', `<style>
 #cartRoot{font-family:Inter,system-ui,sans-serif}
 .kp{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start;margin-top:22px}
@@ -490,6 +491,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .kact .btn{min-height:36px;padding:0 12px;font-size:13px}
 .kgo{background:var(--green);color:#fff;border:1px solid var(--green)}
 .kico{width:36px;height:36px;padding:0!important;display:grid;place-items:center}
+.kico.on{border:2px solid #2F5D3A;background:#F5FFF7}
+.kt tr.kopr td{border-top:0;padding-top:0}.kopt{margin-left:auto;width:min(420px,100%);background:#fff;border:1px solid #E3E6DA;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:18px 20px}
+.kopt h5{margin:0 0 2px;font:600 15px Inter,system-ui,sans-serif}.kopt p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
+.kof{display:block;margin-bottom:12px}.kof>span{display:block;font-size:12px;font-weight:600;color:#55594F;margin-bottom:5px}.kof select,.kof input{width:100%;box-sizing:border-box;height:40px;border:1px solid #D7DBCD;border-radius:10px;padding:0 12px;font:14px Inter,system-ui,sans-serif;background:#fff}
+.kchips{display:flex;gap:6px;flex-wrap:wrap}.kchips button{border:1px solid #D7DBCD;background:#fff;border-radius:18px;padding:7px 12px;font:13px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.kchips button.on{border:2px solid #2F5D3A;background:#F5FFF7;font-weight:600}.kchips .kdot{margin:0}
+.kob{display:flex;justify-content:flex-end;gap:8px}.kob .btn{min-height:38px;padding:0 16px}
+@media(max-width:900px){.kt tr.kopr{display:block!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.kt tr.kopr td{display:block!important;width:auto!important;padding:0 0 12px!important}.kt tr.kopr td::before{content:none!important}.kopt{width:auto;margin:0}}
 .kbin{color:#b3261e}
 .knote{margin-top:16px}.knote label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .knote textarea{width:100%;min-height:80px;border:1px solid #E3E6DA;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical;background:#fff;box-sizing:border-box}
@@ -517,6 +525,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
  .kt td{border:0;padding:0}.kt td.kc1{grid-row:span 2}.kt td[data-l]{display:flex;justify-content:space-between;align-items:center;gap:10px;grid-column:1/-1}
  .kt td[data-l]::before{content:attr(data-l);color:var(--mute);font-size:13px}.kt td.kc2,.kt td.kc3{grid-column:2}.kt td.kac{grid-column:1/-1;padding-top:8px}.kt td.kac .kact{justify-content:flex-end}.kt td[data-l="Colour"]{justify-content:space-between}.kin{max-width:60%}}
 </style>`);
+/* Dec 17 (Albert): ✎ on a Cart row = Metal, Colour and Size for this order only (the product does not change) */
+const optRow = (c, i, so, met, col) => `<tr class="kopr"><td colspan="10"><div class="kopt" role="group" aria-label="Order details for ${h(i.sku)}">
+  <h5>Order details · ${h(i.sku)}</h5><p>Only for this order. The product itself does not change.</p>
+  <label class="kof"><span>Metal</span><select data-kom><option value="">Choose</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
+  <div class="kof"><span>Colour</span><div class="kchips">${KCOL.map(v => `<button type="button" data-kcol="${v}" class="${v === col ? 'on' : ''}" aria-pressed="${v === col}">${DOT[v] ? `<i class="kdot" style="background:${DOT[v]}"></i>` : ''}${v}</button>`).join('')}</div></div>
+  <label class="kof"><span>Size</span><input data-kos list="kosl" value="${h(c.size || '')}" maxlength="20" placeholder="Choose or type a size" autocomplete="off">${so ? `<datalist id="kosl">${so.map(z => `<option value="${h(z)}">`).join('')}</datalist>` : ''}</label>
+  <div class="kob"><button type="button" class="btn kwhite" data-kocx>Cancel</button><button type="button" class="btn kgo" data-kosv>Save</button></div></div></td></tr>`;
 const cartPage = () => {
   const root = document.getElementById('cartRoot'); if (!root) return;
   const ALx = A(); const head = ALx.head || ((t, s) => `<h1>${t}</h1><p>${s}</p>`);
@@ -527,15 +542,15 @@ const cartPage = () => {
   const ty = cu ? (['Private', 'Wholesale', 'Both'].includes(cu.customer_type) ? cu.customer_type : cu.customer_type ? ((window.CTYPES && window.CTYPES.pw(cu.customer_type)) || 'Private') : '') : '';
   const BG = {Private: '/badges/p-off.webp', Wholesale: '/badges/w-off.webp', Both: '/badges/b.webp'};
   const ph = i => { const u = ALx.photo && i.photo_path ? ALx.photo(i.photo_path) : URLS[i.photo_path]; return u ? `<img src="${h(u)}" alt="">` : '<span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b5b5b5" stroke-width="1.5"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>Photo</span>'; };
-  const rows = CART.map((c, ix) => { const i = full(c), so = sizeOpts(i), bad = (MISS.has(ix) || false) && !c.size; const col = i.color || '';
+  const rows = CART.map((c, ix) => { const i = full(c), so = sizeOpts(i), bad = (MISS.has(ix) || false) && !c.size; const col = c.colour || i.color || '', met = c.metal || i.karat || '';
     return `<tr data-ix="${ix}"><td class="kc1"><div class="kim">${ph(i)}</div></td><td class="kc2"><b>${h(i.sku)}</b></td>
-     <td class="kc3 kpr"><b>${h(i.category || '—')}</b><small>${h(i.name || '')}</small></td>
-     <td data-l="Metal">${h(i.karat || '—')}</td><td data-l="Colour">${col ? `<span class="kdot" style="background:${DOT[col] || '#ccc'}"></span>${h(col)}` : '—'}</td>
-     <td data-l="Size">${so ? `<select class="ksz${!c.size ? ' bad' : ''}" data-ksz aria-label="Size for ${h(i.sku)}"><option value="">Choose</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>` : '—'}</td>
+     <td class="kc3 kpr"><b>${h(i.category || '—')}</b></td>
+     <td data-l="Metal">${h(met || '—')}</td><td data-l="Colour">${col ? `<span class="kdot" style="background:${DOT[col] || '#ccc'}"></span>${h(col)}` : '—'}</td>
+     <td data-l="Size">${so ? `<select class="ksz${!c.size ? ' bad' : ''}" data-ksz aria-label="Size for ${h(i.sku)}"><option value="">Choose</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>` : h(c.size || '—')}</td>
      <td data-l="Qty"><div class="kq"><button type="button" data-kq="-1"${c.qty <= 1 ? ' disabled' : ''} aria-label="One less">&minus;</button><span>${c.qty}</span><button type="button" data-kq="1"${c.qty >= 20 ? ' disabled' : ''} aria-label="One more">+</button></div></td>
      <td data-l="Ref"><input class="kin" data-kf="ref" value="${h(c.ref || '')}" maxlength="60" aria-label="Ref for ${h(i.sku)}"></td>
      <td data-l="Notes"><input class="kin" data-kf="note" value="${h(c.note || '')}" maxlength="200" aria-label="Notes for ${h(i.sku)}"></td>
-     <td class="kac"><div class="kact"><button type="button" class="btn kgo" data-kord>Order</button>${i.id ? `<button type="button" class="btn kico" data-kedit="${i.id}" title="Edit product" aria-label="Edit product ${h(i.sku)}">✎</button>` : ''}<button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>`; }).join('');
+     <td class="kac"><div class="kact"><button type="button" class="btn kgo" data-kord>Order</button><button type="button" class="btn kico${OPT === ix ? ' on' : ''}" data-kopt title="Order details" aria-label="Order details for ${h(i.sku)}" aria-expanded="${OPT === ix}">✎</button><button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>${OPT === ix ? optRow(c, i, so, met, col) : ''}`; }).join('');
   const list = PICK ? ((ALx.customers && ALx.customers()) || []).filter(c => [c.name, c.phone, c.city].join(' ').toLowerCase().includes(PQ.toLowerCase())).slice(0, 40) : [];
   root.innerHTML = head('Cart', `${d} design${d === 1 ? '' : 's'} · ${pcs(n)}. Choose a customer, check sizes, then create the order.`, `<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn kwhite" data-kback>← Continue browsing</button>${n ? `<button type="button" class="btn kclr" data-kclr>🗑 Clear cart</button>` : ''}</div>`, [['dashboard', 'Dashboard']]) +
    (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Image</th><th>Code</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -563,7 +578,7 @@ const createOrder = async lines => {
   const ALx = A(), cu = custOf();
   const pr = lines.map(c => Number(full(c).price) || 0), allP = pr.every(p => p > 0);
   const rec = {customer_id: cu.id, status: 'New request', source: 'cart', description: lines.map(c => c.sku).join(', '), notes: NOTE || null,
-    request: lines.map(c => ({sku: c.sku, qty: c.qty, size: c.size || '', ref: c.ref || '', note: c.note || ''})), total: allP ? lines.reduce((a, c, i) => a + pr[i] * c.qty, 0) : 0};
+    request: lines.map(c => ({sku: c.sku, qty: c.qty, size: c.size || '', metal: c.metal || '', colour: c.colour || '', ref: c.ref || '', note: c.note || ''})), total: allP ? lines.reduce((a, c, i) => a + pr[i] * c.qty, 0) : 0};
   const {data, error} = await ALx.sb.from('orders').insert(rec).select('id').single();
   if (error) return say('Could not create the order: ' + error.message);
   const gone = new Set(lines); CART = CART.filter(c => !gone.has(c)); if (!CART.length) NOTE = ''; MISS = new Set(); save2(); sync();
@@ -576,8 +591,13 @@ document.addEventListener('click', async e => {
   if (e.target.closest('[data-kback]')) { if (history.length > 1) history.back(); else location.hash = '#inventory'; return; }
   if (e.target.closest('[data-kclr]')) { if (confirm(`Remove all ${pcs(pieces())} from the cart?`)) { CART = []; NOTE = ''; MISS = new Set(); MSG = null; save2(); sync(); cartPage(); } return; }
   const q = e.target.closest('[data-kq]'); if (q && ix >= 0) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.kq)); save2(); sync(); return cartPage(); }
-  if (e.target.closest('[data-krm]') && ix >= 0) { CART.splice(ix, 1); MISS = new Set(); save2(); sync(); return cartPage(); }
-  const ed = e.target.closest('[data-kedit]'); if (ed) { const it = (A().allItems() || []).find(x => String(x.id) === ed.dataset.kedit); if (it) A().openForm('items', it); return; }
+  if (e.target.closest('[data-krm]') && ix >= 0) { CART.splice(ix, 1); OPT = -1; MISS = new Set(); save2(); sync(); return cartPage(); }
+  if (e.target.closest('[data-kopt]') && ix >= 0) { OPT = OPT === ix ? -1 : ix; cartPage(); const f = document.querySelector('#cartRoot [data-kom]'); if (f) f.focus(); return; }
+  const kc0 = e.target.closest('[data-kcol]'); if (kc0) { const on = !kc0.classList.contains('on'); kc0.parentElement.querySelectorAll('button').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); if (on) { kc0.classList.add('on'); kc0.setAttribute('aria-pressed', 'true'); } return; }
+  if (e.target.closest('[data-kocx]')) { OPT = -1; return cartPage(); }
+  if (e.target.closest('[data-kosv]') && OPT >= 0 && CART[OPT]) { const box = e.target.closest('.kopt'), c = CART[OPT], cb = box.querySelector('[data-kcol].on');
+    c.metal = box.querySelector('[data-kom]').value || ''; c.colour = cb ? cb.dataset.kcol : ''; c.size = box.querySelector('[data-kos]').value.trim().slice(0, 20);
+    OPT = -1; MISS = new Set(); save2(); sync(); return cartPage(); }
   if (e.target.closest('[data-kord]') && ix >= 0) return createOrder([CART[ix]]);
   if (e.target.closest('[data-kall]')) return createOrder(CART.slice());
   if (e.target.closest('[data-kpick]')) { PICK = !PICK; cartPage(); const i = document.getElementById('kPq'); if (i) i.focus(); return; }
@@ -585,7 +605,7 @@ document.addEventListener('click', async e => {
   const kc = e.target.closest('[data-kc]'); if (kc) { CUST = +kc.dataset.kc; PICK = false; PQ = ''; MSG = null; save2(); return cartPage(); }
   if (e.target.closest('[data-kwa]')) {
     const cu = custOf(); if (!cu) return say('Choose a customer first.'); const wa = waNum2(cu.phone); if (!wa) return say('This customer has no phone number.');
-    const txt = `Hi ${cu.name}, here are the pieces we prepared for you:\n` + CART.map(c => { const i = full(c); return `${c.sku} · ${i.category || ''} · qty ${c.qty}${c.size ? ' · size ' + c.size : ''}`; }).join('\n');
+    const txt = `Hi ${cu.name}, here are the pieces we prepared for you:\n` + CART.map(c => { const i = full(c); return `${c.sku} · ${i.category || ''}${c.metal ? ' · ' + c.metal : ''}${c.colour ? ' · ' + c.colour : ''} · qty ${c.qty}${c.size ? ' · size ' + c.size : ''}`; }).join('\n');
     window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(txt), '_blank', 'noopener'); return;
   }
   if (e.target.closest('[data-kcat]')) {
