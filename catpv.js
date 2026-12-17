@@ -494,7 +494,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .kico.on{border:2px solid #2F5D3A;background:#F5FFF7}
 .kt tr.kopr td{border-top:0;padding-top:0}.kopt{margin-left:auto;width:min(420px,100%);background:#fff;border:1px solid #E3E6DA;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:18px 20px}
 .kopt h5{margin:0 0 2px;font:600 15px Inter,system-ui,sans-serif}.kopt p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
-.kof{display:block;margin-bottom:12px}.kof>span{display:block;font-size:12px;font-weight:600;color:#55594F;margin-bottom:5px}.kof select,.kof input{width:100%;box-sizing:border-box;height:40px;border:1px solid #D7DBCD;border-radius:10px;padding:0 12px;font:14px Inter,system-ui,sans-serif;background:#fff}
+.kof{display:block;margin-bottom:12px}.kof2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kof>span{display:block;font-size:12px;font-weight:600;color:#55594F;margin-bottom:5px}.kof select,.kof input{width:100%;box-sizing:border-box;height:40px;border:1px solid #D7DBCD;border-radius:10px;padding:0 12px;font:14px Inter,system-ui,sans-serif;background:#fff}
 .kchips{display:flex;gap:6px;flex-wrap:wrap}.kchips button{border:1px solid #D7DBCD;background:#fff;border-radius:18px;padding:7px 12px;font:13px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.kchips button.on{border:2px solid #2F5D3A;background:#F5FFF7;font-weight:600}.kchips .kdot{margin:0}
 .kob{display:flex;justify-content:flex-end;gap:8px}.kob .btn{min-height:38px;padding:0 16px}
 @media(max-width:900px){.kt tr.kopr{display:block!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.kt tr.kopr td{display:block!important;width:auto!important;padding:0 0 12px!important}.kt tr.kopr td::before{content:none!important}.kopt{width:auto;margin:0}}
@@ -528,8 +528,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* Dec 17 (Albert): ✎ on a Cart row = Metal, Colour and Size for this order only (the product does not change) */
 const optRow = (c, i, so, met, col) => `<tr class="kopr"><td colspan="10"><div class="kopt" role="group" aria-label="Order details for ${h(i.sku)}">
   <h5>Order details · ${h(i.sku)}</h5><p>Only for this order. The product itself does not change.</p>
-  <label class="kof"><span>Metal</span><select data-kom><option value="">Choose</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
-  <div class="kof"><span>Colour</span><div class="kchips">${KCOL.map(v => `<button type="button" data-kcol="${v}" class="${v === col ? 'on' : ''}" aria-pressed="${v === col}">${DOT[v] ? `<i class="kdot" style="background:${DOT[v]}"></i>` : ''}${v}</button>`).join('')}</div></div>
+  <div class="kof2"><label class="kof"><span>Metal</span><select data-kom><option value="">Choose</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
+  <label class="kof"><span>Colour</span><select data-koc><option value="">Choose</option>${[...new Set([...KCOL, col].filter(Boolean))].map(v => `<option${v === col ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label></div>
   <label class="kof"><span>Size</span><input data-kos list="kosl" value="${h(c.size || '')}" maxlength="20" placeholder="Choose or type a size" autocomplete="off">${so ? `<datalist id="kosl">${so.map(z => `<option value="${h(z)}">`).join('')}</datalist>` : ''}</label>
   <div class="kob"><button type="button" class="btn kwhite" data-kocx>Cancel</button><button type="button" class="btn kgo" data-kosv>Save</button></div></div></td></tr>`;
 const cartPage = () => {
@@ -593,10 +593,9 @@ document.addEventListener('click', async e => {
   const q = e.target.closest('[data-kq]'); if (q && ix >= 0) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.kq)); save2(); sync(); return cartPage(); }
   if (e.target.closest('[data-krm]') && ix >= 0) { CART.splice(ix, 1); OPT = -1; MISS = new Set(); save2(); sync(); return cartPage(); }
   if (e.target.closest('[data-kopt]') && ix >= 0) { OPT = OPT === ix ? -1 : ix; cartPage(); const f = document.querySelector('#cartRoot [data-kom]'); if (f) f.focus(); return; }
-  const kc0 = e.target.closest('[data-kcol]'); if (kc0) { const on = !kc0.classList.contains('on'); kc0.parentElement.querySelectorAll('button').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); if (on) { kc0.classList.add('on'); kc0.setAttribute('aria-pressed', 'true'); } return; }
   if (e.target.closest('[data-kocx]')) { OPT = -1; return cartPage(); }
-  if (e.target.closest('[data-kosv]') && OPT >= 0 && CART[OPT]) { const box = e.target.closest('.kopt'), c = CART[OPT], cb = box.querySelector('[data-kcol].on');
-    c.metal = box.querySelector('[data-kom]').value || ''; c.colour = cb ? cb.dataset.kcol : ''; c.size = box.querySelector('[data-kos]').value.trim().slice(0, 20);
+  if (e.target.closest('[data-kosv]') && OPT >= 0 && CART[OPT]) { const box = e.target.closest('.kopt'), c = CART[OPT];
+    c.metal = box.querySelector('[data-kom]').value || ''; c.colour = box.querySelector('[data-koc]').value || ''; c.size = box.querySelector('[data-kos]').value.trim().slice(0, 20);
     OPT = -1; MISS = new Set(); save2(); sync(); return cartPage(); }
   if (e.target.closest('[data-kord]') && ix >= 0) return createOrder([CART[ix]]);
   if (e.target.closest('[data-kall]')) return createOrder(CART.slice());
