@@ -112,7 +112,7 @@ body:not(.adm) .onl-edit{display:none!important}
 const CATS = ['Rings','Necklaces','Earrings','Bracelets','Bangles','Pendants','Chains','Other'];
 const KARATS = ['24k','22k','18k','14k','9k','Platinum','Silver'];
 const PURITY = {'24k':1,'22k':.916,'18k':.75,'14k':.585,'9k':.375};
-const STATUSES = ['New request','Design approval','Awaiting stones','In production','Ready for pickup','Delivered','Cancelled'];
+const STATUSES = ['New request','Design approval','Awaiting stones','In production','Received','Ready for pickup','Delivered','Cancelled'];
 const AUDIENCES = ['Hidden','Wholesale','Retail','Both'];
 const CATALOGUES = ['Lebar','Van Cleef'];
 const E = {
@@ -416,7 +416,7 @@ const metalVal = i => num(i.weight_g) * (PURITY[i.karat] || 0) * (R.gold || 0) *
 const custName = id => (S.customers.find(c => c.id === id) || {}).name || '—';
 const cur = (n, c) => c === 'USD' ? '$' + Math.round(num(n)).toLocaleString('en-US') : c === 'GBP' ? '£' + Math.round(num(n)).toLocaleString('en-US') : ils(n);
 const toIls = (n, c) => c === 'USD' ? num(n) * (R.usd || 0) : c === 'GBP' ? num(n) * (R.gbp || 0) : num(n);
-const stPill = s => { const c = s === 'New request' ? 'gold' : s === 'Delivered' ? 'green' : s === 'Ready for pickup' ? 'gold' : s === 'Awaiting stones' || s === 'Cancelled' ? 'red' : ''; return `<span class="pill ${c}">${esc(s)}</span>`; };
+const stPill = s => { const c = s === 'New request' ? 'gold' : s === 'Delivered' ? 'green' : s === 'Ready for pickup' || s === 'Received' ? 'gold' : s === 'Awaiting stones' || s === 'Cancelled' ? 'red' : ''; return `<span class="pill ${c}">${esc(s)}</span>`; };
 const isOpen = o => o.status !== 'Delivered' && o.status !== 'Done' && o.status !== 'Cancelled';
 const SINGULAR = {Rings:'Ring',Necklaces:'Necklace',Earrings:'Earring',Bracelets:'Bracelet',Bangles:'Bangle',Pendants:'Pendant',Chains:'Chain'};
 const describe = i => SINGULAR[i.category] || i.category || i.name || '';

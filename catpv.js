@@ -506,6 +506,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .kt td.kdt{white-space:nowrap;color:#55594F;font-size:13px}
 .kt td.kono{white-space:nowrap}.kt td.kono a{color:#2F5D3A;font-weight:600}.kt th,.kt td{padding-left:8px;padding-right:8px}@media(min-width:761px){.kt .kin{min-width:48px;max-width:72px}.kt td.kdt{font-size:12px;white-space:normal;max-width:52px;line-height:1.3}.kt .kim{width:56px;height:56px}.kt .kq button{width:26px}.kt th,.kt td{padding-left:6px;padding-right:6px}}.kt tr.kdone td{opacity:.75}.kt tr.kdone td.kac,.kt tr.kdone td.kono{opacity:1}.kdn{background:#E8EFE6!important;color:#2F5D3A!important;border:1px solid #CFE0CB!important;cursor:default}
 .kt .ksw{padding:0;border:0;margin:0;justify-content:flex-start}.ksw input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.ksw i{position:relative;display:inline-block;flex:none;width:40px;height:22px;border-radius:11px;background:#d5d8cd;transition:background .15s}.ksw i::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}.ksw input:checked+i{background:#2F5D3A}.ksw input:checked+i::after{transform:translateX(18px)}.ksw input:focus-visible+i{outline:2px solid #2F5D3A;outline-offset:2px}.ksw{position:relative}.ksw{display:inline-flex;align-items:center;gap:8px;min-width:48px;font-size:13px;font-weight:600;color:#55594F;cursor:pointer;margin:0}.ksw span{min-width:52px}
+.kt3{position:relative;flex:none;width:46px;height:16px;border-radius:8px;border:1px solid #D7DBCD;padding:0;background:#EEF0E8;cursor:pointer}.kt3 i{position:absolute;top:1px;left:2px;width:12px;height:12px;border-radius:50%;background:#B9BDB2;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s,background .15s}.kt3.p1 i{left:16px;background:#2F5D3A}.kt3.p2 i{left:30px;background:#B08D3C}.kt3:focus-visible{outline:2px solid #2F5D3A;outline-offset:2px}
 .kico.on{border:2px solid #2F5D3A;background:#F5FFF7}
 .kt tr.kopr td{border-top:0;padding-top:0}.kopt{margin-left:auto;width:min(640px,100%);background:#fff;border:1px solid #E3E6DA;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:18px 20px}
 .kopt h5{margin:0 0 2px;font:600 15px Inter,system-ui,sans-serif}.kopt p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
@@ -566,7 +567,7 @@ const cartPage = () => {
      <td data-l="Qty"><div class="kq"><button type="button" data-kq="-1"${c.qty <= 1 ? ' disabled' : ''} aria-label="One less">&minus;</button><span>${c.qty}</span><button type="button" data-kq="1"${c.qty >= 20 ? ' disabled' : ''} aria-label="One more">+</button></div></td>
      <td data-l="Ref"><input class="kin" data-kf="ref" value="${h(c.ref || '')}" maxlength="60" aria-label="Ref for ${h(i.sku)}"></td>
      <td data-l="Notes"><input class="kin" data-kf="note" value="${h(c.note || '')}" maxlength="200" aria-label="Notes for ${h(i.sku)}"></td>
-     <td class="kac"><div class="kact"><label class="sw ksw" title="${c.order ? 'Switch off to cancel order #' + h(c.order) : 'Switch on to create the order'}"><input type="checkbox" role="switch" data-ksw${c.order ? ' checked' : ''} aria-label="${c.order ? 'Ordered, switch off to cancel order ' + h(c.order) : 'Order ' + h(i.sku)}"><i></i></label><button type="button" class="btn kico${OPT === ix ? ' on' : ''}" data-kopt title="Order details" aria-label="Order details for ${h(i.sku)}" aria-expanded="${OPT === ix}">✎</button><button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>${OPT === ix ? optRow(c, i, so, met, col) : ''}`; }).join('');
+     <td class="kac"><div class="kact"><button type="button" class="kt3 p${c.order ? (c.recv ? 2 : 1) : 0}" data-k3 title="${c.order ? (c.recv ? 'Received · click to cancel order #' + h(c.order) : 'Ordered #' + h(c.order) + ' · click when received') : 'Not ordered · click to order'}" aria-label="${c.order ? (c.recv ? 'Received' : 'Ordered') : 'Not ordered'} ${h(i.sku)}"><i></i></button><button type="button" class="btn kico${OPT === ix ? ' on' : ''}" data-kopt title="Order details" aria-label="Order details for ${h(i.sku)}" aria-expanded="${OPT === ix}">✎</button><button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>${OPT === ix ? optRow(c, i, so, met, col) : ''}`; }).join('');
   const list = PICK ? ((ALx.customers && ALx.customers()) || []).filter(c => [c.name, c.phone, c.city].join(' ').toLowerCase().includes(PQ.toLowerCase())).slice(0, 40) : [];
   root.innerHTML = head('Cart', `${dOpen} design${dOpen === 1 ? '' : 's'} · ${pcs(n)}. Choose a customer, check sizes, then create the order.`, `<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn kwhite" data-kback>← Continue browsing</button>${d ? `<button type="button" class="btn kclr" data-kclr>🗑 Clear cart</button>` : ''}</div>`, [['dashboard', 'Dashboard']]) +
    (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Date</th><th>Image</th><th>Code</th><th>#No:</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -608,15 +609,15 @@ const createOrder = async lines => {
 document.addEventListener('click', async e => {
   if (!e.target.closest('#cartRoot')) return;
   /* Dec 18 (Albert): Order on/off switch. On = create the order; off = cancel it (stays in Orders as Cancelled) */
-  if (e.target.matches('[data-ksw]')) { const tr0 = e.target.closest('tr[data-ix]'), k = tr0 ? +tr0.dataset.ix : -1, c = CART[k]; if (!c) return;
-    if (e.target.checked && !c.order) return createOrder([c]);
-    if (!e.target.checked && c.order) {
-      if (!confirm(`Cancel order #${c.order}? It stays in Orders marked "Cancelled".`)) { e.target.checked = true; return; }
-      const no = c.order, {error} = await A().sb.from('orders').update({status: 'Cancelled'}).eq('id', no);
-      if (error) { e.target.checked = true; return say('Could not cancel order #' + no + ': ' + error.message); }
-      delete c.order; save2(); sync(); A().load('orders'); return say(`Order #${no} cancelled`, 'ok');
-    }
-    return; }
+  /* Dec 18 (Albert): 3-step switch. Grey = not ordered → green = ordered (creates the order) → gold = received (status Received) → click again = cancel */
+  const t3 = e.target.closest('[data-k3]'); if (t3) { const tr0 = t3.closest('tr[data-ix]'), c = CART[tr0 ? +tr0.dataset.ix : -1]; if (!c) return;
+    if (!c.order) return createOrder([c]);
+    if (!c.recv) { const {error} = await A().sb.from('orders').update({status: 'Received'}).eq('id', c.order); if (error) return say('Could not update order #' + c.order + ': ' + error.message);
+      c.recv = true; save2(); A().load('orders'); return say(`Order #${c.order} received ✓`, 'ok'); }
+    if (!confirm(`Cancel order #${c.order}? It stays in Orders marked "Cancelled".`)) return;
+    const no = c.order, {error} = await A().sb.from('orders').update({status: 'Cancelled'}).eq('id', no);
+    if (error) return say('Could not cancel order #' + no + ': ' + error.message);
+    delete c.order; delete c.recv; save2(); sync(); A().load('orders'); return say(`Order #${no} cancelled`, 'ok'); }
   const tr = e.target.closest('tr[data-ix]'), ix = tr ? +tr.dataset.ix : -1;
   if (e.target.closest('[data-kback]')) { if (history.length > 1) history.back(); else location.hash = '#inventory'; return; }
   if (e.target.closest('[data-kclr]')) { if (confirm(`Remove all ${CART.length} rows from the cart? (Orders already created stay in Orders.)`)) { CART = []; NOTE = ''; MISS = new Set(); MSG = null; save2(); sync(); cartPage(); } return; }

@@ -7,7 +7,7 @@ const view = document.getElementById('view');
 if (!view || !window.supabase) return;
 const db = window.supabase.createClient('https://fwzholwhnxgzjnrtidhv.supabase.co', 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const STATUSES = ['New request','Design approval','Awaiting stones','In production','Ready for pickup','Delivered','Cancelled'];
+const STATUSES = ['New request','Design approval','Awaiting stones','In production','Received','Ready for pickup','Delivered','Cancelled'];
 const R = {rows: null, items: {}, cust: {}, urls: {}, busy: false, err: '', all: false, open: {}};
 try { R.all = localStorage.getItem('al_rq_all') === '1'; } catch (e) {}
 const GEM = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#c9c6bc" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>';
