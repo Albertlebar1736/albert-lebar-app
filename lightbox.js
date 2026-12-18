@@ -13,24 +13,26 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .lbx .lbt button{width:54px;height:54px;padding:0;border-radius:8px;border:2px solid transparent;background:#fff;overflow:hidden;opacity:.6;cursor:pointer;position:relative}
 .lbx .lbt button.on{opacity:1;border-color:#fff}.lbx .lbt img{width:100%;height:100%;object-fit:cover}
 .lbx .lbt .v{display:flex;align-items:center;justify-content:center;font:600 11px Inter,system-ui,sans-serif;color:#1E2320}
+.lbx .lbm{flex-direction:column;gap:10px}.lbx .lbm img,.lbx .lbm video{max-height:calc(100% - 42px)!important}.lbx .lbcode{flex:none;color:#fff;font:700 20px Inter,system-ui,sans-serif;letter-spacing:.06em;background:rgba(15,18,16,.75);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:4px 14px}
 .lbx .lbc{color:#fff;font:600 13px Inter,system-ui,sans-serif;background:rgba(255,255,255,.15);border-radius:12px;padding:4px 12px}
 .mc .im[data-ph],.mc .im img,#dlgForm img.pv,#dlgForm .xph .xt img{cursor:zoom-in}
 @media(max-width:640px){.lbx .lbx-a{display:none}.lbx .lbm{width:94vw;height:62vh}}
 </style>`);
 
 let lb = null;
-function open(slides, start) {
+function open(slides, start, code) {
   if (!slides.length) return;
   close();
   let n = Math.max(0, Math.min(start || 0, slides.length - 1));
   lb = document.createElement('div'); lb.className = 'lbx'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-label', 'Photo');
   const many = slides.length > 1;
+  const cdx = code ? `<div class="lbcode">${String(code).replace(/[<>&"]/g, '')}</div>` : '';
   lb.innerHTML = `<button type="button" class="lbx-x" aria-label="Close">✕</button><div class="lbm"></div>${many ? '<button type="button" class="lbx-a l" aria-label="Previous photo">‹</button><button type="button" class="lbx-a r" aria-label="Next photo">›</button>' : ''}${many ? '<div class="lbt"></div>' : ''}<div class="lbc"></div>`;
   const m = lb.querySelector('.lbm'), t = lb.querySelector('.lbt'), c = lb.querySelector('.lbc');
   if (t) t.innerHTML = slides.map((s, k) => `<button type="button" data-lbn="${k}" aria-label="${s.v ? '360° video' : 'Photo ' + (k + 1)}">${s.v ? '<span class="v">360°</span>' : `<img src="${s.src.replace(/"/g, '&quot;')}" alt="">`}</button>`).join('');
   const show = () => {
     const s = slides[n];
-    m.innerHTML = s.v ? `<video src="${s.src.replace(/"/g, '&quot;')}" autoplay loop muted playsinline controls></video>` : `<img src="${s.src.replace(/"/g, '&quot;')}" alt="" draggable="false">`;
+    m.innerHTML = cdx + (s.v ? `<video src="${s.src.replace(/"/g, '&quot;')}" autoplay loop muted playsinline controls></video>` : `<img src="${s.src.replace(/"/g, '&quot;')}" alt="" draggable="false">`);
     if (t) t.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === n));
     c.textContent = (many ? (n + 1) + ' / ' + slides.length : '') + (s.label ? (many ? ' · ' : '') + s.label : '');
     c.hidden = !c.textContent;
@@ -90,7 +92,8 @@ document.addEventListener('click', async e => {
       if (vu) slides.push({src: vu, v: true, label: '360°'});
     }
     const cur = slides.findIndex(s => s.src === ci.currentSrc || s.src === ci.src);
-    return open(slides, cur < 0 ? +(im.dataset.n || 0) : cur);
+    const cd = (im.closest('.mc') && im.closest('.mc').querySelector('[data-ia]')) ? im.closest('.mc').querySelector('[data-ia]').dataset.ia : '';
+    return open(slides, cur < 0 ? +(im.dataset.n || 0) : cur, cd);
   }
   /* Edit product: main photo or a More photo */
   const fi = e.target.closest('#dlgForm img.pv, #dlgForm .xph .xt img');
@@ -99,7 +102,7 @@ document.addEventListener('click', async e => {
     const imgs = [...form.querySelectorAll('img.pv, .xph .xt img')].filter(x => x.src);
     const slides = imgs.map(x => ({src: x.currentSrc || x.src, label: x.classList.contains('pv') ? 'Main photo' : ''}));
     e.preventDefault();
-    return open(slides, Math.max(0, imgs.indexOf(fi)));
+    const sk = form.querySelector('[name="sku"]'); return open(slides, Math.max(0, imgs.indexOf(fi)), sk ? sk.value : '');
   }
 });
 })();
