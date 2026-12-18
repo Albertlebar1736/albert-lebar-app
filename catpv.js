@@ -86,6 +86,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .phead .pacts .invbar .ib:has(.bag){display:flex;gap:10px;align-items:center}
 .ib .bag{position:relative;flex:none;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#141414;padding:0}
 .ib .bag:hover{border-color:#141414}
+#hcart svg{width:21px!important;height:21px!important}#hcart.on{background:var(--goldbg,#EEF4EC);border-color:#2F5D3A}
 .ib .bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
 @media(max-width:900px){.phead .pacts .invbar .ib:has(.bag) .btn{flex:1 1 auto}}
 /* Card (Albert, Dec 9): the same "Catalogue card" design as the customer catalogue: photo slider, code · name, price, View and Add to cart icons */
@@ -309,6 +310,7 @@ function sync() {
   CART = CART.filter(c => itemOf(c.sku));
   const n = pieces();
   document.querySelectorAll('.cpv [data-bag], .ib [data-bag]').forEach(b => { b.setAttribute('aria-label', 'Your selection, ' + pcs(n)); const d = b.querySelector('.bdg'); d.textContent = n; d.hidden = !n; });
+  const hc = document.getElementById('hcart'); if (hc) { hc.setAttribute('aria-label', 'Cart, ' + pcs(n)); const d = hc.querySelector('.badge'); d.textContent = n; d.hidden = !n; hc.classList.toggle('on', location.hash === '#cart'); }
   document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); if (b.classList.contains('ib2') || b.classList.contains('cib')) { b.title = on ? 'In cart' : 'Add to cart'; b.setAttribute('aria-pressed', on); } else b.textContent = on ? '✓ Added' : '+ Add to cart'; });
 }
 let dlg = null;
@@ -404,11 +406,19 @@ document.addEventListener('pointerdown', e => { const b = e.target.closest && e.
 document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, b = sw.b; sw = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) && (PH[b.dataset.sku] || []).length > 1) { moved = true; setPh(b, +b.dataset.n + (dx < 0 ? 1 : -1)); setTimeout(() => { moved = false; }, 50); } });
 /* Inventory (Albert, Dec 9): the same "+ Add to cart" on each design card, and the bag next to "+ New Product" */
 const BAG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
+const hdrCart = () => {
+  const bell = document.getElementById('bell');
+  if (!bell || document.getElementById('hcart')) return;
+  bell.insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="hcart" data-hbag aria-label="Cart, 0 pieces" title="Cart" style="position:relative">${BAG}<span class="badge" hidden>0</span></button>`);
+  document.getElementById('hcart').addEventListener('click', () => { location.hash = '#cart'; });
+  sync();
+};
 const invCards = () => {
   if (location.hash.slice(1) !== 'inventory') return;
   const ib = document.querySelector('.invbar .ib');
   let added = false;
-  if (ib && !ib.querySelector('[data-bag]')) { ib.insertAdjacentHTML('afterbegin', `<button type="button" class="bag" data-bag aria-label="Your selection, 0 pieces" title="Your selection (preview)">${BAG}<span class="bdg" hidden>0</span></button>`); added = true; }
+  /* Dec 18 (Albert): "the cart i would like to see here" – the bag moved from next to "+ New Product" to the top bar, next to the bell (see hdrCart below) */
+  hdrCart();
   document.querySelectorAll('#inv .mc').forEach(card => {
     if (card.querySelector('[data-ia]')) return;
     const sku = (card.querySelector('.code') || {}).textContent, id = (card.querySelector('[data-edit]') || {}).dataset;
@@ -642,5 +652,6 @@ document.addEventListener('input', e => {
 window.addEventListener('al:cart', () => { MSG = null; MISS = new Set(); sync(); cartPage(); });
 const view = document.getElementById('view');
 if (view) { new MutationObserver(hook).observe(view, {childList: true}); new MutationObserver(invCards).observe(view, {childList: true, subtree: true}); }
+hdrCart(); addEventListener('hashchange', () => { const hc = document.getElementById('hcart'); if (hc) hc.classList.toggle('on', location.hash === '#cart'); });
 hook();
 })();
