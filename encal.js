@@ -23,8 +23,9 @@ input.flatpickr-input.form-control[readonly]{cursor:pointer;background:#fff}`;
 
   const init = el => {
     if (el._fp || !window.flatpickr) return;
-    const o = OPT[(el.getAttribute('type') || '').toLowerCase()];
+    let o = OPT[(el.getAttribute('type') || '').toLowerCase()];
     if (!o) return;
+    if (el.dataset.altFormat) o = Object.assign({}, o, {altFormat: el.dataset.altFormat});   /* Dec 19 (Albert): a field can ask for its own display, e.g. 18.12.26 */
     const inDlg = !!el.closest('dialog');
     const fp = window.flatpickr(el, Object.assign({
       altInput: true, allowInput: false, disableMobile: true, static: inDlg,
