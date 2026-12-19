@@ -656,6 +656,7 @@ const createOrder = async lines => {
     const {data, error} = await ALx.sb.from('orders').insert(rec).select('id').single();
     if (error) { save2(); sync(); await ALx.load('orders'); return say((made.length ? `Created ${made.map(n => '#' + n).join(', ')}, then stopped. ` : '') + 'Could not create the order: ' + error.message); }
     c.order = data.id; made.push(data.id);   /* ordered rows stay in the Cart with their order number */
+    { const it = full(c), ln = {order_id: data.id, item_id: it && it.id ? it.id : null, kind: 'custom', description: [c.sku, c.metal, c.colour].filter(Boolean).join(' · ').slice(0, 300), size: c.size || null, qty: c.qty || 1, price: p > 0 ? p : 0, status: 'New request'}; const r2 = await ALx.sb.from('order_lines').insert(ln); if (r2.error) console.warn('order line', r2.error); }   /* Dec 19 (Albert): a Cart order also shows on the Orders board */
   }
   if (!CART.some(c => !c.order)) NOTE = ''; MISS = new Set(); save2(); sync();
   await ALx.load('orders');
@@ -674,10 +675,10 @@ document.addEventListener('click', async e => {
   /* Dec 18 (Albert): 3-step switch. Grey = not ordered → green = ordered (creates the order) → gold = received (status Received) → click again = cancel */
   const t3 = e.target.closest('[data-k3]'); if (t3) { const tr0 = t3.closest('tr[data-ix]'), c = CART[tr0 ? +tr0.dataset.ix : -1]; if (!c) return;
     if (!c.order) return createOrder([c]);
-    if (!c.recv) { const {error} = await A().sb.from('orders').update({status: 'Received'}).eq('id', c.order); if (error) return say('Could not update order #' + c.order + ': ' + error.message);
+    if (!c.recv) { await A().sb.from('order_lines').update({status: 'Received'}).eq('order_id', c.order).neq('status', 'Cancelled'); const {error} = await A().sb.from('orders').update({status: 'Received'}).eq('id', c.order); if (error) return say('Could not update order #' + c.order + ': ' + error.message);
       c.recv = true; save2(); A().load('orders'); return say(`Order #${c.order} received ✓`, 'ok'); }
     if (!confirm(`Cancel order #${c.order}? It stays in Orders marked "Cancelled".`)) return;
-    const no = c.order, {error} = await A().sb.from('orders').update({status: 'Cancelled'}).eq('id', no);
+    const no = c.order; await A().sb.from('order_lines').update({status: 'Cancelled'}).eq('order_id', no); const {error} = await A().sb.from('orders').update({status: 'Cancelled'}).eq('id', no);
     if (error) return say('Could not cancel order #' + no + ': ' + error.message);
     delete c.order; delete c.recv; save2(); sync(); A().load('orders'); return say(`Order #${no} cancelled`, 'ok'); }
   const tr = e.target.closest('tr[data-ix]'), ix = tr ? +tr.dataset.ix : -1;

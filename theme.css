@@ -459,7 +459,7 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 .obowed span{background:#FBF3DF;color:#8A6A1F}.obowed.on{background:#2F5D3A!important;border-color:#2F5D3A!important;color:#fff}
 .oblate.on{background:#A4302A;border-color:#A4302A;color:#fff}.oblate.on span{background:rgba(255,255,255,.25);color:#fff}
 .obboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
-.obboard:has(.obcol:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+.obboard:has(.obcol:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}.obboard:has(.obcol:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
 .obcol{background:#F5FFF7;border:1px solid #E3E6DA;border-radius:16px;padding:10px;min-height:180px;transition:background .12s,box-shadow .12s}
 .obcol.over{background:#E8F4EA;box-shadow:inset 0 0 0 2px #2F5D3A}
 .obcol h3{margin:2px 4px 10px;font:600 14px Inter,system-ui,sans-serif;display:flex;align-items:center;gap:6px}

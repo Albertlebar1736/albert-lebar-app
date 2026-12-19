@@ -11,16 +11,17 @@
 const A = () => window.ALX;
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const STOCK = ['New request','Confirmed','Paid','Ready','Sent','Done','Cancelled'];
-const CUSTOM = ['New request','Design approval','Deposit paid','Awaiting stones','In production','Quality check','Ready','Paid in full','Done','Cancelled'];
+const CUSTOM = ['New request','Design approval','Deposit paid','Awaiting stones','In production','Received','Quality check','Ready','Paid in full','Done','Cancelled'];
 const COLS = [
   {k: 'new', l: 'New', s: ['New request']},
   {k: 'conf', l: 'Confirmed', s: ['Confirmed','Design approval','Paid']},
   {k: 'make', l: 'Making', s: ['Deposit paid','Awaiting stones','In production','Quality check']},
+  {k: 'recv', l: 'Received', s: ['Received']},   /* Dec 19 (Albert): pieces received from the supplier */
   {k: 'ready', l: 'Ready', s: ['Ready','Sent','Paid in full']},
   {k: 'done', l: 'Done', s: ['Done']},
   {k: 'off', l: 'Cancelled', s: ['Cancelled']}];
 const colOf = s => (COLS.find(c => c.s.includes(s)) || COLS[0]).k;
-const dropStatus = (col, kind) => ({new: 'New request', conf: kind === 'custom' ? 'Design approval' : 'Confirmed', make: kind === 'custom' ? 'In production' : null, ready: 'Ready', done: 'Done', off: 'Cancelled'})[col];
+const dropStatus = (col, kind) => ({new: 'New request', conf: kind === 'custom' ? 'Design approval' : 'Confirmed', make: kind === 'custom' ? 'In production' : null, recv: kind === 'custom' ? 'Received' : null, ready: 'Ready', done: 'Done', off: 'Cancelled'})[col];
 const CUR = {ILS: '₪', USD: '$', GBP: '£'};
 const money = (v, c) => (CUR[c] || '₪') + Math.round(+v || 0).toLocaleString('en-US');
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
