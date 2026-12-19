@@ -687,18 +687,18 @@ document.addEventListener('click', async e => {
   /* Dec 18 (Albert): print the order details shown in the window (what is in the boxes now) */
   if (e.target.closest('[data-koprt], [data-koview]') && OPT >= 0 && CART[OPT]) { const pv = !!e.target.closest('[data-koview]'), box = e.target.closest('.kopt'), c = CART[OPT], i = full(c), v = q => { const el = box.querySelector(q); return el ? el.value.trim() : ''; };
     const img = box.querySelector('.kopi img'), dt = c.added ? new Date(c.added).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}) : '';
-    const rows = [['Metal', v('[data-kom]')], ['Colour', v('[data-koc]')], ['Ref', v('[data-kor]')], ['Size', v('[data-kos]')], ['Supplier', v('[data-kosp]')], ['Weight', v('[data-kowt]') ? v('[data-kowt]') + ' g' : ''], ...[...box.querySelectorAll('.kogem:not([hidden]) .kogr')].map((r, n, all) => { const g = {}; r.querySelectorAll('[data-kog]').forEach(x => { g[x.dataset.kog] = x.value.trim(); }); return [all.length > 1 ? 'Gem ' + (n + 1) : 'Gem', gemTxt(g)]; }), ['Qty', String(c.qty || 1)]];
+    const rows = [['Metal', v('[data-kom]')], ['Colour', v('[data-koc]')], ['Ref', v('[data-kor]')], ['Size', v('[data-kos]')], ['Supplier', v('[data-kosp]')], ['Weight', v('[data-kowt]') ? v('[data-kowt]') + ' g' : ''], ['Gold price', v('[data-kokp]') ? v('[data-kokp]') + '$' : ''], ['Labour', v('[data-kofee]') ? v('[data-kofee]').replace(/\.00$/, '') + '$' : ''], ...[...box.querySelectorAll('.kogem:not([hidden]) .kogr')].map((r, n, all) => { const g = {}; r.querySelectorAll('[data-kog]').forEach(x => { g[x.dataset.kog] = x.value.trim(); }); return [all.length > 1 ? 'Gem ' + (n + 1) : 'Gem', gemTxt(g)]; }), ['Qty', String(c.qty || 1)]];
     const w = window.open('', '_blank', 'width=720,height=900'); if (!w) return say(pv ? 'Allow pop-ups for this site to see the order sheet.' : 'Allow pop-ups for this site to print.');
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Order ${c.order ? '#' + h(c.order) : h(i.sku)}</title><style>
       body{font:14px Inter,Arial,sans-serif;color:#1E2320;margin:32px}h1{font:700 26px Georgia,serif;letter-spacing:.12em;margin:0}.sub{font-size:11px;letter-spacing:.3em;margin:2px 0 22px}
       .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1E2320;padding-bottom:10px;margin-bottom:18px}.hd b{font-size:18px}
-      .bd{display:flex;gap:24px}.ph{width:200px;height:200px;border:1px solid #ccc;display:flex;align-items:center;justify-content:center;flex:none}.ph img{max-width:100%;max-height:100%}
+      .bd{display:flex;gap:24px;align-items:flex-start}.ph{width:200px;height:200px;border:1px solid #ccc;display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box}.ph img{max-width:90%;max-height:90%}
       table{border-collapse:collapse;flex:1}td{border-bottom:1px solid #ddd;padding:8px 6px}td:first-child{color:#666;width:110px}.nt{margin-top:22px;font-size:12px;color:#666}@page{margin:14mm}</style></head><body>
       <h1>ALBERT LEBAR</h1><div class="sub">JEWELLERY</div>
       <div class="hd"><b>${h(i.sku)} · ${h(i.category || '')}</b><span>${[c.order ? 'Order #' + h(c.order) : '', h(dt)].filter(Boolean).join(' · ')}</span></div>
       <div class="bd"><div class="ph">${img ? `<img src="${img.currentSrc || img.src}">` : ''}</div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${h(r[1] || '—')}</td></tr>`).join('')}</table></div>
       ${c.note ? `<div class="nt">Notes: ${h(c.note)}</div>` : ''}
-      ${pv ? '' : '<script>window.onload=()=>{setTimeout(()=>{window.print();},300)}<\/script>'}</body></html>`);
+      <script>(function(){var f=function(){var t=document.querySelector('table'),p=document.querySelector('.ph');if(t&&p){var x=Math.round(t.getBoundingClientRect().height)+'px';p.style.width=x;p.style.height=x;}};f();window.addEventListener('load',f);})()<\/script>${pv ? '' : '<script>window.onload=()=>{setTimeout(()=>{window.print();},300)}<\/script>'}</body></html>`);
     w.document.close(); return; }
   if (e.target.closest('[data-kosv]') && OPT >= 0 && CART[OPT]) { const box = e.target.closest('.kopt'), c = CART[OPT];
     /* Dec 18 (Albert): "Metal it must", "color and size as well" – no save without metal, colour and (for rings, bracelets, bangles) size */
