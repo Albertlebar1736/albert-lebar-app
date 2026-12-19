@@ -150,7 +150,7 @@ function openOrder(oid) {
       <div><small>Balance</small><b class="${tot - (+o.paid || 0) > 0 ? 'r' : ''}">${money(tot - (+o.paid || 0), o.currency)}</b></div></div>
      <label class="obnotes">Notes <textarea data-ok="notes" rows="2" dir="auto">${h(o.notes || '')}</textarea></label>
      <p class="oberr" role="alert"></p>
-     <div class="obbtns">${o.id && !ro ? '<button type="button" class="btn obdel" data-odel>Delete order</button>' : ''}<button type="button" class="btn" data-close>Cancel</button>${ro ? '' : '<button type="submit" class="btn pri" data-save>Save order</button>'}</div></form>`;
+     <div class="obbtns">${o.id && !ro ? '<button type="button" class="btn obdel" data-odel>Delete order</button>' : ''}<button type="button" class="btn" data-close>Cancel</button>${ro ? '' : '<button type="submit" class="btn pri" data-save>'+(o.id ? 'Save order' : 'Add to Cart')+'</button>'}</div></form>`;
   };
   const pull = () => {
     dlg.querySelectorAll('[data-ok]').forEach(e => { const k = e.dataset.ok; o[k] = e.type === 'number' ? +e.value || 0 : k === 'customer_id' ? (+e.value || null) : e.value; });
@@ -175,6 +175,10 @@ function openOrder(oid) {
     if (!ls.length) { er.textContent = 'Add at least one piece.'; return; }
     if (ls.some(l => !String(l.description || '').trim())) { er.textContent = 'Every piece needs a description.'; return; }
     sv.disabled = true; sv.textContent = 'Saving…';
+    if (!o.id && window.ALCART && window.ALCART.add) {   /* Dec 19 (Albert): every new order goes to the shared Cart first */
+      window.ALCART.add(ls.map(l => ({item: l.item_id ? (A().allItems() || []).find(i => i.id === l.item_id) : null, description: l.description, qty: l.qty, size: l.size, price: l.price})), o.customer_id, 'orders');
+      dlg.close(); A().toast(`${ls.length} piece${ls.length === 1 ? '' : 's'} added to the Cart`); location.hash = '#cart'; return;
+    }
     const sb = A().sb, rec = {customer_id: o.customer_id, owner: o.owner || null, currency: o.currency, deposit: o.deposit || 0, paid: o.paid || 0, notes: o.notes || null};
     let id = o.id;
     if (!id) { const {data, error} = await sb.from('orders').insert({...rec, status: 'New request', description: ls.map(l => l.description).join('; ').slice(0, 300), source: 'app'}).select('id').single(); if (error) { sv.disabled = false; sv.textContent = 'Save order'; er.textContent = ERR(error.message); return; } id = data.id; }
