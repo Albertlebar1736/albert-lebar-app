@@ -375,6 +375,11 @@ document.addEventListener('keydown', e => {
 });
 
 /* load once for the Checklist badge; while the To Do page is open, refresh every minute (picks up ticks made on other devices) */
-decorate(); load();
+/* Dec 19 (Albert): only ask for the checklist once someone is signed in (before, it asked on the sign-in screen and the server logged "not signed in") */
+decorate();
+const loadIfIn = () => db.auth.getSession().then(({data}) => { if (data && data.session) load(); }).catch(() => {});
+loadIfIn();
+db.auth.onAuthStateChange((ev, session) => { if (session && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) loadIfIn(); });
+addEventListener('hashchange', () => { if (location.hash.slice(1) === 'todo') loadIfIn(); });
 setInterval(() => { if (!document.hidden && location.hash.slice(1) === 'todo' && !document.querySelector('.cldlg[open]') && (document.activeElement || {}).id !== 'clNew') { if (C.day < today() && C.tab !== 'checklist') C.day = today(); load(); } }, 60000);
 })();
