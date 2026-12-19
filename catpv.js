@@ -571,12 +571,13 @@ const totCalc = box => {
   { const es = box.querySelector('[data-koest]'); if (es && es.hasAttribute('data-auto')) { const q = Math.max(1, Math.round(v('[data-koqty]')) || 1), g = q * w * kp, e = g + g * loss / 100 + fee; es.value = e > 0 ? e.toFixed(2) : ''; } }   /* Dec 19 (Albert): Estimate = Qty × Weight × 18k price + Loss + Labour */
   syncPieces(box);
   box.querySelectorAll('.kopc').forEach(r => { const rv = q => num((r.querySelector(q) || {}).value), t2 = r.querySelector('[data-kotot2]'), fx = rv('[data-kofx]'); if (t2 && t2.hasAttribute('data-auto')) { const g2 = rv('[data-kowt2]') * fx, t = g2 + g2 * loss / 100 + (g2 > 0 ? fee : 0); t2.value = t > 0 ? t.toFixed(2) : ''; } const d2 = r.querySelector('[data-kogl2]'); if (d2) { const d = fx > 0 && kp > 0 ? (kp / fx - 1) * 100 : NaN; d2.value = isFinite(d) ? (+d.toFixed(2)) + '%' : ''; d2.classList.toggle('kneg', isFinite(d) && +d.toFixed(2) < 0); d2.classList.toggle('kpos', isFinite(d) && +d.toFixed(2) >= 0); } });   /* Dec 19 (Albert): per piece: Total = Weight × Fix Price + Loss + Labour; Diff Loss */
-  const go = box.querySelector('[data-kogold]'); if (go) go.textContent = ((gold + gold * loss / 100 + fee) * 1.05).toFixed(2);   /* Dec 18 (Albert): Gold total = gold only (+5%); the bottom Total = Gold total + Gem Total */
+  let goldT = 0; box.querySelectorAll('.kopc [data-kotot2]').forEach(x => { goldT += num(x.value); });   /* Dec 19 (Albert): Gold total = sum of the per-piece Totals */
+  const go = box.querySelector('[data-kogold]'); if (go) go.textContent = goldT.toFixed(2);   /* Dec 18 (Albert): Gold total = gold only (+5%); the bottom Total = Gold total + Gem Total */
   const t = box.querySelector('[data-kopr]'); if (!t || !t.hasAttribute('data-auto')) return;   // Dec 18 (Albert, step 2): "18k * weight + loss + labour", then "Total +5%"
-  const tot = (gold + gold * loss / 100 + fee + gems) * 1.05;
+  const tot = goldT + gems * 1.05;   /* Dec 19 (Albert): bottom Total = Gold total + Gem Total */
   t.value = tot > 0 ? tot.toFixed(2) : '';
 };
-document.addEventListener('input', e => { const x = e.target; if (!x.closest || !x.closest('#cartRoot .kopt')) return; if (x.matches('[data-kopr], [data-koest], [data-kotot2]')) { x.removeAttribute('data-auto'); return; } const b = x.closest('.kopt'); setTimeout(() => totCalc(b), 0); });
+document.addEventListener('input', e => { const x = e.target; if (!x.closest || !x.closest('#cartRoot .kopt')) return; if (x.matches('[data-kopr], [data-koest]')) { x.removeAttribute('data-auto'); return; } if (x.matches('[data-kotot2]')) x.removeAttribute('data-auto'); const b = x.closest('.kopt'); setTimeout(() => totCalc(b), 0); });
 document.addEventListener('change', e => { const x = e.target; if (x.closest && x.closest('#cartRoot .kopt')) setTimeout(() => totCalc(x.closest('.kopt') || document.querySelector('#cartRoot .kopt')), 0); });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#cartRoot [data-kogadd], #cartRoot [data-kogx], #cartRoot [data-kogon]')) setTimeout(() => totCalc(document.querySelector('#cartRoot .kopt')), 0); });
 const pr2 = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n.toFixed(2) : ''; };
