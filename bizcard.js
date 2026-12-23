@@ -86,10 +86,10 @@ const shrink = file => new Promise(res => {
    When a card photo is added, the text on it is read in the browser (Tesseract, English + Hebrew, loaded only when needed)
    and Name, Phone, Email and City are filled in — only fields that are still empty, nothing typed is replaced.
    Company, job title, website, other phones (office / fax) and the street address go into Notes when Notes is empty. Nothing is saved until Save. */
-const TJS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const TB = location.origin + '/vendor/tesseract', TJS = TB + '/tesseract.min.js';   // kept in the app (vendor/tesseract), no outside site needed
 let tjs = null, worker = null;
 const loadT = () => tjs || (tjs = new Promise((ok, no) => { if (window.Tesseract) return ok(); const sc = document.createElement('script'); sc.src = TJS; sc.onload = ok; sc.onerror = () => { tjs = null; no(new Error('could not load the card reader')); }; document.head.appendChild(sc); }));
-const getW = async () => { await loadT(); if (!worker) worker = await window.Tesseract.createWorker(['eng', 'heb']); return worker; };
+const getW = async () => { await loadT(); if (!worker) worker = await window.Tesseract.createWorker(['eng', 'heb'], 1, {workerPath: TB + '/worker.min.js', corePath: TB, langPath: TB + '/lang'}); return worker; };
 
 const CITIES = [['Ramat Gan','רמת גן'],['Tel Aviv','תל אביב'],['Jerusalem','ירושלים'],['Haifa','חיפה'],['Bnei Brak','בני ברק'],['Petah Tikva','פתח תקווה','פתח תקוה'],['Givatayim','גבעתיים'],['Holon','חולון'],['Bat Yam','בת ים'],['Rishon LeZion','ראשון לציון'],['Netanya','נתניה'],['Herzliya','הרצליה'],["Ra'anana",'רעננה','Raanana'],['Kfar Saba','כפר סבא'],['Hod Hasharon','הוד השרון'],['Ashdod','אשדוד'],['Ashkelon','אשקלון'],['Beer Sheva','באר שבע','Beersheba'],['Rehovot','רחובות'],['Modiin','מודיעין'],['Eilat','אילת'],['Nazareth','נצרת'],['Or Yehuda','אור יהודה'],['Kiryat Ono','קריית אונו'],['Rosh HaAyin','ראש העין'],['Yavne','יבנה'],['Lod','לוד'],['Ramla','רמלה'],['Nahariya','נהריה'],['Afula','עפולה'],['Tiberias','טבריה'],['Antwerp','אנטוורפן'],['New York'],['London'],['Dubai'],['Mumbai'],['Hong Kong'],['Paris'],['Geneva'],['Milan']];
 const COMPANY = /\b(ltd|limited|inc|llc|gmbh|co\.|corp|company|group|jewel|jewell?ery|diamonds?|gold|gems?|studio)\b|בע["״ ]?מ|יהלומים|תכשיטים|זהב/i;
@@ -143,6 +143,14 @@ function parse(text, lines) {
   if (web) rest.push('Website: ' + web);
   for (const x of morePh) rest.push(`${x.lab}: ${x.raw}`);
   if (addr) rest.push('Address: ' + addr.t.replace(/^(address|כתובת)\s*[:\-]\s*/i, ''));
+  /* photo blur fixes for the email: ".co.l" → ".co.il", and the domain spelled like the website on the card */
+  if (out.email) {
+    out.email = out.email.replace(/\.co\.[l1i|]{1,2}$/, '.co.il').replace(/\.c0m$/, '.com');
+    const wd = web ? web.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, '').split('/')[0] : '', [u, ed] = out.email.split('@');
+    const dist = (a, b) => { const m = a.length, n = b.length, d = Array.from({length: m + 1}, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
+      for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+    if (wd && ed && wd !== ed && dist(wd, ed) <= 2) out.email = u + '@' + wd;
+  }
   if (rest.length) out.notes = rest.join('\n');
   return out;
 }
@@ -150,7 +158,9 @@ function parse(text, lines) {
 const NAMES = {name: 'Name', phone: 'Phone', email: 'Email', city: 'City', notes: 'Notes'};
 const say = (msg, ok) => { const box = document.getElementById('bzBox'); if (!box) return; let m = box.querySelector('.bzm'); if (!m) { m = document.createElement('small'); m.className = 'bzm'; box.appendChild(m); } m.textContent = msg; m.classList.toggle('ok', !!ok); m.hidden = !msg; };
 
-async function readCard(file) {
+let readP = null, readOf = null;   // the card being read now, and which file it is
+function readCard(file) { readOf = file; readP = readCard0(file).finally(() => { if (readOf === file) readP = null; }); return readP; }
+async function readCard0(file) {
   const box = document.getElementById('bzBox'); if (!box || ro()) return;
   say('Reading the card…');
   try {
@@ -158,14 +168,15 @@ async function readCard(file) {
     const {data} = await w.recognize(file);
     if (document.getElementById('bzBox') !== box) return;
     const lines = (data.lines || []).map(l => ({text: l.text, h: l.bbox ? l.bbox.y1 - l.bbox.y0 : 0}));
-    const got = parse(data.text || '', lines), done = [];
+    const got = parse(data.text || '', lines), done = []; file.__bzRead = true;
     for (const k of Object.keys(NAMES)) {
       const el = document.getElementById('f_' + k); if (!el || !got[k]) continue;
       if (String(el.value || '').trim()) continue;   // never replace what is already there
       el.value = got[k]; el.dispatchEvent(new Event('input', {bubbles: true})); el.classList.add('bzfill'); if (el.tagName === 'TEXTAREA') { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 4) + 'px'; } done.push(NAMES[k]);
     }
+    if (document.getElementById('bzBox') !== box) return;
     say(done.length ? `Filled from the card: ${done.join(', ')}. Please check before Save.` : 'Read the card — nothing new to fill (fields already have details, or the text was not clear).', done.length);
-  } catch (err) { say('Could not read the card: ' + (err && err.message || err)); }
+  } catch (err) { file.__bzRead = true; say('Could not read the card: ' + (err && err.message || err) + '. You can type the details and Save.'); }
 }
 
 async function save(id) {
@@ -219,6 +230,21 @@ document.addEventListener('change', e => {
   pend[k] = {file}; setImg(k, URL.createObjectURL(file)); f.value = '';
   readCard(file);
 });
+
+/* Albert, Dec 23: "when I upload a card and press Save, the information goes in automatically".
+   Save waits for the card to be read (or reads it now), fills the empty fields, then saves. */
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('#dlgForm button[value=save]'); if (!btn || !document.getElementById('bzBox') || ro()) return;
+  const card = (pend.front && pend.front.file) || (pend.back && pend.back.file); if (!card) return;
+  const nm = document.getElementById('f_name');
+  if (card.__bzRead && !readP) return;   // already read: normal Save
+  e.preventDefault(); e.stopPropagation();
+  btn.disabled = true;
+  try { await (readP && readOf === card ? readP : readCard(card)); } finally { btn.disabled = false; }
+  card.__bzRead = true;
+  if (nm && !String(nm.value || '').trim()) { say('Could not find the name on the card. Please type the name and press Save.'); nm.focus(); return; }
+  btn.form.requestSubmit(btn);
+}, true);
 
 window.BIZ = Object.freeze({html, save, purge, parse});
 })();
