@@ -87,9 +87,11 @@ const shrink = file => new Promise(res => {
    and Name, Phone, Email and City are filled in — only fields that are still empty, nothing typed is replaced.
    Company, job title, website, other phones (office / fax) and the street address go into Notes when Notes is empty. Nothing is saved until Save. */
 const TB = location.origin + '/vendor/tesseract', TJS = TB + '/tesseract.min.js';   // kept in the app (vendor/tesseract), no outside site needed
-let tjs = null, worker = null;
+let tjs = null, worker = null, wEn = null;
 const loadT = () => tjs || (tjs = new Promise((ok, no) => { if (window.Tesseract) return ok(); const sc = document.createElement('script'); sc.src = TJS; sc.onload = ok; sc.onerror = () => { tjs = null; no(new Error('could not load the card reader')); }; document.head.appendChild(sc); }));
 const getW = async () => { await loadT(); if (!worker) worker = await window.Tesseract.createWorker(['eng', 'heb'], 1, {workerPath: TB + '/worker.min.js', corePath: TB, langPath: TB + '/lang'}); return worker; };
+/* Dec 23 (Albert): a card in English reads better with English only (Hebrew mixed in broke numbers like 3710) */
+const getEn = async () => { await loadT(); if (!wEn) wEn = await window.Tesseract.createWorker(['eng'], 1, {workerPath: TB + '/worker.min.js', corePath: TB, langPath: TB + '/lang'}); return wEn; };
 
 const CITIES = [['Ramat Gan','רמת גן'],['Tel Aviv','תל אביב'],['Jerusalem','ירושלים'],['Haifa','חיפה'],['Bnei Brak','בני ברק'],['Petah Tikva','פתח תקווה','פתח תקוה'],['Givatayim','גבעתיים'],['Holon','חולון'],['Bat Yam','בת ים'],['Rishon LeZion','ראשון לציון'],['Netanya','נתניה'],['Herzliya','הרצליה'],["Ra'anana",'רעננה','Raanana'],['Kfar Saba','כפר סבא'],['Hod Hasharon','הוד השרון'],['Ashdod','אשדוד'],['Ashkelon','אשקלון'],['Beer Sheva','באר שבע','Beersheba'],['Rehovot','רחובות'],['Modiin','מודיעין'],['Eilat','אילת'],['Nazareth','נצרת'],['Or Yehuda','אור יהודה'],['Kiryat Ono','קריית אונו'],['Rosh HaAyin','ראש העין'],['Yavne','יבנה'],['Lod','לוד'],['Ramla','רמלה'],['Nahariya','נהריה'],['Afula','עפולה'],['Tiberias','טבריה'],['Antwerp','אנטוורפן'],['New York'],['London'],['Dubai'],['Mumbai'],['Hong Kong'],['Paris'],['Geneva'],['Milan']];
 const COMPANY = /\b(ltd|limited|inc|llc|gmbh|co\.|corp|company|group|jewel|jewell?ery|diamonds?|gold|gems?|studio)\b|בע["״ ]?מ|יהלומים|תכשיטים|זהב/i;
@@ -167,6 +169,8 @@ function parse(text, lines) {
     const dist = (a, b) => { const m = a.length, n = b.length, d = Array.from({length: m + 1}, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
       for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
     if (wd && ed && wd !== ed && dist(wd, ed) <= 2) out.email = u + '@' + wd;
+    { const nm = wd.split('.')[0], [u2, d2] = out.email.split('@'), lt = u2.replace(/[^a-z]/gi, '').toLowerCase();   /* the name before @ spelled like the website, e.g. jjc.exp79 → ijc.exp79 */
+      if (nm.length >= 4 && lt.length >= nm.length && lt.slice(0, nm.length) !== nm && lt.slice(1, nm.length) === nm.slice(1) && /[ijl1|]/i.test(u2[0])) out.email = nm[0] + u2.replace(/^[^a-z0-9]*[a-z0-9|]/i, '') + '@' + d2; }
   }
   if (rest.length) out.notes = rest.join('\n');
   return out;
@@ -232,7 +236,9 @@ async function readCard0(file) {
   try {
     const w = await getW();
     const pic = await prep(file), qr = await readQR(pic);
-    const {data} = await w.recognize(pic);
+    let {data} = await w.recognize(pic);
+    const nHe = ((data.text || '').match(/[\u0590-\u05FF]/g) || []).length, nEn = ((data.text || '').match(/[A-Za-z]/g) || []).length;
+    if (nHe < nEn * 0.3) { try { const en = await getEn(); const r2 = await en.recognize(pic); if (r2 && r2.data && (r2.data.text || '').trim()) data = r2.data; } catch (e) {} }   /* mostly English on the card (a few Hebrew letters are just noise): read again in English only */
     if (document.getElementById('bzBox') !== box) return;
     const lines = (data.lines || []).map(l => ({text: l.text, h: l.bbox ? l.bbox.y1 - l.bbox.y0 : 0}));
     const got = parse(data.text || '', lines), done = []; file.__bzRead = true;
