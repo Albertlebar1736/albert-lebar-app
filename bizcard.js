@@ -85,7 +85,7 @@ const shrink = file => new Promise(res => {
 /* ---------- Read the card (Albert, Dec 23): "when add card automatic all information goes to the field" ----------
    When a card photo is added, the text on it is read in the browser (Tesseract, English + Hebrew, loaded only when needed)
    and Name, Phone, Email and City are filled in — only fields that are still empty, nothing typed is replaced.
-   Company, job title and website go into Notes when Notes is empty. Nothing is saved until Save. */
+   Company, job title, website, other phones (office / fax) and the street address go into Notes when Notes is empty. Nothing is saved until Save. */
 const TJS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 let tjs = null, worker = null;
 const loadT = () => tjs || (tjs = new Promise((ok, no) => { if (window.Tesseract) return ok(); const sc = document.createElement('script'); sc.src = TJS; sc.onload = ok; sc.onerror = () => { tjs = null; no(new Error('could not load the card reader')); }; document.head.appendChild(sc); }));
@@ -112,10 +112,12 @@ function parse(text, lines) {
       if (d.length < 9 || d.length > 13) continue;
       const fax = /fax|פקס/i.test(l.t.slice(0, m.index + 6));
       const mob = /^(05\d|9725\d)/.test(d);
-      ph.push({raw: raw.replace(/\s{2,}/g, ' '), score: (mob ? 2 : 1) - (fax ? 3 : 0)});
+      const pre = l.t.slice(0, m.index), lab = fax ? 'Fax' : /office|tel\b|phone|טל|משרד/i.test(pre.slice(-14)) ? 'Office' : mob ? 'Mobile' : 'Phone';
+      ph.push({raw: raw.replace(/\s{2,}/g, ' '), score: (mob ? 2 : 1) - (fax ? 3 : 0), lab, line: l});
     }
   }
-  ph.sort((a, b) => b.score - a.score); if (ph.length && ph[0].score > 0) out.phone = ph[0].raw;
+  ph.sort((a, b) => b.score - a.score); const main = ph.length && ph[0].score > 0 ? ph[0] : null; if (main) out.phone = main.raw;
+  const morePh = ph.filter(x => x !== main && x.raw.replace(/\D/g, '') !== (main ? main.raw.replace(/\D/g, '') : ''));
   if (out.phone) { const d = out.phone.replace(/\D/g, '');   // the form has its own +972 box: an Israeli number goes in as 05x-xxx-xxxx
     const loc = /^972\d{8,9}$/.test(d) ? '0' + d.slice(3) : /^0\d{8,9}$/.test(d) ? d : null;
     if (loc) out.phone = loc.length === 10 ? `${loc.slice(0, 3)}-${loc.slice(3, 6)}-${loc.slice(6)}` : `${loc.slice(0, 2)}-${loc.slice(2, 5)}-${loc.slice(5)}`; }
@@ -133,9 +135,14 @@ function parse(text, lines) {
   if (cand.length) out.name = cand[0].t.replace(/\b([a-z])([a-z]*)\b/g, (m, a, b) => m === m.toUpperCase() ? m : a.toUpperCase() + b);
   if (out.name && out.name === out.name.toUpperCase() && /[A-Z]/.test(out.name)) out.name = out.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const heq = t => t.replace(/בע ?מ(?=$|[\s.,])/g, 'בע"מ').replace(/(סמנכ|מנכ) ?ל/g, '$1"ל');
+  /* street address: a line with a street word, or the line with the city that is not only a phone / email */
+  const STREET = /\b(st|st\.|street|rd|road|ave|avenue|blvd|floor|building|tower|suite|p\.?o\.? box)\b|רח['׳]?\s|רחוב|שדרות|שד['׳]|קומה|בניין|מגדל|ת\.?ד/i;
+  const addr = L.find(l => !EMAIL.test(l.t) && (STREET.test(l.t) || (out.city && CITIES.some(c => c.some(n => l.t.toLowerCase().includes(n.toLowerCase()))))) && !/(\d[\s\-]?){8,}/.test(l.t));
   if (comp) rest.push('Company: ' + heq(comp.t));
   if (titl) rest.push('Title: ' + heq(titl.t));
   if (web) rest.push('Website: ' + web);
+  for (const x of morePh) rest.push(`${x.lab}: ${x.raw}`);
+  if (addr) rest.push('Address: ' + addr.t.replace(/^(address|כתובת)\s*[:\-]\s*/i, ''));
   if (rest.length) out.notes = rest.join('\n');
   return out;
 }
@@ -155,7 +162,7 @@ async function readCard(file) {
     for (const k of Object.keys(NAMES)) {
       const el = document.getElementById('f_' + k); if (!el || !got[k]) continue;
       if (String(el.value || '').trim()) continue;   // never replace what is already there
-      el.value = got[k]; el.dispatchEvent(new Event('input', {bubbles: true})); el.classList.add('bzfill'); done.push(NAMES[k]);
+      el.value = got[k]; el.dispatchEvent(new Event('input', {bubbles: true})); el.classList.add('bzfill'); if (el.tagName === 'TEXTAREA') { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 4) + 'px'; } done.push(NAMES[k]);
     }
     say(done.length ? `Filled from the card: ${done.join(', ')}. Please check before Save.` : 'Read the card — nothing new to fill (fields already have details, or the text was not clear).', done.length);
   } catch (err) { say('Could not read the card: ' + (err && err.message || err)); }
