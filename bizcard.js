@@ -111,8 +111,9 @@ function parse(text, lines) {
       const raw = m[1].trim(), d = raw.replace(/\D/g, '');
       if (d.length < 9 || d.length > 13) continue;
       const fax = /fax|פקס/i.test(l.t.slice(0, m.index + 6));
-      const mob = /^(05\d|9725\d)/.test(d);
-      const pre = l.t.slice(0, m.index), lab = fax ? 'Fax' : /office|tel\b|phone|טל|משרד/i.test(pre.slice(-14)) ? 'Office' : mob ? 'Mobile' : 'Phone';
+      const lead = l.t.slice(0, m.index).replace(/[^A-Za-z\u0590-\u05FF]/g, ' ').trim().split(/\s+/).pop() || '';
+      const mob = /^(05\d|9725\d|8210|447|010)/.test(d) || /^(m|mob|mobile|cell|hp|נייד|ניד)$/i.test(lead);
+      const pre = l.t.slice(0, m.index), lab = fax ? 'Fax' : mob ? 'Mobile' : /office|tel\b|phone|טל|משרד/i.test(pre.slice(-14)) || /^(t|tel|o|off|ph)$/i.test(lead) ? 'Office' : 'Phone';
       ph.push({raw: raw.replace(/\s{2,}/g, ' '), score: (mob ? 2 : 1) - (fax ? 3 : 0), lab, line: l});
     }
   }
@@ -123,26 +124,30 @@ function parse(text, lines) {
     if (loc) out.phone = loc.length === 10 ? `${loc.slice(0, 3)}-${loc.slice(3, 6)}-${loc.slice(6)}` : `${loc.slice(0, 2)}-${loc.slice(2, 5)}-${loc.slice(5)}`; }
   /* city: from the address line */
   for (const c of CITIES) { if (c.some(n => all.toLowerCase().includes(n.toLowerCase()))) { out.city = c[0]; break; } }
+  /* no known city: take it from the address, e.g. "Iksan-si" → Iksan, "..., Antwerp 2018" */
+  if (!out.city) { const m = all.match(/\b([A-Z][a-z]{2,})-(?:si|shi|city)\b/) || all.match(/\b([Il]?[a-z]{2,})-si\b/i); if (m) out.city = (m[1][0] === 'l' ? 'I' + m[1].slice(1) : m[1]).replace(/^./, c => c.toUpperCase()); }
   /* company, title, website */
   const web = L.map(l => (l.t.replace(EMAIL, ' ').match(WEB) || [])[0]).find(w => w);
   const comp = L.find(l => COMPANY.test(l.t) && !EMAIL.test(l.t) && !/\d{4,}/.test(l.t));
   const titl = L.find(l => TITLE.test(l.t) && l !== comp && !/\d{3,}/.test(l.t));
   /* name: 2–4 words of letters only, not company / title / address; the biggest text wins */
   const cand = L.filter(l => l !== comp && l !== titl && !/[\d@:]/.test(l.t) && !WEB.test(l.t) && !COMPANY.test(l.t) && !TITLE.test(l.t)
-    && /^[A-Za-z\u0590-\u05FF'’.\- ]+$/.test(l.t) && l.t.split(' ').length >= 2 && l.t.split(' ').length <= 4 && l.t.length <= 34
+    && /^[A-Za-z\u0590-\u05FF'’.,\- ]+$/.test(l.t) && l.t.replace(/,/g, ' ').trim().split(/\s+/).length >= 2 && l.t.split(' ').length <= 4 && l.t.length <= 34
     && !CITIES.some(c => c.some(n => l.t.toLowerCase().includes(n.toLowerCase()))));
   cand.sort((a, b) => b.h - a.h);
-  if (cand.length) out.name = cand[0].t.replace(/\b([a-z])([a-z]*)\b/g, (m, a, b) => m === m.toUpperCase() ? m : a.toUpperCase() + b);
+  if (cand.length) out.name = cand[0].t.replace(/\s*,\s*/g, ' ').replace(/\b([a-z])([a-z]*)\b/g, (m, a, b) => m === m.toUpperCase() ? m : a.toUpperCase() + b);
   if (out.name && out.name === out.name.toUpperCase() && /[A-Z]/.test(out.name)) out.name = out.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const heq = t => t.replace(/בע ?מ(?=$|[\s.,])/g, 'בע"מ').replace(/(סמנכ|מנכ) ?ל/g, '$1"ל');
   /* street address: a line with a street word, or the line with the city that is not only a phone / email */
-  const STREET = /\b(st|st\.|street|rd|road|ave|avenue|blvd|floor|building|tower|suite|p\.?o\.? box)\b|רח['׳]?\s|רחוב|שדרות|שד['׳]|קומה|בניין|מגדל|ת\.?ד/i;
+  const STREET = /\b(st|st\.|street|rd|road|ave|avenue|blvd|floor|building|tower|suite|p\.?o\.? box)\b|-(ro|gil|dong|gu|si)\b|רח['׳]?\s|רחוב|שדרות|שד['׳]|קומה|בניין|מגדל|ת\.?ד/i;
   const addr = L.find(l => !EMAIL.test(l.t) && (STREET.test(l.t) || (out.city && CITIES.some(c => c.some(n => l.t.toLowerCase().includes(n.toLowerCase()))))) && !/(\d[\s\-]?){8,}/.test(l.t));
   if (comp) rest.push('Company: ' + heq(comp.t));
-  if (titl) rest.push('Title: ' + heq(titl.t));
+  if (titl) rest.push('Title: ' + heq(titl.t.replace(/\s*[\[\]=|{}<>©®@0-9]+.*$/, '').trim() || titl.t));
   if (web) rest.push('Website: ' + web);
   for (const x of morePh) rest.push(`${x.lab}: ${x.raw}`);
-  if (addr) rest.push('Address: ' + addr.t.replace(/^(address|כתובת)\s*[:\-]\s*/i, ''));
+  if (addr) { let a = addr.t.replace(/^[^A-Za-z0-9\u0590-\u05FF]+/, '').replace(/^(?:[0O@©®A]{1,2}\s+)(?=\d)/, '').replace(/^(address|כתובת)\s*[:\-]\s*/i, ''); const nx = L[L.indexOf(addr) + 1];
+    if (nx && /,\s*$/.test(a) && !EMAIL.test(nx.t) && !/(\d[\s\-]?){8,}/.test(nx.t)) a += ' ' + nx.t.replace(/[^A-Za-z0-9\u0590-\u05FF.,\-' ]+.*$/, '').trim();
+    rest.push('Address: ' + a); }
   /* photo blur fixes for the email: ".co.l" → ".co.il", and the domain spelled like the website on the card */
   if (out.email) {
     out.email = out.email.replace(/\.co\.[l1i|]{1,2}$/, '.co.il').replace(/\.c0m$/, '.com');
@@ -158,6 +163,55 @@ function parse(text, lines) {
 const NAMES = {name: 'Name', phone: 'Phone', email: 'Email', city: 'City', notes: 'Notes'};
 const say = (msg, ok) => { const box = document.getElementById('bzBox'); if (!box) return; let m = box.querySelector('.bzm'); if (!m) { m = document.createElement('small'); m.className = 'bzm'; box.appendChild(m); } m.textContent = msg; m.classList.toggle('ok', !!ok); m.hidden = !msg; };
 
+/* small or screenshot cards read badly: make the picture at least 2000 px wide, grey, with more contrast */
+const prep = file => new Promise(res => {
+  const im = new Image(), url = URL.createObjectURL(file);
+  im.onload = () => {
+    const w0 = im.naturalWidth, h0 = im.naturalHeight, r = Math.min(4, Math.max(1, 2000 / Math.max(w0, 1)));
+    const c = document.createElement('canvas'); c.width = Math.round(w0 * r); c.height = Math.round(h0 * r);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    try { const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { let g = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128)); p[i] = p[i + 1] = p[i + 2] = g; }
+      x.putImageData(d, 0, 0); } catch (e) {}
+    URL.revokeObjectURL(url); res(c);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); res(file); };
+  im.src = url;
+});
+/* QR code (jsQR, kept in the app) */
+let jq = null;
+const loadQ = () => jq || (jq = new Promise((ok, no) => { if (window.jsQR) return ok(); const sc = document.createElement('script'); sc.src = TB + '/jsQR.js'; sc.onload = ok; sc.onerror = () => { jq = null; no(); }; document.head.appendChild(sc); }));
+async function readQR(c) {
+  try { await loadQ(); if (!c.getContext) return null;
+    for (const sc of [1, 0.5, 0.25]) {   // try a few sizes: a small QR needs the big picture, a big one reads faster small
+      const w = Math.round(c.width * sc), h = Math.round(c.height * sc), t = document.createElement('canvas'); t.width = w; t.height = h;
+      const x = t.getContext('2d'); x.drawImage(c, 0, 0, w, h); const d = x.getImageData(0, 0, w, h);
+      const r = window.jsQR(d.data, w, h, {inversionAttempts: 'attemptBoth'}); if (r && r.data) return r.data;
+    }
+  } catch (e) {}
+  return null;
+}
+function vcard(t) {
+  t = String(t || ''); const o = {}, more = [];
+  if (/^BEGIN:VCARD/i.test(t)) {
+    const L = t.replace(/\r/g, '').replace(/\n[ \t]/g, '').split('\n'), get = re => L.filter(l => re.test(l)).map(l => l.slice(l.indexOf(':') + 1).trim()).filter(Boolean);
+    const fn = get(/^FN[;:]/i)[0] || (get(/^N[;:]/i)[0] || '').split(';').slice(0, 2).reverse().join(' ').trim(); if (fn) o.name = fn;
+    const tels = L.filter(l => /^TEL[;:]/i.test(l)), cell = tels.find(l => /CELL|MOBILE/i.test(l)) || tels[0];
+    if (cell) o.phone = cell.slice(cell.indexOf(':') + 1).replace(/^tel:/i, '').trim();
+    for (const l of tels) if (l !== cell) more.push((/FAX/i.test(l) ? 'Fax: ' : /WORK|OFFICE/i.test(l) ? 'Office: ' : 'Phone: ') + l.slice(l.indexOf(':') + 1).replace(/^tel:/i, '').trim());
+    const em = get(/^EMAIL[;:]/i)[0]; if (em) o.email = em.toLowerCase();
+    const adr = get(/^ADR[;:]/i)[0]; if (adr) { const a = adr.split(';'); if (a[3]) o.city = a[3]; more.push('Address: ' + a.filter(Boolean).join(', ')); }
+    const org = get(/^ORG[;:]/i)[0], ti = get(/^TITLE[;:]/i)[0], url = get(/^URL[;:]/i)[0];
+    if (org) more.unshift('Company: ' + org.replace(/;/g, ' ').trim()); if (ti) more.splice(org ? 1 : 0, 0, 'Title: ' + ti); if (url) more.push('Website: ' + url);
+  } else if (/^MECARD:/i.test(t)) {
+    const f = k => ((t.match(new RegExp('[:;]' + k + ':([^;]*)', 'i')) || [])[1] || '').trim();
+    const n = f('N'); if (n) o.name = n.includes(',') ? n.split(',').reverse().join(' ').trim() : n;
+    if (f('TEL')) o.phone = f('TEL'); if (f('EMAIL')) o.email = f('EMAIL').toLowerCase();
+    if (f('ADR')) more.push('Address: ' + f('ADR')); if (f('URL')) more.push('Website: ' + f('URL')); if (f('ORG')) more.unshift('Company: ' + f('ORG'));
+  } else return null;
+  if (more.length) o.notes = more.join('\n');
+  return o;
+}
 let readP = null, readOf = null;   // the card being read now, and which file it is
 function readCard(file) { readOf = file; readP = readCard0(file).finally(() => { if (readOf === file) readP = null; }); return readP; }
 async function readCard0(file) {
@@ -165,10 +219,16 @@ async function readCard0(file) {
   say('Reading the card…');
   try {
     const w = await getW();
-    const {data} = await w.recognize(file);
+    const pic = await prep(file), qr = await readQR(pic);
+    const {data} = await w.recognize(pic);
     if (document.getElementById('bzBox') !== box) return;
     const lines = (data.lines || []).map(l => ({text: l.text, h: l.bbox ? l.bbox.y1 - l.bbox.y0 : 0}));
     const got = parse(data.text || '', lines), done = []; file.__bzRead = true;
+    if (qr) {   // a QR code on the card: a vCard is exact, so it wins; a web link goes to Notes
+      const v = vcard(qr);
+      if (v) { for (const k of ['name', 'phone', 'email', 'city']) if (v[k]) got[k] = v[k]; if (v.notes) got.notes = [v.notes, got.notes].filter(Boolean).join('\n'); }
+      else if (!String(got.notes || '').includes(qr.trim())) got.notes = [got.notes, 'QR: ' + qr.trim()].filter(Boolean).join('\n');
+    }
     for (const k of Object.keys(NAMES)) {
       const el = document.getElementById('f_' + k); if (!el || !got[k]) continue;
       if (String(el.value || '').trim()) continue;   // never replace what is already there
