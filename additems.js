@@ -225,9 +225,13 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
   document.head.appendChild(s);
 });
 /* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. Albert's stickers: 44 x 11 (default). */
-const SIZES = [[44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
-const getSize = () => { try { const v = JSON.parse(localStorage.getItem('al_label_size')); if (v && v.w > 0 && v.h > 0) return v; } catch (e) {} return {w: 44, h: 11}; };
-const keepSize = v => { try { localStorage.setItem('al_label_size', JSON.stringify(v)); } catch (e) {} };
+/* Dec 23 (Albert): the real ring tags on the ZD421 are 88 × 13 mm (ZebraDesigner and the printer driver use 88 × 13):
+   the 44 × 11 tag (barcode | details) is printed on the left part, 3 mm in from the left and the top, like the ZebraDesigner labels. */
+const TAG = {w: 88, h: 13, x: 3, y: 3, cw: 44, ch: 10};
+const isTag = z => z && z.w === TAG.w && z.h === TAG.h;
+const SIZES = [[88, 13], [44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
+const getSize = () => { try { const v = JSON.parse(localStorage.getItem('al_label_size2')); if (v && v.w > 0 && v.h > 0) return v; } catch (e) {} return {w: TAG.w, h: TAG.h}; };
+const keepSize = v => { try { localStorage.setItem('al_label_size2', JSON.stringify(v)); } catch (e) {} };
 function labelParts(code, info, w, h) {
   const small = h < 18, pad = Math.min(2.5, w * 0.05);
   const codePt = Math.max(5, Math.min(10, h * 0.32)), infoPt = Math.max(5, Math.min(8, h * 0.28));
@@ -242,7 +246,7 @@ function labelParts(code, info, w, h) {
 const LOPT_DEF = {bar: true, code: true, metal: true, size: true, dia: false, price: false, copies: 1};
 const getOpts = () => { try { const v = JSON.parse(localStorage.getItem('al_label_opts')); if (v && typeof v === 'object') return Object.assign({}, LOPT_DEF, v); } catch (e) {} return Object.assign({}, LOPT_DEF); };
 const keepOpts = v => { try { localStorage.setItem('al_label_opts', JSON.stringify(v)); } catch (e) {} };
-const isFold = z => z && z.w === 44 && z.h === 11;
+const isFold = z => z && ((z.w === 44 && z.h === 11) || isTag(z));
 const COL1 = {White: 'W', Yellow: 'Y', Rose: 'R'};
 const numTxt = v => { const n = Number(v); return v == null || v === '' || !isFinite(n) ? '' : String(+n.toFixed(2)); };
 /* side B lines, in order; empty values and unticked lines are left out */
@@ -263,16 +267,17 @@ function fitLines(L) {
   let k = 0; while (tall() > H && L.some(l => l.s > 5) && k++ < 40) L.forEach(l => { l.s = Math.max(5, l.s - 0.25); });
   return L;
 }
-function foldParts(code, r, it, o) {
-  const L = fitLines(sideB(code, r, it, o));
-  const css = `.f{width:44mm;height:11mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
-    .f .a,.f .b{width:22mm;height:11mm;box-sizing:border-box;overflow:hidden;flex:none}
+function foldParts(code, r, it, o, z) {
+  const L = fitLines(sideB(code, r, it, o)), tg = isTag(z), fh = tg ? TAG.ch : 11;
+  const css = (tg ? `.tg{position:relative;width:${TAG.w}mm;height:${TAG.h}mm;background:#fff}.tg .f{position:absolute;left:${TAG.x}mm;top:${TAG.y}mm}` : '') + `.f{width:44mm;height:${fh}mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
+    .f .a,.f .b{width:22mm;height:${fh}mm;box-sizing:border-box;overflow:hidden;flex:none}
     .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .f .a svg{width:20mm;height:7mm;display:block;shape-rendering:crispEdges}
+    .f .a svg{width:20mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges}
     .f .a .k{font-size:5pt;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
-  const body = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
+  const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
+  const body = svg => tg ? `<div class="tg">${body0(svg)}</div>` : body0(svg);
   return {css, body};
 }
 /* ---------- Dec 13 (Albert): print straight to the Zebra (ZD421) in ZPL, through Zebra Browser Print ----------
@@ -283,7 +288,8 @@ const keepDpi = v => { try { localStorage.setItem('al_zebra_dpi', String(v)); } 
 const zTxt = t => String(t).replace(/₪/g, 'NIS ').replace(/[·•]/g, '-').replace(/[×]/g, 'x').replace(/[\^~\\]/g, '').replace(/[^\x20-\x7E]/g, '');
 const c128Modules = code => 11 * (code.length + 3) + 2;   /* start + data + check + stop, code set B */
 function zplLabel(z, code, r, it, o, info, dpi) {
-  const d = dpi === 300 ? 12 : 8, W = Math.round(z.w * d), H = Math.round(z.h * d), out = [`^XA^CI28^PW${W}^LL${H}^LH0,0^MMT`];
+  const d = dpi === 300 ? 12 : 8, tg = isTag(z), W = Math.round((tg ? TAG.cw : z.w) * d), H = Math.round((tg ? TAG.ch : z.h) * d);
+  const out = [tg ? `^XA^CI28^PW${Math.round(TAG.w * d)}^LL${Math.round(TAG.h * d)}^LH${Math.round(TAG.x * d)},${Math.round(TAG.y * d)}^MMT` : `^XA^CI28^PW${W}^LL${H}^LH0,0^MMT`];
   const bar = (x0, w, y, h) => {   /* centred Code 128 inside [x0, x0+w] */
     const mods = c128Modules(code), m = Math.max(1, Math.min(4, Math.floor((w - 2 * d * 0.5) / mods))), bw = mods * m;
     out.push(`^FO${Math.round(x0 + (w - bw) / 2)},${y}^BY${m}^BCN,${h},N,N,N^FD${code}^FS`);
@@ -385,7 +391,7 @@ async function printLabel(r, it) {
   const PRN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>';
   lblDlg.innerHTML = `<div class="lw"><div class="lh"><h3>Print tag</h3><span class="cd">${esc(code)}</span><button type="button" class="x" data-x aria-label="Close">✕</button></div>
     <div class="lb"><div class="lp" aria-label="Preview"></div>
-    <div class="ls"><div><span class="lab">Sticker size</span><select data-size aria-label="Sticker size">${SIZES.map(([w, h]) => `<option value="${w}x${h}"${w === cur.w && h === cur.h ? ' selected' : ''}>${w} × ${h} mm</option>`).join('')}<option value="custom"${isPreset ? '' : ' selected'}>Other size…</option></select>
+    <div class="ls"><div><span class="lab">Sticker size</span><select data-size aria-label="Sticker size">${SIZES.map(([w, h]) => `<option value="${w}x${h}"${w === cur.w && h === cur.h ? ' selected' : ''}>${w} × ${h} mm${w === TAG.w && h === TAG.h ? ' · ring tag (ZD421)' : ''}</option>`).join('')}<option value="custom"${isPreset ? '' : ' selected'}>Other size…</option></select>
       <div class="cu"${isPreset ? ' hidden' : ''}><label>Width (mm)<input data-w type="number" min="15" max="104" step="1" inputmode="numeric" value="${cur.w}"></label><label>Height (mm)<input data-h type="number" min="8" max="150" step="1" inputmode="numeric" value="${cur.h}"></label></div></div>
       <fieldset style="border:0;margin:0;padding:0"><legend class="lab" style="padding:0">Print on the tag</legend>${CK.map(([k, l, s]) => `<label class="ck"><input type="checkbox" data-o="${k}"${o[k] ? ' checked' : ''}>${l}${s ? ` <small>${s}</small>` : ''}</label>`).join('')}<p class="onlyf" hidden>These choices are for the 44 × 11 mm folded tag. Other sizes print the standard label.</p></fieldset>
       <div><span class="lab">Zebra printer resolution</span><select data-dpi aria-label="Zebra printer resolution"><option value="203"${getDpi() === 203 ? ' selected' : ''}>203 dpi (most ZD421)</option><option value="300"${getDpi() === 300 ? ' selected' : ''}>300 dpi</option></select></div>
@@ -398,7 +404,7 @@ async function printLabel(r, it) {
     const w = Math.round(Number(wi.value)), h = Math.round(Number(hi.value));
     return (w >= 15 && w <= 104 && h >= 8 && h <= 150) ? {w, h} : null;
   };
-  const parts = z => isFold(z) ? foldParts(code, r, it, o) : labelParts(code, info, z.w, z.h);
+  const parts = z => isFold(z) ? foldParts(code, r, it, o, z) : labelParts(code, info, z.w, z.h);
   const draw = () => {
     cu.hidden = sel.value !== 'custom';
     const z = size(), pv = lblDlg.querySelector('.lp'), pb = lblDlg.querySelector('[data-print]'), fold = isFold(z);
@@ -414,10 +420,11 @@ async function printLabel(r, it) {
     const k = parts(z), px = 3.78;
     const sc = Math.min(fold ? 2.6 : 2.2, (Math.min(pv.clientWidth || 460, 520) - 44) / (z.w * px), 230 / (z.h * px));
     const W = z.w * px * sc, H = z.h * px * sc;
-    pv.innerHTML = `<style>${k.css}</style><span class="cap">Preview · zoomed</span>
+    const fx = isTag(z) ? ((TAG.x + 22) / TAG.w * 100).toFixed(2) + '%' : '50%';   // where the tag folds
+    pv.innerHTML = `<style>${k.css}#lblDlg .lp .fold{left:${fx}}#lblDlg .lp .fl{left:${fx}}</style><span class="cap">Preview · zoomed</span>
       <div class="zoom" style="width:${W}px;height:${H}px;margin-top:${fold ? 14 : 0}px"><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>${fold ? '<span class="fold" aria-hidden="true"></span><span class="fl" aria-hidden="true">fold</span>' : ''}</div>
-      ${fold ? `<div class="sides" style="width:${W}px"><span>Side A · 22 mm · barcode</span><span>Side B · 22 mm · details</span></div>
-      <div class="rp"><span>Real proportions</span><span class="real" style="width:${z.w * px}px;height:${z.h * px}px"><span style="display:block">${k.body(svg)}</span><span class="fold" aria-hidden="true"></span></span><span>44 × 11 mm, folds at 22 mm</span></div>` : ''}
+      ${fold && !isTag(z) ? `<div class="sides" style="width:${W}px"><span>Side A · 22 mm · barcode</span><span>Side B · 22 mm · details</span></div>` : ''}${fold ? `
+      <div class="rp"><span>Real proportions</span><span class="real" style="width:${z.w * px}px;height:${z.h * px}px"><span style="display:block">${k.body(svg)}</span><span class="fold" aria-hidden="true"></span></span><span>${isTag(z) ? '88 × 13 mm ring tag: barcode and details on the left part' : '44 × 11 mm, folds at 22 mm'}</span></div>` : ''}
       <p class="note"><b>Print to Zebra</b> sends the tag straight to the ZD421 (needs the free Zebra Browser Print app on this computer). <b>Print window</b> opens the tag in a small window: choose <b>ZDesigner ZD421</b> as the printer (Chrome remembers it), Margins: None, and untick Headers and footers.</p>`;
   };
   sel.onchange = draw; wi.oninput = draw; hi.oninput = draw;
