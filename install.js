@@ -538,7 +538,7 @@ function attach() {
     const lb = document.createElement('label');
     lb.className = 'f'; lb.style.alignSelf = 'start';
     lb.innerHTML = '<span>Code (for the catalogue sign-in)</span><input id="f_code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="4 digits" autocomplete="off" disabled placeholder="Loading…" style="letter-spacing:.2em;font-weight:600">';
-    phLbl.after(lb);
+    { const ci = form.querySelector('#f_city'), at = (ci && ci.closest('label')) || phLbl; at.after(lb); }   /* Dec 23 (Albert): First | Last | Phone on the first line, Email | City, then the catalogue code */
     codeIn = lb.querySelector('input');
     const le = document.createElement('label');
     le.className = 'f'; le.style.alignSelf = 'start';
@@ -658,11 +658,12 @@ const flagHTML = raw => { const c = country(raw); return c ? `<img class="fl" sr
 const CLIST = Object.entries(DIAL).map(([k, c]) => ({k, c, n: RN ? RN.of(c) : c})).sort((a, b) => a.c === 'IL' ? -1 : b.c === 'IL' ? 1 : a.n.localeCompare(b.n));
 const phoneCountry = () => {
   if (!/customer|contact/i.test((form.querySelector('h2') || {}).textContent || '')) return;   // Dec 13: the window is now "Edit contact"
-  const ph = form.querySelector('#f_phone');
-  if (!ph || form.querySelector('#phCc')) return;
+  [['#f_phone', 'phCc'], ['#f_phone2', 'phCc2']].forEach(([q, ccId]) => {   /* Dec 23 (Albert): Phone 2 gets the same flag box as Phone */
+  const ph = form.querySelector(q);
+  if (!ph || form.querySelector('#' + ccId)) return;
   const row = document.createElement('div'); row.className = 'phrow';
   ph.before(row);
-  const cc = document.createElement('span'); cc.className = 'phcc'; cc.id = 'phCc';
+  const cc = document.createElement('span'); cc.className = 'phcc'; cc.id = ccId;
   cc.innerHTML = '<span class="phccv"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><select aria-label="Country">' + CLIST.map(o => `<option value="${o.k}">${h(o.n)} (+${o.k})</option>`).join('') + '</select>';
   row.appendChild(cc); row.appendChild(ph);
   const sel = cc.querySelector('select'), lab = cc.querySelector('.phccv');
@@ -676,6 +677,7 @@ const phoneCountry = () => {
     show(); ph.focus();
   };
   ph.addEventListener('input', show); show();
+  });
 };
 new MutationObserver(phoneCountry).observe(form, {childList: true});
 let CT = null;

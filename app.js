@@ -131,8 +131,8 @@ const E = {
   {k:'moved_on',l:'Date',t:'date',def:todayStr},{k:'direction',l:'In / out',t:'select',o:['In','Out'],req:1},
   {k:'item',l:'Item or material',req:1},{k:'qty',l:'Quantity',req:1},{k:'reason',l:'Reason',w:1}]},
  customers: {name:'contact', order:'name', fields:[
-  {k:'bizcard',l:'Business card',t:'bizcard',w:1},{k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
-  {k:'sizes',l:'Sizes',w:1},{k:'lists',l:'Categories',t:'lists'},{k:'notes',l:'Notes',t:'area'}]},   /* Dec 23 (Albert): business card front + back (bizcard.js) */   /* Dec 14: one box = Customer type + Categories */
+  {k:'bizcard',l:'Business card',t:'bizcard',w:1},{k:'name',l:'First name',req:1},{k:'last_name',l:'Last name'},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'phone2',l:'Mobile'},{k:'title',l:'Title'},{k:'website',l:'Website'},{k:'street',l:'Street'},{k:'city',l:'City'},{k:'province',l:'Province'},{k:'zip',l:'Zip code'},{k:'country',l:'Country'},
+  {k:'notes',l:'Notes',t:'area'},{k:'lists',l:'Categories',t:'lists'}]},   /* Dec 23 (Albert): Notes takes the place of Sizes (sizes stay saved, just not shown) */   /* Dec 23 (Albert): business card front + back (bizcard.js) */   /* Dec 14: one box = Customer type + Categories */
  /* Dec 13 (Albert): "+ Add a list" on Contacts; a contact can be in several lists */
  contact_lists: {name:'category', order:'name', fields:[{k:'name',l:'Category name',req:1}]},
  suppliers: {name:'supplier', order:'name', fields:[
@@ -364,10 +364,15 @@ document.addEventListener('click', async e => {
 function openForm(t, row, preset) {
   const c = E[t], key = c.key || 'id', isNew = !row;
   row = row || Object.assign({}, preset);
+  if (t === 'customers') { const p = String(row.name || '').trim().split(/\s+/); row = Object.assign({}, row, {name: p.shift() || '', last_name: p.join(' ')}); }   /* Dec 23 (Albert): First name + Last name; saved together as the contact's name */
   const f = $('#dlgForm');
   f.innerHTML = `<h2>${isNew ? 'New ' + c.name : 'Edit ' + c.name}</h2>` +
     c.fields.map(x => fieldHtml(x, row[x.k] ?? (isNew && x.def ? x.def() : (x.t === 'select' && x.req ? x.o[0] : '')), row, isNew)).join('') +
     `<p class="err w" id="fErr" style="grid-column:1/-1;margin:0"></p><div class="dact">${isNew ? '' : '<button type="button" class="btn danger" id="fDel">Delete</button>'}<button type="button" class="btn" id="fCancel">Cancel</button><button class="btn pri" value="save">Save</button></div>`;
+  if (t === 'customers') { const p2 = $('#f_phone2'), l2 = p2 && p2.closest('label'), ph = $('#f_phone'); if (l2 && ph) { p2.type = 'tel'; l2.classList.add('fph2');   /* Dec 23 (Albert): Phone 2 sits under Phone; shown when there is a second number */
+    const sh = () => { l2.hidden = false; const b = $('#fPh2'); if (b) b.remove(); };
+    if (!p2.value) { l2.hidden = true; ph.closest('label').insertAdjacentHTML('beforeend', '<button type="button" class="fph2b" id="fPh2">+ Add mobile</button>'); $('#fPh2').onclick = () => { sh(); p2.focus(); }; }
+    p2.addEventListener('input', sh); } }
   const dlg = $('#dlg'); dlg.showModal();
   $('#fCancel').onclick = () => dlg.close();
   if (!isNew) $('#fDel').onclick = async () => {
@@ -406,6 +411,7 @@ function openForm(t, row, preset) {
       if (v !== null && x.t === 'email') v = v.toLowerCase();
       rec[x.k] = v;
     }
+    if (t === 'customers' && 'last_name' in rec) { rec.name = [rec.name, rec.last_name].filter(Boolean).join(' '); delete rec.last_name; }
     ['qty','total','paid','balance','cost','price','weight_g','on_hand'].forEach(k => { if (k in rec && rec[k] === null) rec[k] = 0; });
     const biz = t === 'customers' && window.BIZ;
     const q = isNew ? (biz ? sb.from(t).insert(rec).select(key) : sb.from(t).insert(rec)) : sb.from(t).update(rec).eq(key, row[key]);

@@ -117,8 +117,13 @@ function parse(text, lines) {
       ph.push({raw: raw.replace(/\s{2,}/g, ' '), score: (mob ? 2 : 1) - (fax ? 3 : 0), lab, line: l});
     }
   }
-  ph.sort((a, b) => b.score - a.score); const main = ph.length && ph[0].score > 0 ? ph[0] : null; if (main) out.phone = main.raw;
+  ph.sort((a, b) => b.score - a.score); let main = ph.length && ph[0].score > 0 ? ph[0] : null;
+  /* Dec 23 (Albert): T = Phone, M = Mobile. With both on the card the landline goes to Phone and the mobile to Mobile */
+  const land = ph.find(x => x.lab !== 'Mobile' && x.lab !== 'Fax'), mobN = ph.find(x => x.lab === 'Mobile');
+  if (land && mobN) main = land;
+  if (main) out.phone = main.raw;
   const morePh = ph.filter(x => x !== main && x.raw.replace(/\D/g, '') !== (main ? main.raw.replace(/\D/g, '') : ''));
+  const p2 = morePh.find(x => x.lab === 'Mobile') || morePh.find(x => x.lab !== 'Fax'); if (p2) out.phone2 = p2.raw;   /* Dec 23 (Albert): the mobile (M) goes to Mobile, under Phone */
   if (out.phone) { const d = out.phone.replace(/\D/g, '');   // the form has its own +972 box: an Israeli number goes in as 05x-xxx-xxxx
     const loc = /^972\d{8,9}$/.test(d) ? '0' + d.slice(3) : /^0\d{8,9}$/.test(d) ? d : null;
     if (loc) out.phone = loc.length === 10 ? `${loc.slice(0, 3)}-${loc.slice(3, 6)}-${loc.slice(6)}` : `${loc.slice(0, 2)}-${loc.slice(2, 5)}-${loc.slice(5)}`; }
@@ -142,12 +147,19 @@ function parse(text, lines) {
   const STREET = /\b(st|st\.|street|rd|road|ave|avenue|blvd|floor|building|tower|suite|p\.?o\.? box)\b|-(ro|gil|dong|gu|si)\b|רח['׳]?\s|רחוב|שדרות|שד['׳]|קומה|בניין|מגדל|ת\.?ד/i;
   const addr = L.find(l => !EMAIL.test(l.t) && (STREET.test(l.t) || (out.city && CITIES.some(c => c.some(n => l.t.toLowerCase().includes(n.toLowerCase()))))) && !/(\d[\s\-]?){8,}/.test(l.t));
   if (comp) rest.push('Company: ' + heq(comp.t));
-  if (titl) rest.push('Title: ' + heq(titl.t.replace(/\s*[\[\]=|{}<>©®@0-9]+.*$/, '').trim() || titl.t));
-  if (web) rest.push('Website: ' + web);
-  for (const x of morePh) rest.push(`${x.lab}: ${x.raw}`);
+  if (titl) out.title = heq(titl.t.replace(/\s*[\[\]=|{}<>©®@0-9]+.*$/, '').trim() || titl.t);   /* Dec 23 (Albert): Title and Website get their own boxes */
+  if (web) out.website = web;
+  for (const x of morePh) if (x !== p2) rest.push(`${x.lab}: ${x.raw}`);
   if (addr) { let a = addr.t.replace(/^[^A-Za-z0-9\u0590-\u05FF]+/, '').replace(/^(?:[0O@©®A]{1,2}\s+)(?=\d)/, '').replace(/^(address|כתובת)\s*[:\-]\s*/i, ''); const nx = L[L.indexOf(addr) + 1];
     if (nx && /,\s*$/.test(a) && !EMAIL.test(nx.t) && !/(\d[\s\-]?){8,}/.test(nx.t)) a += ' ' + nx.t.replace(/[^A-Za-z0-9\u0590-\u05FF.,\-' ]+.*$/, '').trim();
-    rest.push('Address: ' + a); }
+    { const parts = a.split(/\s*,\s*/), pv = parts.findIndex(x => /\b[A-Za-z]+-do\b|\bprovince\b|\bprefecture\b|\bstate\b|מחוז/i.test(x));   /* Dec 23 (Albert): province (e.g. Jeonbuk-do) gets its own box */
+      if (pv >= 0) { out.province = parts[pv]; parts.splice(pv, 1); }
+      const ci = out.city ? parts.findIndex(x => x.toLowerCase().includes(out.city.toLowerCase())) : -1; if (ci > 0) parts.splice(ci, 1);
+      if (parts.length > 1) { const last = parts[parts.length - 1], zip = (last.match(/\b\d{4,7}\b/) || [])[0], nm = last.replace(/\b\d{4,7}\b/, '').trim();   /* Dec 23 (Albert): country gets its own box */
+        if (nm && /^[A-Za-z\u0590-\u05FF .'\-]+$/.test(nm)) { out.country = nm; parts.pop(); if (zip) out.zip = zip; } }
+      if (!out.zip) { const zi = parts.findIndex(x => /^\d{4,7}$/.test(x)); if (zi > 0) { out.zip = parts[zi]; parts.splice(zi, 1); } }   /* Dec 23 (Albert): zip code gets its own box */
+      a = parts.join(', '); }
+    out.street = a; }   /* Dec 23 (Albert): the address goes to Street */
   /* photo blur fixes for the email: ".co.l" → ".co.il", and the domain spelled like the website on the card */
   if (out.email) {
     out.email = out.email.replace(/\.co\.[l1i|]{1,2}$/, '.co.il').replace(/\.c0m$/, '.com');
@@ -160,7 +172,7 @@ function parse(text, lines) {
   return out;
 }
 
-const NAMES = {name: 'Name', phone: 'Phone', email: 'Email', city: 'City', notes: 'Notes'};
+const NAMES = {name: 'First name', last_name: 'Last name', phone2: 'Mobile', title: 'Title', website: 'Website', street: 'Street', province: 'Province', zip: 'Zip code', country: 'Country', phone: 'Phone', email: 'Email', city: 'City', notes: 'Notes'};
 const say = (msg, ok) => { const box = document.getElementById('bzBox'); if (!box) return; let m = box.querySelector('.bzm'); if (!m) { m = document.createElement('small'); m.className = 'bzm'; box.appendChild(m); } m.textContent = msg; m.classList.toggle('ok', !!ok); m.hidden = !msg; };
 
 /* small or screenshot cards read badly: make the picture at least 2000 px wide, grey, with more contrast */
@@ -229,6 +241,7 @@ async function readCard0(file) {
       if (v) { for (const k of ['name', 'phone', 'email', 'city']) if (v[k]) got[k] = v[k]; if (v.notes) got.notes = [v.notes, got.notes].filter(Boolean).join('\n'); }
       else if (!String(got.notes || '').includes(qr.trim())) got.notes = [got.notes, 'QR: ' + qr.trim()].filter(Boolean).join('\n');
     }
+    if (got.name && document.getElementById('f_last_name')) { const p = got.name.trim().split(/\s+/); got.name = p.shift(); if (p.length) got.last_name = p.join(' '); }   /* Dec 23: card name → First + Last */
     for (const k of Object.keys(NAMES)) {
       const el = document.getElementById('f_' + k); if (!el || !got[k]) continue;
       if (String(el.value || '').trim()) continue;   // never replace what is already there
