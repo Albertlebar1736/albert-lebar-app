@@ -14,14 +14,14 @@ const STOCK = ['New request','Confirmed','Paid','Ready','Sent','Done','Cancelled
 const CUSTOM = ['New request','Design approval','Deposit paid','Awaiting stones','In production','Received','Quality check','Ready','Paid in full','Done','Cancelled'];
 const COLS = [
   {k: 'new', l: 'New', s: ['New request']},
-  {k: 'conf', l: 'Confirmed', s: ['Confirmed','Design approval','Paid']},
-  {k: 'make', l: 'Making', s: ['Deposit paid','Awaiting stones','In production','Quality check']},
+  {k: 'conf', l: 'Confirmed', s: ['Confirmed','Design approval','Paid','Deposit paid','Awaiting stones','In production','Quality check']},   /* Dec 19 (Albert): no Making column; those orders show under Confirmed */
   {k: 'recv', l: 'Received', s: ['Received']},   /* Dec 19 (Albert): pieces received from the supplier */
   {k: 'ready', l: 'Ready', s: ['Ready','Sent','Paid in full']},
   {k: 'done', l: 'Done', s: ['Done']},
   {k: 'off', l: 'Cancelled', s: ['Cancelled']}];
+const ONO = o => (o && o.order_no) || (o && o.id);   /* Dec 20 (Albert): your own order number; the app's number stays for linking */
 const colOf = s => (COLS.find(c => c.s.includes(s)) || COLS[0]).k;
-const dropStatus = (col, kind) => ({new: 'New request', conf: kind === 'custom' ? 'Design approval' : 'Confirmed', make: kind === 'custom' ? 'In production' : null, recv: kind === 'custom' ? 'Received' : null, ready: 'Ready', done: 'Done', off: 'Cancelled'})[col];
+const dropStatus = (col, kind) => ({new: 'New request', conf: kind === 'custom' ? 'Design approval' : 'Confirmed', recv: kind === 'custom' ? 'Received' : null, ready: 'Ready', done: 'Done', off: 'Cancelled'})[col];
 const CUR = {ILS: '₪', USD: '$', GBP: '£'};
 const money = (v, c) => (CUR[c] || '₪') + Math.round(+v || 0).toLocaleString('en-US');
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -70,16 +70,16 @@ const shown = () => O.lines.filter(l => {
 const pill = s => `<span class="obst c-${colOf(s)}">${h(s)}</span>`;
 const waText = (l, o, c) => {
   const nm = (c && c.name || '').split(/\s+/)[0], piece = (l.description || '').replace(/^[A-Z]{2,4}\d+\s*·\s*/, ''), H = heb(c && c.name);
-  const t = {Confirmed: H ? `שלום ${nm}, ההזמנה שלך #${o.id} (${piece}) אושרה. תודה! – אלברט לבר` : `Hi ${nm}, your order #${o.id} (${piece}) is confirmed. Thank you! – Albert Lebar`,
-    Ready: H ? `שלום ${nm}, ההזמנה שלך #${o.id} (${piece}) מוכנה לאיסוף. – אלברט לבר` : `Hi ${nm}, your order #${o.id} (${piece}) is ready for pickup. – Albert Lebar`,
-    Sent: H ? `שלום ${nm}, ההזמנה שלך #${o.id} (${piece}) נשלחה אליך. – אלברט לבר` : `Hi ${nm}, your order #${o.id} (${piece}) has been sent. – Albert Lebar`};
+  const t = {Confirmed: H ? `שלום ${nm}, ההזמנה שלך #${ONO(o)} (${piece}) אושרה. תודה! – אלברט לבר` : `Hi ${nm}, your order #${ONO(o)} (${piece}) is confirmed. Thank you! – Albert Lebar`,
+    Ready: H ? `שלום ${nm}, ההזמנה שלך #${ONO(o)} (${piece}) מוכנה לאיסוף. – אלברט לבר` : `Hi ${nm}, your order #${ONO(o)} (${piece}) is ready for pickup. – Albert Lebar`,
+    Sent: H ? `שלום ${nm}, ההזמנה שלך #${ONO(o)} (${piece}) נשלחה אליך. – אלברט לבר` : `Hi ${nm}, your order #${ONO(o)} (${piece}) has been sent. – Albert Lebar`};
   return t[l.status] || '';
 };
 const card = l => {
   const o = order(l.order_id) || {}, c = cust(o.customer_id), it = item(l.item_id), ph = it && it.photo_path && A().photo(it.photo_path);
   const own = ownerOf(l), late = overdue(l), bal = balance(o), msg = waText(l, o, c), wa = c && waNum(c.phone);
   return `<article class="obc${late ? ' late' : ''}" data-line="${l.id}" draggable="${A().ro() ? 'false' : 'true'}" tabindex="0" aria-label="Order ${o.id} – ${h(c ? c.name : 'No customer')} – ${h(l.status)}">
-   <div class="obc-top"><b dir="auto">${h(c ? c.name : 'No customer')}</b><span class="obno">#${o.id}</span></div>
+   <div class="obc-top"><b dir="auto">${h(c ? c.name : 'No customer')}</b><span class="obno">#${h(ONO(o))}</span></div>
    <div class="obc-mid"><span class="obph">${ph ? `<img src="${h(ph)}" alt="" loading="lazy">` : ICON.gem}</span><div><span class="obds" dir="auto">${h(l.description || (it ? it.name : 'Piece'))}${l.size ? ` · size ${h(l.size)}` : ''}${l.qty > 1 ? ` · ×${l.qty}` : ''}</span><span class="obk">${l.kind === 'custom' ? 'Made to order' : 'From stock'}</span></div></div>
    <div class="obc-bot">${pill(l.status)}${l.due_on ? `<span class="obdue${late ? ' r' : ''}">${late ? 'Overdue · ' : ''}${fmtD(l.due_on)}</span>` : ''}
     ${o.status === 'Done' && bal > 0 ? `<span class="obbal">Balance due ${money(bal, o.currency)}</span>` : ''}
@@ -136,10 +136,10 @@ function openOrder(oid) {
   const render = () => {
     const tot = ls.filter(l => l.status !== 'Cancelled').reduce((a, l) => a + (+l.price || 0) * (+l.qty || 1), 0);
     dlg.innerHTML = `<form method="dialog" class="obform">
-     <div class="obhd"><h2>${o.id ? 'Order #' + o.id : 'New order'}</h2><button type="button" class="obxx" data-close aria-label="Close">×</button></div>
+     <div class="obhd"><h2>${o.id ? 'Order #' + h(ONO(o)) : 'New order'}</h2><button type="button" class="obxx" data-close aria-label="Close">×</button></div>
      <div class="obgrid"><label class="w">Customer <select data-ok="customer_id" required><option value="">Choose a customer…</option>${custs.map(c => `<option value="${c.id}"${c.id === o.customer_id ? ' selected' : ''}>${h(c.name)}</option>`).join('')}</select></label>
       <label>Owner <select data-ok="owner"><option value="">No owner</option>${O.staff.map(s => `<option value="${h(s.email)}"${(o.owner || '') === s.email ? ' selected' : ''}>${h(s.name || s.email)}</option>`).join('')}</select></label>
-      <label>Currency <select data-ok="currency">${['ILS', 'USD', 'GBP'].map(c => `<option${c === o.currency ? ' selected' : ''}>${c}</option>`).join('')}</select></label></div>
+      ${o.id ? `<label>Order No. <input data-ok="order_no" value="${h(o.order_no || '')}" placeholder="${o.id}" maxlength="30" dir="ltr"></label>` : ''}<label>Currency <select data-ok="currency">${['ILS', 'USD', 'GBP'].map(c => `<option${c === o.currency ? ' selected' : ''}>${c}</option>`).join('')}</select></label></div>
      ${req ? `<div class="obreq"><b>From the customer catalogue</b>${req.note ? `<p dir="auto">Note: ${h(req.note)}</p>` : ''}<p>${[req.name, req.phone, req.email].filter(Boolean).map(h).join(' · ')}</p></div>` : ''}
      <h3>Pieces</h3><div class="oblines">${ls.map(lineRow).join('') || '<p class="muted">No pieces yet – add one below.</p>'}</div>
      ${ro ? '' : `<div class="obadd"><input class="obi" id="obFind" list="obItems" placeholder="Add from stock – type a code or name" aria-label="Add a piece from stock"><datalist id="obItems">${(A().allItems() || []).filter(i => !i.deleted_at && (+i.qty || 0) > 0).slice(0, 800).map(i => `<option value="${h(i.sku)} · ${h(i.name || '')}">`).join('')}</datalist>
@@ -179,16 +179,16 @@ function openOrder(oid) {
       window.ALCART.add(ls.map(l => ({item: l.item_id ? (A().allItems() || []).find(i => i.id === l.item_id) : null, description: l.description, qty: l.qty, size: l.size, price: l.price})), o.customer_id, 'orders');
       dlg.close(); A().toast(`${ls.length} piece${ls.length === 1 ? '' : 's'} added to the Cart`); location.hash = '#cart'; return;
     }
-    const sb = A().sb, rec = {customer_id: o.customer_id, owner: o.owner || null, currency: o.currency, deposit: o.deposit || 0, paid: o.paid || 0, notes: o.notes || null};
+    const sb = A().sb, rec = {customer_id: o.customer_id, owner: o.owner || null, currency: o.currency, deposit: o.deposit || 0, paid: o.paid || 0, notes: o.notes || null, ...(o.id ? {order_no: String(o.order_no || '').trim().replace(/^#/, '') || null} : {})};
     let id = o.id;
     if (!id) { const {data, error} = await sb.from('orders').insert({...rec, status: 'New request', description: ls.map(l => l.description).join('; ').slice(0, 300), source: 'app'}).select('id').single(); if (error) { sv.disabled = false; sv.textContent = 'Save order'; er.textContent = ERR(error.message); return; } id = data.id; }
-    else { const {error} = await sb.from('orders').update(rec).eq('id', id); if (error) { sv.disabled = false; sv.textContent = 'Save order'; er.textContent = ERR(error.message); return; } }
+    else { const {error} = await sb.from('orders').update(rec).eq('id', id); if (error) { sv.disabled = false; sv.textContent = 'Save order'; er.textContent = /order_no|duplicate/i.test(error.message) ? 'That order number is already used. Choose another.' : ERR(error.message); return; } }
     for (const l of ls) {
       const row = {kind: l.kind, item_id: l.item_id || null, description: l.description, size: l.size || null, qty: l.qty || 1, price: l.price || 0, status: l.status, due_on: l.due_on || null, owner: l.owner || null};
       const r = l.id ? await sb.from('order_lines').update(row).eq('id', l.id) : await sb.from('order_lines').insert({...row, order_id: id});
       if (r.error) { sv.disabled = false; sv.textContent = 'Save order'; er.textContent = `“${l.description}”: ` + ERR(r.error.message); o.id = id; await refresh(); return; }
     }
-    dlg.close(); A().toast(`Order #${id} saved`); await refresh();
+    dlg.close(); A().toast(`Order #${o.order_no || id} saved`); await refresh();
   };
 }
 
