@@ -666,7 +666,7 @@ const phoneCountry = () => {
   cc.innerHTML = '<span class="phccv"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><select aria-label="Country">' + CLIST.map(o => `<option value="${o.k}">${h(o.n)} (+${o.k})</option>`).join('') + '</select>';
   row.appendChild(cc); row.appendChild(ph);
   const sel = cc.querySelector('select'), lab = cc.querySelector('.phccv');
-  const show = () => { const c = country(ph.value) || 'IL', k = (CLIST.find(o => o.c === c) || {}).k || '972'; sel.value = k; lab.innerHTML = flagHTML('+' + k) + '+' + k; cc.title = (RN ? RN.of(c) : c) + ' (+' + k + ')'; };
+  const show = () => { const c = country(ph.value) || 'IL', k = (CLIST.find(o => o.c === c) || {}).k || '972'; sel.value = k; lab.innerHTML = flagHTML('+' + k) + (ph.value.trim().startsWith('+') ? '' : '+' + k);   /* Dec 23 (Albert): "+82 shows twice" — the number already starts with +82, so the box shows the flag only */ cc.title = (RN ? RN.of(c) : c) + ' (+' + k + ')'; };
   sel.onchange = () => {
     const k = sel.value, v = ph.value.trim(), cur = (CLIST.find(o => o.c === (country(v) || 'IL')) || {}).k || '972';
     let d = v.replace(/\D/g, '');
