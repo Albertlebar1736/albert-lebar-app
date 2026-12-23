@@ -1,0 +1,217 @@
+/* ---------- Business card on Contacts (Albert, Dec 23) ----------
+   Edit contact / New contact → "Business card" box with Front and Back.
+   Tap a side to take a photo or choose a file; ✕ removes it; tap a saved card to see it big.
+   Files go to the private storage bucket "contact-cards" as <contact id>/front.jpg and back.jpg.
+   Only the team members who can see Contacts can open them (storage policies), and only editors can change them.
+   Nothing in the database tables changes.
+   Adding a card photo also reads it and fills the empty contact fields (see readCard below). */
+(() => {
+const B = 'contact-cards', SIDES = [['front', 'Front'], ['back', 'Back']];
+const sb = () => window.ALX && window.ALX.sb;
+const ro = () => !!(window.ALX && window.ALX.ro && window.ALX.ro());
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pend = {};   // side → {file} | {del:true}
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.bzc{display:flex;flex-direction:column;gap:6px}
+.bzc .bzr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bzs{position:relative;border:1.5px dashed #c9c4b8;border-radius:10px;aspect-ratio:1.75/1;background:#faf9f6;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.bzs.has{border-style:solid;border-color:#d9d4c8;background:#fff}
+.bzs img{width:100%;height:100%;object-fit:contain;display:none}
+.bzs.has img{display:block}
+.bzs .bze{display:flex;flex-direction:column;align-items:center;gap:4px;color:#6b6b6b;font:500 12.5px/1.2 Inter,system-ui,sans-serif;text-align:center;padding:6px}
+.bzs .bze b{font:600 22px/1 Inter,system-ui,sans-serif;color:#2F5D3A}
+.bzs.has .bze{display:none}
+.bzs .bzl{position:absolute;left:6px;top:6px;background:rgba(255,255,255,.92);border-radius:6px;padding:2px 7px;font:600 11px/1.4 Inter,system-ui,sans-serif;color:#141414;display:none}
+.bzs.has .bzl{display:block}
+.bzs .bzx{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(20,20,20,.72);color:#fff;font:600 14px/26px Inter,system-ui,sans-serif;text-align:center;cursor:pointer;display:none;padding:0}
+.bzs.has .bzx{display:block}
+.bzs .bzw{position:absolute;inset:auto 0 0 0;background:rgba(255,255,255,.9);font:500 11px/1.6 Inter,system-ui,sans-serif;text-align:center;color:#6b6b6b}
+.bzc input[type=file]{display:none}
+.bzc.ro .bzx{display:none!important}
+.bzc .bzm{color:#6b6b6b;font:500 12.5px/1.4 Inter,system-ui,sans-serif}
+.bzc .bzm.ok{color:#2F5D3A}
+.bzfill{background:#EAF3EC!important}
+.bzbig{position:fixed;inset:0;z-index:9999;background:rgba(15,18,16,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.bzbig img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
+</style>`);
+
+const slot = ([k, l]) => `<div class="bzs" data-bzs="${k}" role="button" tabindex="0" aria-label="${l} of business card">
+  <img alt="${l} of business card"><span class="bzl">${l}</span>
+  <button type="button" class="bzx" data-bzx="${k}" title="Remove ${l.toLowerCase()}" aria-label="Remove ${l.toLowerCase()}">✕</button>
+  <span class="bze"><b>+</b>${l}<small>photo or file</small></span>
+  <input type="file" accept="image/*" data-bzf="${k}"></div>`;
+
+const html = row => {
+  pend = {};
+  const id = row && row.id ? row.id : '';
+  if (id) setTimeout(() => fill(id), 0);
+  return `<div class="f w bzc${ro() ? ' ro' : ''}" id="bzBox" data-id="${esc(id)}"><span>Business card</span><div class="bzr">${SIDES.map(slot).join('')}</div></div>`;
+};
+
+const setImg = (k, src) => {
+  const s = document.querySelector(`#bzBox [data-bzs="${k}"]`); if (!s) return;
+  const im = s.querySelector('img');
+  if (src) { im.src = src; s.classList.add('has'); } else { im.removeAttribute('src'); s.classList.remove('has'); }
+};
+
+async function fill(id) {
+  const box = document.getElementById('bzBox'); if (!box || box.dataset.id !== String(id) || !sb()) return;
+  const {data, error} = await sb().storage.from(B).list(String(id), {limit: 20});
+  if (error || !data) return;
+  for (const [k] of SIDES) {
+    const f = data.find(x => x.name.split('.')[0] === k); if (!f || pend[k]) continue;
+    const {data: u} = await sb().storage.from(B).createSignedUrl(`${id}/${f.name}`, 3600);
+    if (u && u.signedUrl && document.getElementById('bzBox') === box && !pend[k]) setImg(k, u.signedUrl);
+  }
+}
+
+/* phone photos are big: make them a JPG up to 1800 px before upload */
+const shrink = file => new Promise(res => {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
+  const im = new Image(), url = URL.createObjectURL(file);
+  im.onload = () => {
+    const m = 1800, r = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    c.toBlob(b => res(b || file), 'image/jpeg', 0.88);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); res(file); };
+  im.src = url;
+});
+
+
+/* ---------- Read the card (Albert, Dec 23): "when add card automatic all information goes to the field" ----------
+   When a card photo is added, the text on it is read in the browser (Tesseract, English + Hebrew, loaded only when needed)
+   and Name, Phone, Email and City are filled in — only fields that are still empty, nothing typed is replaced.
+   Company, job title and website go into Notes when Notes is empty. Nothing is saved until Save. */
+const TJS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let tjs = null, worker = null;
+const loadT = () => tjs || (tjs = new Promise((ok, no) => { if (window.Tesseract) return ok(); const sc = document.createElement('script'); sc.src = TJS; sc.onload = ok; sc.onerror = () => { tjs = null; no(new Error('could not load the card reader')); }; document.head.appendChild(sc); }));
+const getW = async () => { await loadT(); if (!worker) worker = await window.Tesseract.createWorker(['eng', 'heb']); return worker; };
+
+const CITIES = [['Ramat Gan','רמת גן'],['Tel Aviv','תל אביב'],['Jerusalem','ירושלים'],['Haifa','חיפה'],['Bnei Brak','בני ברק'],['Petah Tikva','פתח תקווה','פתח תקוה'],['Givatayim','גבעתיים'],['Holon','חולון'],['Bat Yam','בת ים'],['Rishon LeZion','ראשון לציון'],['Netanya','נתניה'],['Herzliya','הרצליה'],["Ra'anana",'רעננה','Raanana'],['Kfar Saba','כפר סבא'],['Hod Hasharon','הוד השרון'],['Ashdod','אשדוד'],['Ashkelon','אשקלון'],['Beer Sheva','באר שבע','Beersheba'],['Rehovot','רחובות'],['Modiin','מודיעין'],['Eilat','אילת'],['Nazareth','נצרת'],['Or Yehuda','אור יהודה'],['Kiryat Ono','קריית אונו'],['Rosh HaAyin','ראש העין'],['Yavne','יבנה'],['Lod','לוד'],['Ramla','רמלה'],['Nahariya','נהריה'],['Afula','עפולה'],['Tiberias','טבריה'],['Antwerp','אנטוורפן'],['New York'],['London'],['Dubai'],['Mumbai'],['Hong Kong'],['Paris'],['Geneva'],['Milan']];
+const COMPANY = /\b(ltd|limited|inc|llc|gmbh|co\.|corp|company|group|jewel|jewell?ery|diamonds?|gold|gems?|studio)\b|בע["״ ]?מ|יהלומים|תכשיטים|זהב/i;
+const TITLE = /\b(ceo|cto|cfo|coo|founder|owner|manager|director|sales|designer|partner|president|vp|head|marketing|representative|agent)\b|מנכ["״ ]?ל|מנהל|מנהלת|בעלים|מעצב|מעצבת|שותף|סמנכ["״ ]?ל|נציג|מכירות/i;
+const WEB = /\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|co\.il|net|org|io|il|biz|info|co|shop|store)(?:\/\S*)?\b/i;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
+
+function parse(text, lines) {
+  const out = {}, rest = [];
+  const L = (lines && lines.length ? lines : String(text).split(/\n/).map(t => ({text: t, h: 0})))
+    .map(l => ({t: String(l.text || '').replace(/[|_~`"“”]+/g, ' ').replace(/\s+/g, ' ').trim(), h: l.h || 0})).filter(l => l.t.length > 1);
+  const all = L.map(l => l.t).join('\n');
+  const em = all.match(EMAIL); if (em) out.email = em[0].replace(/[.,;]+$/, '').toLowerCase();
+  /* phones: +972 / 0 / international, 9–13 digits; a mobile (05x) first */
+  const ph = [];
+  for (const l of L) {
+    if (EMAIL.test(l.t)) continue;
+    for (const m of l.t.matchAll(/(\+?\d[\d\s().\-\/]{7,18}\d)/g)) {
+      const raw = m[1].trim(), d = raw.replace(/\D/g, '');
+      if (d.length < 9 || d.length > 13) continue;
+      const fax = /fax|פקס/i.test(l.t.slice(0, m.index + 6));
+      const mob = /^(05\d|9725\d)/.test(d);
+      ph.push({raw: raw.replace(/\s{2,}/g, ' '), score: (mob ? 2 : 1) - (fax ? 3 : 0)});
+    }
+  }
+  ph.sort((a, b) => b.score - a.score); if (ph.length && ph[0].score > 0) out.phone = ph[0].raw;
+  if (out.phone) { const d = out.phone.replace(/\D/g, '');   // the form has its own +972 box: an Israeli number goes in as 05x-xxx-xxxx
+    const loc = /^972\d{8,9}$/.test(d) ? '0' + d.slice(3) : /^0\d{8,9}$/.test(d) ? d : null;
+    if (loc) out.phone = loc.length === 10 ? `${loc.slice(0, 3)}-${loc.slice(3, 6)}-${loc.slice(6)}` : `${loc.slice(0, 2)}-${loc.slice(2, 5)}-${loc.slice(5)}`; }
+  /* city: from the address line */
+  for (const c of CITIES) { if (c.some(n => all.toLowerCase().includes(n.toLowerCase()))) { out.city = c[0]; break; } }
+  /* company, title, website */
+  const web = L.map(l => (l.t.replace(EMAIL, ' ').match(WEB) || [])[0]).find(w => w);
+  const comp = L.find(l => COMPANY.test(l.t) && !EMAIL.test(l.t) && !/\d{4,}/.test(l.t));
+  const titl = L.find(l => TITLE.test(l.t) && l !== comp && !/\d{3,}/.test(l.t));
+  /* name: 2–4 words of letters only, not company / title / address; the biggest text wins */
+  const cand = L.filter(l => l !== comp && l !== titl && !/[\d@:]/.test(l.t) && !WEB.test(l.t) && !COMPANY.test(l.t) && !TITLE.test(l.t)
+    && /^[A-Za-z\u0590-\u05FF'’.\- ]+$/.test(l.t) && l.t.split(' ').length >= 2 && l.t.split(' ').length <= 4 && l.t.length <= 34
+    && !CITIES.some(c => c.some(n => l.t.toLowerCase().includes(n.toLowerCase()))));
+  cand.sort((a, b) => b.h - a.h);
+  if (cand.length) out.name = cand[0].t.replace(/\b([a-z])([a-z]*)\b/g, (m, a, b) => m === m.toUpperCase() ? m : a.toUpperCase() + b);
+  if (out.name && out.name === out.name.toUpperCase() && /[A-Z]/.test(out.name)) out.name = out.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  const heq = t => t.replace(/בע ?מ(?=$|[\s.,])/g, 'בע"מ').replace(/(סמנכ|מנכ) ?ל/g, '$1"ל');
+  if (comp) rest.push('Company: ' + heq(comp.t));
+  if (titl) rest.push('Title: ' + heq(titl.t));
+  if (web) rest.push('Website: ' + web);
+  if (rest.length) out.notes = rest.join('\n');
+  return out;
+}
+
+const NAMES = {name: 'Name', phone: 'Phone', email: 'Email', city: 'City', notes: 'Notes'};
+const say = (msg, ok) => { const box = document.getElementById('bzBox'); if (!box) return; let m = box.querySelector('.bzm'); if (!m) { m = document.createElement('small'); m.className = 'bzm'; box.appendChild(m); } m.textContent = msg; m.classList.toggle('ok', !!ok); m.hidden = !msg; };
+
+async function readCard(file) {
+  const box = document.getElementById('bzBox'); if (!box || ro()) return;
+  say('Reading the card…');
+  try {
+    const w = await getW();
+    const {data} = await w.recognize(file);
+    if (document.getElementById('bzBox') !== box) return;
+    const lines = (data.lines || []).map(l => ({text: l.text, h: l.bbox ? l.bbox.y1 - l.bbox.y0 : 0}));
+    const got = parse(data.text || '', lines), done = [];
+    for (const k of Object.keys(NAMES)) {
+      const el = document.getElementById('f_' + k); if (!el || !got[k]) continue;
+      if (String(el.value || '').trim()) continue;   // never replace what is already there
+      el.value = got[k]; el.dispatchEvent(new Event('input', {bubbles: true})); el.classList.add('bzfill'); done.push(NAMES[k]);
+    }
+    say(done.length ? `Filled from the card: ${done.join(', ')}. Please check before Save.` : 'Read the card — nothing new to fill (fields already have details, or the text was not clear).', done.length);
+  } catch (err) { say('Could not read the card: ' + (err && err.message || err)); }
+}
+
+async function save(id) {
+  const ks = Object.keys(pend); if (!ks.length || !sb()) return null;
+  const st = sb().storage.from(B);
+  const {data: have} = await st.list(String(id), {limit: 20});
+  const old = k => (have || []).filter(x => x.name.split('.')[0] === k).map(x => `${id}/${x.name}`);
+  for (const k of ks) {
+    const p = pend[k];
+    if (p.file) {
+      const blob = await shrink(p.file), jpg = blob.type === 'image/jpeg';
+      const ext = jpg ? 'jpg' : ((p.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg');
+      const path = `${id}/${k}.${ext}`, gone = old(k).filter(x => x !== path);
+      const {error} = await st.upload(path, blob, {contentType: blob.type || p.file.type || 'image/jpeg', upsert: true});
+      if (error) return 'Business card upload failed: ' + error.message;
+      if (gone.length) await st.remove(gone);
+    } else if (p.del) {
+      const gone = old(k); if (gone.length) { const {error} = await st.remove(gone); if (error) return 'Could not remove the business card: ' + error.message; }
+    }
+  }
+  pend = {};
+  return null;
+}
+
+/* contact deleted → its card photos go too */
+async function purge(id) {
+  if (!sb() || !id) return;
+  const st = sb().storage.from(B), {data} = await st.list(String(id), {limit: 20});
+  if (data && data.length) await st.remove(data.map(x => `${id}/${x.name}`));
+}
+
+document.addEventListener('click', e => {
+  const x = e.target.closest('#bzBox [data-bzx]');
+  if (x) { e.preventDefault(); e.stopPropagation(); const k = x.dataset.bzx; pend[k] = {del: true}; setImg(k, null); return; }
+  const s = e.target.closest('#bzBox [data-bzs]'); if (!s) return;
+  const k = s.dataset.bzs, im = s.querySelector('img');
+  if (s.classList.contains('has') && (ro() || e.target === im)) {   // a saved card → see it big
+    const d = document.createElement('div'); d.className = 'bzbig'; d.innerHTML = `<img src="${esc(im.src)}" alt="">`;
+    d.onclick = () => d.remove(); (s.closest('dialog') || document.body).appendChild(d); return;
+  }
+  if (ro()) return;
+  s.querySelector('[data-bzf]').click();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { const d = document.querySelector('.bzbig'); if (d) { e.preventDefault(); d.remove(); return; } }
+  const s = e.target.closest && e.target.closest('#bzBox [data-bzs]'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); s.click(); }
+});
+document.addEventListener('change', e => {
+  const f = e.target.closest('#bzBox [data-bzf]'); if (!f || !f.files || !f.files[0]) return;
+  const k = f.dataset.bzf, file = f.files[0];
+  pend[k] = {file}; setImg(k, URL.createObjectURL(file)); f.value = '';
+  readCard(file);
+});
+
+window.BIZ = Object.freeze({html, save, purge, parse});
+})();

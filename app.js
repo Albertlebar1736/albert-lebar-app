@@ -131,8 +131,8 @@ const E = {
   {k:'moved_on',l:'Date',t:'date',def:todayStr},{k:'direction',l:'In / out',t:'select',o:['In','Out'],req:1},
   {k:'item',l:'Item or material',req:1},{k:'qty',l:'Quantity',req:1},{k:'reason',l:'Reason',w:1}]},
  customers: {name:'contact', order:'name', fields:[
-  {k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
-  {k:'sizes',l:'Sizes',w:1},{k:'lists',l:'Categories',t:'lists'},{k:'notes',l:'Notes',t:'area'}]},   /* Dec 14: one box = Customer type + Categories */
+  {k:'bizcard',l:'Business card',t:'bizcard',w:1},{k:'name',l:'Name',req:1},{k:'phone',l:'Phone'},{k:'email',l:'Email',t:'email'},{k:'city',l:'City'},
+  {k:'sizes',l:'Sizes',w:1},{k:'lists',l:'Categories',t:'lists'},{k:'notes',l:'Notes',t:'area'}]},   /* Dec 23 (Albert): business card front + back (bizcard.js) */   /* Dec 14: one box = Customer type + Categories */
  /* Dec 13 (Albert): "+ Add a list" on Contacts; a contact can be in several lists */
  contact_lists: {name:'category', order:'name', fields:[{k:'name',l:'Category name',req:1}]},
  suppliers: {name:'supplier', order:'name', fields:[
@@ -220,6 +220,7 @@ function fieldHtml(f, v, row, isNew) {
      <div class="ccr"><span class="ccl">Customer type <em class="cch2">tick one or more</em></span><div class="ctseg" id="f_ctype" data-v="${esc(ct)}" data-orig="${esc(ct0)}" role="group" aria-label="Customer type">${seg('Private', 'p', 'P · Private')}${seg('Wholesale', 'w', 'W · Wholesale')}${seg('Customer', 'c', 'C · Customer')}${seg('Supplier', 's', 'S · Supplier')}${seg('Family', 'f', 'F · Family')}${seg('IDB', 'i', 'I.D.B')}${seg('LDB', 'l', 'L.D.B')}</div></div>
      <div class="ccr"><span class="ccl">Categories <em class="ccn"${n ? '' : ' hidden'}>${n} selected</em></span><div class="lsel" id="${id}">${L.map(l => catChip(l.name, have.includes(l.name))).join('')}<span class="ccbrk" aria-hidden="true"></span><button type="button" class="ladd ccbtn" data-ladd><b aria-hidden="true">+</b>New<span class="ccw"> category</span></button><button type="button" class="ladd ccbtn cced" data-catedit aria-pressed="false"${L.length ? '' : ' hidden'}><b aria-hidden="true">✎</b>Edit<span class="ccw"> categories</span></button></div></div></div>`;
   }
+  if (f.t === 'bizcard') return window.BIZ ? window.BIZ.html(row) : '';   /* Dec 23: business card box, files in storage only */
   if (f.t === 'photo') return `<label class="f${w}"><span>${f.l}</span>${v && PHOTO[v] ? `<img class="pv" src="${esc(PHOTO[v])}" alt="">` : ''}<input id="${id}" type="file" accept="image/*"><small class="muted">${v ? 'Choose a file to replace the current photo.' : 'JPG or PNG.'}</small></label>`;
   let input;
   if (f.t === 'select') input = `<select id="${id}"${req}>${f.req ? '' : '<option value=""></option>'}${f.o.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(/^\d+k$/.test(o) ? o.toUpperCase() : o)}</option>`).join('')}</select>`;   // Dec 13: 18K in the lists, value stays 18k
@@ -373,12 +374,14 @@ function openForm(t, row, preset) {
     if ($('#fDel').dataset.sure !== '1') { $('#fDel').dataset.sure = '1'; $('#fDel').textContent = 'Click again to delete'; return; }
     const {error} = t === 'items' ? await sb.from(t).update({deleted_at: new Date().toISOString()}).eq(key, row[key]) : await sb.from(t).delete().eq(key, row[key]);
     if (error) { $('#fErr').textContent = error.message; return; }
+    if (t === 'customers' && window.BIZ) window.BIZ.purge(row[key]).catch(() => {});
     dlg.close(); toast(t === 'items' ? 'Moved to Recently Deleted' : 'Deleted'); await load(t); show();
   };
   f.onsubmit = async e => {
     e.preventDefault();
     const rec = {};
     for (const x of c.fields) {
+      if (x.t === 'bizcard') continue;   // saved after the contact (bizcard.js)
       const el = $('#f_' + x.k);
       if (x.t === 'photo') {
         const file = el.files && el.files[0];
@@ -404,9 +407,12 @@ function openForm(t, row, preset) {
       rec[x.k] = v;
     }
     ['qty','total','paid','balance','cost','price','weight_g','on_hand'].forEach(k => { if (k in rec && rec[k] === null) rec[k] = 0; });
-    const q = isNew ? sb.from(t).insert(rec) : sb.from(t).update(rec).eq(key, row[key]);
-    const {error} = await q;
+    const biz = t === 'customers' && window.BIZ;
+    const q = isNew ? (biz ? sb.from(t).insert(rec).select(key) : sb.from(t).insert(rec)) : sb.from(t).update(rec).eq(key, row[key]);
+    const {data: got, error} = await q;
     if (error) { $('#fErr').textContent = error.message; return; }
+    if (biz) { const cid = isNew ? (got && got[0] && got[0][key]) : row[key];
+      if (cid) { $('#fErr').textContent = 'Saving business card…'; const be = await window.BIZ.save(cid); $('#fErr').textContent = ''; if (be) { $('#fErr').textContent = be; await load(t); return; } } }
     dlg.close(); toast('Saved'); await load(t); show();
   };
 }
