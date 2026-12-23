@@ -418,7 +418,7 @@ async function printLabel(r, it) {
       <div class="zoom" style="width:${W}px;height:${H}px;margin-top:${fold ? 14 : 0}px"><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>${fold ? '<span class="fold" aria-hidden="true"></span><span class="fl" aria-hidden="true">fold</span>' : ''}</div>
       ${fold ? `<div class="sides" style="width:${W}px"><span>Side A · 22 mm · barcode</span><span>Side B · 22 mm · details</span></div>
       <div class="rp"><span>Real proportions</span><span class="real" style="width:${z.w * px}px;height:${z.h * px}px"><span style="display:block">${k.body(svg)}</span><span class="fold" aria-hidden="true"></span></span><span>44 × 11 mm, folds at 22 mm</span></div>` : ''}
-      <p class="note"><b>Print to Zebra</b> sends the tag straight to the ZD421 (needs the free Zebra Browser Print app on this computer). <b>Print window</b> uses the normal print window: set ${z.w} × ${z.h} mm in the Zebra driver and choose Margins: None, Scale: 100%.</p>`;
+      <p class="note"><b>Print to Zebra</b> sends the tag straight to the ZD421 (needs the free Zebra Browser Print app on this computer). <b>Print window</b> opens the tag in a small window: choose <b>ZDesigner ZD421</b> as the printer (Chrome remembers it), Margins: None, and untick Headers and footers.</p>`;
   };
   sel.onchange = draw; wi.oninput = draw; hi.oninput = draw;
   lblDlg.querySelectorAll('[data-o]').forEach(c => c.onchange = () => { o[c.dataset.o] = c.checked; keepOpts(o); draw(); });
@@ -441,11 +441,22 @@ async function printLabel(r, it) {
     const k = parts(z), n = o.copies;
     const pages = Array.from({length: n}, (_, i) => `<div class="pg"${i < n - 1 ? ' style="break-after:page;page-break-after:always"' : ''}>${k.body(svg)}</div>`).join('');
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(code)}</title><style>@page{size:${z.w}mm ${z.h}mm;margin:0}html,body{margin:0;padding:0}.pg{width:${z.w}mm;height:${z.h}mm;overflow:hidden}${k.css}</style></head><body>${pages}</body></html>`;
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    document.body.appendChild(f);
-    f.srcdoc = html;
-    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+    /* Dec 23 (Albert): "is not print it good" — printed from a hidden frame, Chrome ignored the 44 × 11 mm page size and
+       printed its own date/title header on the stickers. The tag now opens in its own small window: Chrome takes the paper
+       size from the tag itself (no Paper size to pick) and, with no margins, has no room for headers. The frame stays as a fallback. */
+    const w = window.open('', 'al_tag', 'popup,width=520,height=360');
+    if (w && w.document) {
+      w.document.open(); w.document.write(html.replace(/<title>[^<]*<\/title>/, '<title> </title>')); w.document.close();
+      const go = () => { try { w.focus(); w.print(); } catch (e) {} };
+      w.onafterprint = () => setTimeout(() => { try { w.close(); } catch (e) {} }, 300);
+      if (w.document.readyState === 'complete') setTimeout(go, 250); else w.onload = () => setTimeout(go, 250);
+    } else {
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      document.body.appendChild(f);
+      f.srcdoc = html;
+      f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+    }
     lblDlg.close();
   };
   lblDlg.showModal();
