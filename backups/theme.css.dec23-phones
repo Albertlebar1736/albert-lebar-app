@@ -1,0 +1,586 @@
+/* Colours of the management app. Change here only. */
+/* Albert, Dec 5: light green #f5fff7 only for the top band (header, tabs, page title); content area white */
+:root{--bg:#fff;--band:#f5fff7;--card:#fff;--panel:#e7f2e2;--line:#d8e8d1;--mute:#5d6b5a}
+#appScreen>header{background:var(--band)}
+main{padding-top:0}
+.kick,.crumb,.phead{background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+.kick,.crumb{margin:0;padding:12px 0 14px}
+.phead{padding-bottom:22px;margin-bottom:0}.phead+*{margin-top:26px!important}
+/* Hidden at Albert's request (Dec 5): Recently Deleted button */
+a.btn[href="#deleted"]{display:none}
+/* Dashboard heading per Albert's screenshot (Dec 5) */
+.kick{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+/* Send iPhone / Android App buttons, next to the Dashboard title */
+.phead>div:has(.sendapps){display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.sendapps{display:flex;gap:16px;flex-wrap:wrap}.sendapps .btn{min-height:52px;padding:0 24px;font-size:16px}
+/* Frozen top band (Albert, Dec 5): header + tabs + breadcrumb + page title stay on screen while content scrolls.
+   Offsets are measured by freeze.js. Phone too (Dec 7), compact version at the end of this file. */
+#appScreen>header{position:sticky;top:0;z-index:40}
+#view>.kick,#view>.crumb,#view>.phead{position:sticky;z-index:35}
+#view>.phead{clip-path:inset(0 -100vmax -12px);box-shadow:0 0 0 100vmax var(--band),0 8px 10px -8px rgba(0,0,0,.12)}
+/* Product window: SKU narrow next to Name; locked in Edit product (Albert, Dec 7) */
+#dlgForm:has(#f_sku){grid-template-columns:repeat(6,minmax(0,1fr))}
+#dlgForm:has(#f_sku)>*{grid-column:span 3}
+#dlgForm:has(#f_sku)>label:has(#f_sku){grid-column:span 2}
+#dlgForm:has(#f_sku)>label:has(#f_name){grid-column:span 4}
+#dlgForm:has(#f_sku)>:is(h2,.w,.rfid,.dact,.err){grid-column:1/-1}
+@media(max-width:600px){#dlgForm:has(#f_sku)>*:not(label:has(#f_sku)):not(label:has(#f_name)){grid-column:1/-1}}
+/* Thin line under the window title (Edit product / New product) (Albert, Dec 13) */
+#dlgForm:has(#f_sku)>h2{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:0}
+/* Internal reference, Category and Metal on one line, phone too (Albert, Dec 13) */
+#dlgForm:has(#f_sku)>label:is(:has(#f_catalogue),:has(#f_category),:has(#f_karat)){grid-column:span 2!important;align-self:end}
+@media(min-width:601px){#dlgForm:has(#f_sku)>label:is(:has(#f_color),:has(#f_weight_g),:has(#f_size)){grid-column:span 2!important}}   /* Colour, Weight, Size then fill the next line */
+@media(max-width:600px){#dlgForm:has(#f_sku)>label:is(:has(#f_catalogue),:has(#f_category),:has(#f_karat)) select{padding-left:8px;padding-right:4px}}
+#f_sku[readonly]{background:var(--panel);color:var(--mute);cursor:not-allowed}
+#f_sku[readonly]:focus-visible{outline:none}
+/* One primary button style, same as "+ New Product" (Albert, Dec 7) */
+.btn.pri,#dlgForm .tb.sv{background:#2F5D3A;border:1px solid #2F5D3A;color:#fff;font:600 15px/1.2 Inter,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:8px}
+.btn.pri:hover,#dlgForm .tb.sv:hover{background:#264D30;border-color:#264D30}
+.btn.pri:disabled,#dlgForm .tb.sv:disabled{opacity:.4;cursor:not-allowed}
+/* Only one primary per screen: these extra ones look secondary */
+.card h2 .btn.pri,#ctWa.btn.pri,#waGo.btn.pri{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:400}
+.card h2 .btn.pri:hover,#ctWa.btn.pri:hover,#waGo.btn.pri:hover{background:var(--panel);border-color:var(--line)}
+/* Page headers (Albert, Dec 7): logo lined up with the page content; all 10 tabs fit at ~1280; Inventory on phones: title first */
+header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+@media(max-width:1500px){.tab{padding:0 13px;gap:7px}} /* Dec 12: 1400 -> 1500 so the To Do List tab still fits at 1440 with the BOM tab */
+@media(max-width:600px){
+ #view>.phead:has(.invbar){flex-direction:column;align-items:stretch}
+ .phead .pacts:has(.invbar){margin-left:0!important;width:100%}
+}
+/* Phone (Albert, Dec 7): whole top band stays on screen, so it is made compact to leave room for the content */
+@media(max-width:600px){
+ header .wrap.top{padding-top:10px;padding-bottom:8px;gap:8px 10px}
+ header .brand{gap:10px}header .brand svg{width:34px;height:34px}header .wm{font-size:18px}
+ header .acts{gap:6px}header .acts .btn{min-height:36px;min-width:36px;padding:0 8px}
+ header .rates{gap:14px;flex-wrap:nowrap}header .rate.g{padding-left:14px}
+ header .rate small{font-size:11px}header .rate b{font-size:15px}header .rate small[id]{display:none}
+ #tabs .tab{min-height:40px}
+ #view>.kick,#view>.crumb{padding:6px 0 4px;font-size:12px}
+ #view>.phead{padding-bottom:12px;gap:8px}
+ #view>.phead h1{font-size:30px;line-height:1.1;margin:0}
+ #view>.phead p{font-size:13px;margin:2px 0 0}
+ #view .phead .pacts .invbar{gap:6px 8px}
+ #view .phead .pacts .invbar .fl{font-size:11px;gap:2px}
+ #view .phead .pacts .invbar :is(input,select){min-height:36px;padding-top:4px;padding-bottom:4px}
+ #view .phead .pacts .invbar .ib .btn{min-height:40px}
+ #view>.phead .btn{min-height:40px}
+}
+@media(max-width:600px){
+ #view .phead .pacts .invbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #view .phead .pacts .invbar .sq{grid-column:1/4}.phead .pacts .invbar .ib{grid-column:4/5}
+ #view .phead .pacts .invbar .ib .btn{padding:0 6px;font-size:13px;width:100%}
+ #view .phead .pacts .invbar .ib{margin-left:0}
+ #view .phead .pacts .invbar .fl:not(.sq) select{padding-left:6px;padding-right:2px;font-size:13px}
+ #view .phead .pacts .invbar .fl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:600px){#view>.phead .sendapps{flex-wrap:nowrap;gap:8px}#view>.phead .sendapps .btn{min-height:40px;padding:0 12px;font-size:14px}#view>.phead>div:has(.sendapps){gap:10px}}
+/* Contacts: list chips in the contact window (Albert, Dec 13) */
+.lsel{display:flex;flex-wrap:wrap;gap:8px}
+.lchk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--card);cursor:pointer;font-size:15px}
+.lchk input{accent-color:var(--green);width:16px;height:16px;margin:0}
+.lchk:has(input:checked){border-color:var(--green);background:#eef6ef}
+.lsel .ladd{border:1px dashed var(--green);border-radius:999px;padding:6px 12px;background:none;color:var(--green);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.lsel .lnew{display:inline-flex;gap:6px;align-items:center}.lsel .lnew input{min-height:36px;width:150px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px}
+/* Product window wider on the computer, so Items fits without scrolling sideways (Albert, Dec 13) */
+@media(min-width:1000px){#dlg:has(#f_sku){width:min(1100px,92vw)}}
+/* Scrap box edit button and window (Albert, Dec 13) */
+.kpi small .kedit{border:0;background:none;cursor:pointer;color:var(--green);font-size:15px;padding:0 4px;margin-left:4px}
+#scrapDlg{width:min(860px,94vw)}#scrapDlg .scf{padding:22px;display:grid;gap:14px}#scrapDlg h2{margin:0}#scrapDlg .err{color:#B03A2E;margin:0;min-height:1em}
+#scrapDlg .sch{display:flex;align-items:center;justify-content:space-between}#scrapDlg .dx{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--card);font-size:22px;cursor:pointer}
+#scrapDlg .scb{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--mute)}#scrapDlg .scb b{color:var(--ink);font-size:20px;margin-left:6px}
+#scrapDlg .sca{display:grid;grid-template-columns:140px 90px 90px 100px 110px 1fr auto;gap:10px;align-items:end}#scrapDlg .sca label{display:grid;gap:4px;font-size:13px;color:var(--mute)}#scrapDlg .sca input,#scrapDlg .sca select{min-height:44px}#scrapDlg .sca .btn{min-height:44px;padding:0 18px}
+@media(max-width:700px){#scrapDlg .sca{grid-template-columns:1fr 1fr}#scrapDlg .sca .wide,#scrapDlg .sca .btn{grid-column:1/-1}}
+#scrapDlg .scl{max-height:340px;overflow:auto}#scrapDlg table{width:100%;border-collapse:collapse;font-size:15px}#scrapDlg th,#scrapDlg td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}#scrapDlg td.n,#scrapDlg th.n{text-align:right}
+#scrapDlg .pill.pi{background:#E7F2E8;color:#2F5D3A}#scrapDlg .pill.po{background:#F7E6E3;color:#B03A2E}#scrapDlg .ldel{border:0;background:none;font-size:20px;color:#B03A2E;cursor:pointer}
+#scrapDlg .sca label{min-width:0}#scrapDlg .sca .flatpickr-wrapper{width:100%;display:block}#scrapDlg .sca input,#scrapDlg .sca select{width:100%;box-sizing:border-box;min-width:0}
+@media(max-width:700px){#scrapDlg .scl td,#scrapDlg .scl th{font-size:14px;padding:8px 4px}}
+/* Scrap box: one bold line per karat, sized so two lines fit the box height (Albert, Dec 13) */
+.kpi .sclines{display:grid;gap:2px;margin:2px 0}
+.kpi .sclines b{font-size:clamp(16px,1.6vw,21px);line-height:1.2;font-weight:600;color:var(--ink)}
+.kpi.kscrap span:empty::before{content:"\00a0"}
+/* Scrap box: Pure (24K content) line under the karat lines (Albert, Dec 13) */
+.kpi .sclines{gap:0}
+.kpi .sclines b{font-size:clamp(15px,1.45vw,19px)}
+.kpi .sclines b,.kpi .sclines b.scpure,.kpi .sclines b.scsil{font-size:clamp(15px,1.4vw,18px);line-height:1.12;font-weight:600}
+/* Dashboard: eye button to hide a box, "Show hidden boxes" link (Albert, Dec 13) */
+.kpi small .khide{border:0;background:none;cursor:pointer;color:var(--muted,#8a948c);padding:0 2px;margin:-4px 0 -4px 6px;line-height:0;vertical-align:middle;opacity:.7}
+.kpi small .khide:hover{opacity:1;color:var(--green)}
+.kshow{margin-top:8px}
+.kshow:empty{display:none}
+.kshow .kshowb{border:0;background:none;cursor:pointer;color:var(--green);font:inherit;font-size:13px;padding:2px 0;text-decoration:underline}
+/* ---------- Contacts as cards (Albert, Dec 14: "Contacts option B - cards") ---------- */
+.btn.cout{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.btn.cout:hover{background:#f3f8f1}
+.ckpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:4px 0 22px}
+.ckpis .ck{background:#fff;border:1px solid #E3E6DA;border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ckpis .ck small{font-size:13px;color:var(--mute)}
+.ckpis .ck b{font:600 34px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--ink)}
+.ckpis .ck b.g{color:#2F5D3A}.ckpis .ck b.bl{color:#3F6E8C}
+.ckpis .ck span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:8px 0 16px;overflow-x:auto}
+.ctabs button{border:0;background:none;padding:10px 0 12px;font:inherit;font-size:15px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.ctabs button span{font-size:12px;background:#eef1ea;color:var(--mute);border-radius:999px;padding:1px 8px}
+.ctabs button.on{font-weight:600;color:var(--ink);border-bottom-color:var(--green)}
+.ctabs button.on span{background:var(--green);color:#fff}
+.cfrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.cfrow #cq{flex:1 1 280px;min-height:46px}
+.cfrow .cdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 4px 0 12px;min-height:46px;font-size:14px;color:var(--mute)}
+.cfrow .cdd select{border:0;background:transparent;min-height:44px;font:inherit;color:var(--ink);padding:0 8px 0 0;min-width:0}
+.cvsw{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.cvsw button{border:0;background:#fff;padding:0 14px;min-height:44px;font:inherit;font-size:14px;color:var(--mute);cursor:pointer}
+.cvsw button.on{background:var(--green);color:#fff;font-weight:600}
+.ccards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.ccard{background:#fff;border:1px solid #E3E6DA;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px;cursor:pointer;min-width:0;text-align:left}
+.ccard:hover{border-color:#cfd9c7;box-shadow:0 4px 14px rgba(40,60,40,.06)}
+.cctop{display:flex;align-items:center;gap:12px;min-width:0}
+.cav{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:17px;flex:none}
+.cav.p{background:#EAF3EC;color:#2F5D3A}.cav.w{background:#E7EFF4;color:#3F6E8C}
+.ccn{display:flex;flex-direction:column;min-width:0;flex:1}
+.ccn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccn small{font-size:12px;color:var(--mute)}
+.ccb{width:30px;height:30px;flex:none}
+.ccd{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}
+.ccd dt{color:var(--mute)}.ccd dd{margin:0;color:var(--ink);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpill{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:#f1f2ee;color:var(--mute)}
+.cpill.on{background:#EAF3EC;color:#2F5D3A;font-weight:600}
+.ccbtns{display:flex;gap:8px;border-top:1px solid #EEF0E8;padding-top:14px;margin-top:auto}
+.ccbtns .btn{flex:1 1 auto;justify-content:center;display:inline-flex;align-items:center;gap:6px;min-height:38px;font-size:13px;white-space:nowrap;padding:0 10px}
+.ccbtns .ccwa{background:var(--green);color:#fff;border-color:var(--green)}
+.ccbtns .ccwa[disabled]{opacity:.45}
+.ccbtns .ccedit{flex:0 0 38px;padding:0}
+.ccadd{border:1.5px dashed var(--green);background:#fbfdf9;color:var(--green);font:inherit;font-weight:600;font-size:16px;align-items:center;justify-content:center;min-height:220px}
+@media(max-width:1100px){.ckpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ccards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.ckpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ckpis .ck:first-child{grid-column:1/-1}.ccards{grid-template-columns:minmax(0,1fr)}.cvsw{margin-left:0}.cfrow .cdd{flex:1 1 calc(50% - 10px)}.cfrow .cdd select{flex:1}.ctabs{gap:18px}}
+.ctabs button{flex:none}
+.ccbtns a.btn{color:var(--ink);text-decoration:none}.ccbtns a.btn.ccwa{color:#fff}
+.cfrow #cq{border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff;font:inherit;font-size:15px}
+@media(max-width:640px){.ccadd{min-height:84px}}
+/* Contact card: View (eye) next to the name, read-only contact window (Dec 14) */
+.ccview{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ccview:hover{border-color:var(--green);color:var(--green)}
+#cvDlg{width:min(760px,94vw);max-height:90vh;border:0;border-radius:18px;padding:0;overflow:auto}
+#cvDlg::backdrop{background:rgba(20,30,20,.45)}
+#cvDlg .cvh{display:flex;align-items:center;gap:14px;padding:20px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+#cvDlg .cvh h2{margin:0;font:600 26px/1.15 'Cormorant Garamond',Georgia,serif}
+#cvDlg .cvx{margin-left:8px;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;font-size:24px;line-height:1;cursor:pointer}
+#cvDlg .cvb{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:20px 24px}
+#cvDlg h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+#cvDlg section h3:not(:first-child){margin-top:18px}
+#cvDlg .ccd dd{white-space:normal;text-align:right}
+#cvDlg .cvn{margin:0;white-space:pre-wrap;font-size:14px}
+#cvDlg .cvo{list-style:none;margin:0;padding:0;font-size:13px}
+#cvDlg .cvo li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #EEF0E8}
+#cvDlg .cvf{display:flex;flex-wrap:wrap;gap:10px;padding:14px 24px 20px;border-top:1px solid var(--line)}
+#cvDlg .cvf .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+#cvDlg .cvf .ccwa{background:var(--green);color:#fff;border-color:var(--green)}
+@media(max-width:640px){#cvDlg{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#cvDlg .cvb{grid-template-columns:1fr}#cvDlg .cvf .btn{flex:1 1 auto;justify-content:center}}
+.ccn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- Edit contact: Customer type + Categories box — compact (Albert, Dec 15) ---------- */
+.trio.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:640px){.trio.duo{grid-template-columns:minmax(0,1fr)}}
+.ctcat{background:#F5FFF7;border:1px solid #E3E6DA;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:0}
+.ctcat .ccr{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:12px;padding:8px 0}
+.ctcat .ccr+.ccr{border-top:1px solid #E3E6DA}
+.ctcat .ccl{font-size:13px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.ctcat .ccn{font-style:normal;font-weight:500;font-size:11.5px;color:#2F5D3A}
+.ctcat .ccn[hidden]{display:none}
+.ctseg{display:inline-flex;justify-self:start;gap:10px;align-items:center}
+.ctsb{border:0;background:none!important;padding:0;width:40px;height:40px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s}
+.ctsb img{width:40px;height:40px;display:block}
+.ctsb:hover{transform:scale(1.06)}
+.ctsb:focus-visible{outline:2px solid #2F5D3A;outline-offset:2px}
+.ctcat .lsel{display:flex;flex-wrap:wrap;gap:6px}
+.ctcat .lchk{position:relative;background:var(--cb,#fff);border:1px solid transparent;color:var(--cc,#555);padding:4px 11px;font-size:13px;font-weight:500;border-radius:999px;min-height:30px}
+.ctcat .lchk:hover{border-color:var(--cc,#2F5D3A)}
+.ctcat .lchk span{color:inherit!important}
+.ctcat .lchk input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.ctcat .lchk:has(input:focus-visible){outline:2px solid var(--cc,#2F5D3A);outline-offset:2px}
+.ctcat .lsel .lchk:has(input:checked){background:var(--cc,#2F5D3A)!important;border-color:var(--cc,#2F5D3A)!important;color:#fff!important;font-weight:600}
+.ctcat .lchk:has(input:checked) span::before{content:"✓ "}
+.ctcat .lsel .ladd{border:1px dashed #2F5D3A;padding:4px 11px;font-size:13px;min-height:30px;border-radius:999px}
+.ctcat .lnew{display:inline-flex;gap:6px;align-items:center}.ctcat .lnew input{min-height:30px;border:1px solid #D8DCCF;border-radius:999px;padding:0 12px;font:inherit;font-size:13px}
+.ctcat .lnew .btn{min-height:30px;padding:0 12px}
+@media(max-width:520px){.ctcat .ccr{grid-template-columns:minmax(0,1fr);gap:6px}.ctcat .ccl{flex-direction:row;align-items:baseline;gap:8px}}
+/* Dec 15: keep the old .ctseg styles (install.js) off the round badges */
+.ctcat .ctseg{border:0!important;background:none!important;border-radius:0;overflow:visible;min-height:0;padding:0}
+.ctcat .ctseg button.ctsb{padding:0!important;border:0!important;width:40px;height:40px;flex:0 0 40px}
+.ctcat .ctseg .ctsb img{width:40px!important;height:40px!important;object-fit:contain}
+/* Dec 15: several type badges on a contact card (P / W / C / S) */
+.ccbs{display:inline-flex;gap:3px;flex:none;align-items:center}
+.ccbs .ccb{width:26px;height:26px}
+.ccbs .ccb:only-child{width:30px;height:30px}
+.ctcat .ctseg{flex-wrap:wrap}
+.ctcat .cch2{font-style:normal;font-weight:400;font-size:11.5px;color:var(--mute)}
+/* Dec 15: rename / delete categories in the Edit contact box */
+/* Dec 15: "+ New category" and "Edit categories" — one matching pair of buttons under the chips */
+.ctcat .lsel .ccbrk{flex-basis:100%;height:0;margin-top:2px;border-top:1px dashed #DCE3D6;padding-top:6px}
+.ctcat .lsel .ladd.ccbtn{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 14px 0 6px;border:1px solid #2F5D3A;border-radius:999px;background:#fff;color:#2F5D3A;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;transition:background .12s}
+.ctcat .lsel .ladd.ccbtn b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#EAF3EC;color:#2F5D3A;font-size:14px;font-weight:700;line-height:1}
+.ctcat .lsel .ladd.ccbtn:hover{background:#F0F7F1}
+.ctcat .lsel .ladd.ccbtn[hidden]{display:none}
+.ctcat.catman .lsel .cced{background:#2F5D3A;color:#fff}
+.ctcat.catman .lsel .cced b{background:rgba(255,255,255,.2);color:#fff}
+.ctcat.catman .ccr:last-child{background:#fff;border-radius:10px;margin:0 -8px;padding:8px}
+.ctcat.catman .lsel .lchk,.ctcat.catman .lsel .lchk:has(input:checked){background:#fff!important;color:var(--cc)!important;border:1px solid var(--cc)!important;cursor:default;padding-right:4px;gap:4px}
+.ctcat.catman .lsel .lchk span::before{content:""!important}
+.ctcat .cmb{border:0;background:var(--cb,#eef);color:var(--cc,#333);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ctcat .cmb.del{background:#FBE9E7;color:#B3261E;font-size:16px}
+.ctcat .cmb:hover{filter:brightness(.93)}
+.ctcat .cren .btn{min-height:30px}
+@media(max-width:520px){.ctcat .lsel .ladd.ccbtn{flex:1 1 0;justify-content:center;padding:0 12px 0 6px}.ctcat .lsel .ccw{display:none}}
+/* Dec 15 (Albert): every Categories button looks like the Customer type badges — glossy, silver rim, cream letters.
+   Green = ticked (on), red = not ticked (off). "+ New" / "Edit" are glossy silver. */
+.ctcat .lsel .lchk,.ctcat .lsel .ladd.ccbtn{position:relative;overflow:hidden;border:0!important;border-radius:999px;min-height:34px;padding:0 15px;
+  box-shadow:0 0 0 2px #E4E7EA,0 0 0 3.5px #9CA3A9,0 2px 4px 2px rgba(0,0,0,.18),inset 0 -3px 6px rgba(0,0,0,.25);margin:3px;
+  font:700 13.5px Georgia,'Times New Roman',serif;letter-spacing:.02em;color:#FFF8E4!important;text-shadow:0 1px 1.5px rgba(70,30,0,.55)}
+.ctcat .lsel .lchk{background:radial-gradient(ellipse 120% 140% at 50% 115%,#E0574A 0%,#B3271D 55%,#8E1B14 100%)!important}
+.ctcat .lsel .lchk:has(input:checked){background:radial-gradient(ellipse 120% 140% at 50% 115%,#9BE04F 0%,#4FA21E 50%,#2F7A10 100%)!important;font-weight:700}
+.ctcat .lsel .lchk::after,.ctcat .lsel .ladd.ccbtn::after{content:"";position:absolute;left:8%;right:8%;top:1px;height:52%;border-radius:999px 999px 60% 60%/999px 999px 100% 100%;
+  background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.08));pointer-events:none}
+.ctcat .lsel .lchk:hover{filter:brightness(1.07)}
+.ctcat .lsel .lchk span{position:relative;z-index:1}
+.ctcat .lsel .lchk:has(input:checked) span::before{content:"✓ "}
+.ctcat .lsel .ladd.ccbtn{background:radial-gradient(ellipse 120% 140% at 50% 115%,#FFFFFF 0%,#D7DBDF 55%,#AEB5BB 100%)!important;color:#1F4A2B!important;text-shadow:0 1px 0 rgba(255,255,255,.7);padding:0 15px 0 6px}
+.ctcat .lsel .ladd.ccbtn b{position:relative;z-index:1;background:radial-gradient(circle at 50% 30%,#9BE04F,#2F7A10)!important;color:#FFF8E4!important;box-shadow:0 0 0 1.5px #E4E7EA}
+.ctcat .lsel .ladd.ccbtn>*{position:relative;z-index:1}
+.ctcat.catman .lsel .cced{background:radial-gradient(ellipse 120% 140% at 50% 115%,#9BE04F 0%,#4FA21E 50%,#2F7A10 100%)!important;color:#FFF8E4!important;text-shadow:0 1px 1.5px rgba(70,30,0,.55)}
+.ctcat.catman .lsel .cced b{background:rgba(255,255,255,.25)!important}
+/* edit mode: chips keep their glossy look; rename / delete buttons sit on top */
+.ctcat.catman .lsel .lchk,.ctcat.catman .lsel .lchk:has(input:checked){color:#FFF8E4!important;padding-right:5px;gap:5px}
+.ctcat.catman .lsel .lchk span::before{content:""!important}
+.ctcat .cmb{position:relative;z-index:1;background:rgba(255,255,255,.88)!important;color:#1F4A2B!important;text-shadow:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ctcat .cmb.del{color:#B3261E!important}
+.ctcat .lsel{gap:6px}
+/* edit mode keeps the glossy look (overrides the older white edit chips) */
+.ctcat.catman .lsel .lchk{background:radial-gradient(ellipse 120% 140% at 50% 115%,#E0574A 0%,#B3271D 55%,#8E1B14 100%)!important;border:0!important}
+.ctcat.catman .lsel .lchk:has(input:checked){background:radial-gradient(ellipse 120% 140% at 50% 115%,#9BE04F 0%,#4FA21E 50%,#2F7A10 100%)!important;border:0!important}
+.ctcat.catman .lsel .cced,.ctcat.catman .lsel .cced *{color:#FFF8E4!important}
+.ctcat .lsel .ladd.ccbtn{gap:0}
+.ctcat .lsel .ladd.ccbtn b{margin-right:8px}
+.ctcat .lsel .ladd.ccbtn .ccw{margin-left:.28em}
+/* ---------- Contacts card — option C, stainless (Albert, Dec 15) ---------- */
+.ccards{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:1100px){.ccards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.ccards{grid-template-columns:minmax(0,1fr)}}
+.ccard.cs{display:block;border-radius:22px;padding:20px 22px;border:4px solid transparent;gap:0;
+  background:linear-gradient(#EAF5EC,#EAF5EC) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 0 0 .5px #9EA3A8,0 2px 0 #8F949A,0 6px 14px rgba(20,40,25,.16)}
+.ccard.cs:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+.csr{display:flex;align-items:center;gap:10px;min-width:0}
+.csi{flex:none;width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid #2F5D3A;color:#2F5D3A;font:600 8px/18px Inter,system-ui,sans-serif;text-align:center;letter-spacing:.02em}
+.csn{flex:1 1 auto;min-width:0;font:600 19px/1.25 Inter,system-ui,sans-serif;color:#1E2320;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.csbs{flex:none;display:inline-flex;gap:4px;margin-inline-start:auto}
+.csb{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:600 11px Inter,system-ui,sans-serif;
+  background:radial-gradient(circle at 35% 30%,#7FB069,#3E6744 70%);box-shadow:0 0 0 1.5px #C9CBC2}
+.csb.l3{font-size:6.5px;letter-spacing:-.02em}
+.csl{height:3px;border-radius:3px;margin:12px 0 18px;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px),
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%);
+  box-shadow:0 0 0 .5px #8A8F94,0 1px 1px rgba(0,0,0,.15)}
+.csb5{display:flex;gap:8px;justify-content:flex-start;padding-top:3px}
+.csbtn{position:relative;flex:none;width:40px;height:34px;border-radius:10px;border:3.5px solid transparent;padding:0;cursor:pointer;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;
+  background:linear-gradient(180deg,#6FA868 0%,#3E6744 55%,#2C4F33 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 4px rgba(0,0,0,.32),0 2px 0 #8F949A,0 3px 2px rgba(0,0,0,.25),0 7px 12px rgba(20,40,25,.34),0 14px 22px rgba(20,40,25,.14);
+  transform:translateY(-3px);transition:transform .1s,filter .1s}
+.csbtn::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none}
+.csbtn svg{position:relative;z-index:1;width:16px;height:16px}
+.csbtn:hover{filter:brightness(1.08)}
+.csbtn:active{transform:translateY(-1px)}
+.csbtn:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+.csbtn.off{opacity:.35;cursor:default;filter:none}
+.csbtn.off:active{transform:translateY(-3px)}
+.ccards{align-items:start}
+.csn{text-align:left}
+.csi{direction:rtl;unicode-bidi:plaintext}
+/* Dec 15 (Albert): "Online" button on the contact card (shows only while the customer is in the catalogue) */
+.csol{flex:none;white-space:nowrap;position:relative;overflow:hidden;margin-left:auto;margin-right:8px;height:24px;padding:0 11px;border-radius:7px;cursor:default;
+  font:600 11.5px/1 Inter,system-ui,sans-serif;color:#fff;border:2.5px solid transparent;display:inline-flex;align-items:center;
+  background:linear-gradient(180deg,#5FD07A 0%,#2E9E4F 55%,#1F7A3B 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 3px rgba(0,0,0,.22),0 1px 0 #8F949A,0 3px 6px rgba(20,90,40,.3),0 0 10px rgba(80,210,120,.45)}
+.csol::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none}
+.csol[hidden]{display:none}
+.csol:not([hidden])+.csbs{margin-inline-start:0}
+/* ---------- Contact card: "Expired" button + Renew calendar (Albert, Dec 15) ---------- */
+.csb5{gap:6px;align-items:center}
+.cs-expired .csol{display:none!important}
+.csexp{flex:none;white-space:nowrap;position:relative;overflow:hidden;margin-left:auto;height:24px;padding:0 8px;border-radius:7px;cursor:pointer;
+  font:600 11px/1 Inter,system-ui,sans-serif;color:#fff;border:2.5px solid transparent;display:inline-flex;align-items:center;transform:translateY(-3px);
+  background:linear-gradient(180deg,#D9675C 0%,#A4302A 55%,#7E211C 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.25),0 1px 0 #8F949A,0 3px 6px rgba(120,30,25,.28)}
+.csexp::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none}
+.csexp:hover{filter:brightness(1.06)}
+.csexp.open,.csexp:focus-visible{outline:2px solid #C9A24A;outline-offset:3px}
+.rnpop{position:absolute;z-index:60;width:340px;max-width:calc(100vw - 16px);background:#fff;border-radius:16px;padding:16px;box-shadow:0 0 0 1px #E3E6DA,0 14px 36px rgba(20,40,25,.22);font-family:Inter,system-ui,sans-serif;color:#1E2320}
+.rnarr{position:absolute;top:-8px;width:16px;height:16px;background:#fff;transform:rotate(45deg);box-shadow:-1px -1px 0 0 #E3E6DA;border-radius:3px 0 0 0}
+.rnpop h3{margin:0;font:600 16px Inter,system-ui,sans-serif}
+.rnwas{margin:4px 0 12px;color:#A4302A;font-size:13px}
+.rnq{display:flex;gap:6px;margin-bottom:12px}
+.rnq button{flex:1 1 0;min-width:0;white-space:nowrap;min-height:32px;padding:0 4px;border:1px solid #D8DCCF;border-radius:999px;background:#fff;font:500 12px Inter,system-ui,sans-serif;color:#1E2320;cursor:pointer}
+.rnq button:hover{border-color:#2F5D3A}
+.rnq button.on{background:#2F5D3A;border-color:#2F5D3A;color:#fff}
+.rnm{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rnm b{font-size:14px;font-weight:600}
+.rnnav{width:32px;height:32px;border:1px solid #E3E6DA;border-radius:8px;background:#fff;font-size:18px;line-height:1;cursor:pointer;color:#1E2320}
+.rnnav:disabled{opacity:.35;cursor:default}
+.rnw,.rng{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.rnw span{font-size:11px;color:#6B7A6F;font-weight:500;padding:4px 0}
+.rnd{height:36px;border:0;border-radius:8px;background:none;font:500 13px Inter,system-ui,sans-serif;color:#1E2320;cursor:pointer}
+.rnd:hover:not(:disabled):not(.on){background:#EEF5EE}
+.rnd.tdy{box-shadow:inset 0 0 0 1px #9C814D}
+.rnd:disabled{color:#C4C9C2;cursor:default}
+.rnd.on{background:#2F5D3A;color:#fff;font-weight:600}
+.rnnew{margin-top:12px;background:#F5FFF7;border:1px solid #E3E6DA;border-radius:10px;padding:10px 12px;font-size:13px;color:#3B4A3F}
+.rnnew b{color:#1E2320;font-weight:600}
+.rnbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.rnbtns button{min-height:40px;padding:0 18px;border-radius:10px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.rncx{background:#fff;border:1px solid #D8DCCF;color:#1E2320}
+.rnok{background:#2F5D3A;border:1px solid #2F5D3A;color:#fff}
+.rnok:disabled{opacity:.5;cursor:default}
+.rnbd{position:fixed;inset:0;background:rgba(15,30,20,.35);z-index:59}
+.rnpop.sheet{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.rnpop.sheet .rnarr{display:none}
+.rnpop.sheet .rnbtns button{flex:1 1 0}
+/* Dec 15 (Albert): days left before the catalogue expires — same button shape, steel blue; amber in the last 7 days */
+.csexp.csleft{background:linear-gradient(180deg,#7FA3BF 0%,#45708F 55%,#30536D 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.25),0 1px 0 #8F949A,0 3px 6px rgba(30,60,90,.25)}
+.csexp.csleft.soon{background:linear-gradient(180deg,#E6B04F 0%,#B9821F 55%,#8F6213 100%) padding-box,
+    repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,
+    linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box}
+.rnwas.ok{color:#3B4A3F}
+/* ================= Dec 15 (Albert): Contacts header clean-up, 4 cards per row, phone layout ================= */
+#menuBtn,.pmenu{display:none}
+/* Contacts header: + Add contact at the bottom right of the title */
+.cpage .phead{align-items:flex-end;margin-bottom:18px}
+/* cards grid: 4 / 2 / 1 per row */
+.cpage .ccards{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1199px){.cpage .ccards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+@media(max-width:699px){.cpage .ccards{grid-template-columns:minmax(0,1fr);gap:12px}}
+/* compact card — only on the 4-per-row layout */
+@media(min-width:1200px){
+ .cpage .ccard.cs{padding:14px 14px 12px;border-radius:18px}
+ .cpage .csr{gap:8px}
+ .cpage .csn{font-size:16px}
+ .cpage .csl{margin:10px 0 14px}
+ .cpage .csb5{gap:4px}
+ .cpage .csbtn{width:31px;height:28px;border-radius:8px;border-width:2.5px}
+ .cpage .csbtn svg{width:14px;height:14px}
+ .cpage .csexp.csleft{height:21px;padding:0 6px;font-size:10.5px;border-radius:6px}
+ .cpage .csexp{margin-left:auto}
+}
+/* phone (under 700px) */
+@media(max-width:699px){
+ html,body{overflow-x:hidden}
+ header .top{flex-wrap:wrap;gap:6px 10px;padding:10px 0 8px}
+ header .brand{gap:8px}
+ header .brand svg{width:30px;height:30px}
+ header .wm{font-size:17px;letter-spacing:.1em}
+ header .wm small,header .mg{display:none}
+ header .acts{margin-left:auto;gap:6px}
+ header .acts .btn{min-height:32px;min-width:32px;width:32px;height:32px;padding:0;border-radius:8px}
+ header .acts .btn svg{width:16px;height:16px}
+ header #out{display:none}
+ header #menuBtn{display:inline-flex}
+ header .badge{top:-5px;right:-5px;font-size:10px;padding:0 5px}
+ header .pmenu{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.14);padding:6px;min-width:160px}
+ header .pmenu:not([hidden]){display:block}
+ header .pmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 12px;border:0;background:none;border-radius:8px;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+ header .pmenu button:hover,header .pmenu button:focus-visible{background:var(--panel)}
+ header .pmenu svg{width:18px;height:18px}
+ header .rates{order:3;width:100%;margin:0;display:flex;flex-wrap:nowrap;gap:0;align-items:baseline;font-size:11px;white-space:nowrap;overflow:hidden}
+ header .rate,header .rate.g{display:inline-flex;align-items:baseline;gap:4px;border:0;padding:0}
+ header .rate+.rate::before{content:"·";margin:0 6px;color:var(--mute)}
+ header .rate small{font-size:11px;display:inline}
+ header .rate b{font-size:11px;display:inline}
+ header .rate small[id],header .gpr{display:none}
+ nav#tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);mask-image:linear-gradient(90deg,#000 84%,transparent)}
+ nav#tabs::-webkit-scrollbar{display:none}
+ nav#tabs .tab{min-height:44px;padding:0 14px;font-size:14px}
+ nav#tabs .tab.on{background:#2F5D3A;color:#fff;border-bottom-color:#2F5D3A}
+ nav#tabs .tab.on svg{color:#fff}
+ nav#tabs .tab.todo{margin-left:0}
+ main{padding-top:16px}
+ .cpage .crumb{font-size:11px;margin-bottom:6px}
+ .cpage .phead{flex-wrap:nowrap;align-items:flex-end;gap:10px;margin-bottom:12px}
+ .cpage .phead h1{font-size:28px}
+ .cpage .phead .pacts .btn{font-size:12.5px;min-height:36px;padding:0 12px}
+ .cpage .ctabs{flex-wrap:nowrap;overflow-x:auto;gap:20px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);mask-image:linear-gradient(90deg,#000 84%,transparent);padding-right:30px}
+ .cpage .ctabs::-webkit-scrollbar{display:none}
+}
+/* Dec 15 (Albert): "+ Add contact" tile = exactly a contact card's size (stretches to its row; rows are all card height) */
+.cpage .ccards{align-items:stretch;grid-auto-rows:1fr}
+.cpage .ccard.ccadd{min-height:0;height:auto;display:flex;align-items:center;justify-content:center;border:2px dashed #436944;background:#FBFDF9;color:#2F5D3A;font:600 16px Inter,system-ui,sans-serif;border-radius:22px;padding:20px 22px;box-shadow:none;cursor:pointer}
+.cpage .ccard.ccadd:hover{background:#F2F8F0}
+.cpage .ccard.ccadd:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+@media(min-width:1200px){.cpage .ccard.ccadd{border-radius:18px;padding:14px 14px 12px}}
+@media(max-width:640px){.cpage .ccard.ccadd{min-height:0}}
+
+/* Dec 15 (Albert): Renew / Set date calendar – small size (about 168 x 223 px), calendar always visible */
+.rnpop{width:168px;box-sizing:border-box;padding:8px;border-radius:10px}
+.rnarr{top:-5px;width:10px;height:10px;border-radius:2px 0 0 0}
+.rnpop.up .rnarr{top:auto;bottom:-5px;box-shadow:1px 1px 0 0 #E3E6DA;border-radius:0 0 2px 0}
+.rnpop h3{margin:0;font:600 11px/1.25 Inter,system-ui,sans-serif}
+.rnwas{margin:1px 0 5px;font-size:8.5px;line-height:1.3}
+.rnq{gap:2px;margin-bottom:5px}
+.rnq button{min-height:16px;padding:2px 3px;border-radius:5px;font:500 8.5px/1.2 Inter,system-ui,sans-serif}
+.rnm{margin-bottom:1px}
+.rnm b{font-size:9.5px}
+.rnnav{width:15px;height:15px;padding:0;border-radius:4px;font-size:10px;display:inline-flex;align-items:center;justify-content:center}
+.rnw,.rng{gap:0}
+.rnw span{font-size:7px;color:#ABA89F;padding:1px 0}
+.rnd{height:16px;padding:0;border-radius:4px;font:500 8.5px/1 Inter,system-ui,sans-serif}
+.rnnew{margin-top:5px;border-radius:6px;padding:3px 5px;font-size:8.5px}
+.rnbtns{gap:4px;margin-top:5px}
+.rnbtns button{min-height:0;padding:4px 9px;border-radius:6px;font:600 9.5px/1.2 Inter,system-ui,sans-serif}
+.rnbtns .rnclr{margin-right:auto;background:#fff;border:1px solid #E9C9C5;color:#A4302A}
+.rnbtns .rnclr.sure{background:#A4302A;border-color:#A4302A;color:#fff}
+.rnbtns button{padding:4px 7px}
+/* ================= Orders board (Albert, Dec 15) ================= */
+.obf{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin:6px 0 16px}
+.obtabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.obtabs::-webkit-scrollbar{display:none}
+.obtabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;min-height:36px;padding:0 12px;font:500 13.5px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.obtabs button span{font-size:11.5px;background:#eef1ea;color:var(--mute);border-radius:999px;padding:1px 7px;margin-left:4px}
+.obtabs button.on{background:#2F5D3A;border-color:#2F5D3A;color:#fff}.obtabs button.on span{background:rgba(255,255,255,.22);color:#fff}
+.obsel{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.obsel label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 10px;min-height:38px;font-size:13px;color:var(--mute)}
+.obsel select{border:0;background:none;font:500 13.5px Inter,system-ui,sans-serif;color:var(--ink);min-height:36px}
+.oblate{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:38px;padding:0 12px;font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer}
+.oblate span{font-size:11.5px;background:#f6e3e1;color:#A4302A;border-radius:999px;padding:1px 7px;margin-left:4px}
+.obowed span{background:#FBF3DF;color:#8A6A1F}.obowed.on{background:#2F5D3A!important;border-color:#2F5D3A!important;color:#fff}
+.oblate.on{background:#A4302A;border-color:#A4302A;color:#fff}.oblate.on span{background:rgba(255,255,255,.25);color:#fff}
+.obboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
+.obboard:has(.obcol:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}.obboard:has(.obcol:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
+.obcol{background:#F5FFF7;border:1px solid #E3E6DA;border-radius:16px;padding:10px;min-height:180px;transition:background .12s,box-shadow .12s}
+.obcol.over{background:#E8F4EA;box-shadow:inset 0 0 0 2px #2F5D3A}
+.obcol h3{margin:2px 4px 10px;font:600 14px Inter,system-ui,sans-serif;display:flex;align-items:center;gap:6px}
+.obcol h3 span{font-size:11.5px;background:#fff;border:1px solid #E3E6DA;border-radius:999px;padding:0 7px;color:var(--mute);font-weight:500}
+.obcards{display:grid;gap:10px}
+.obnone{margin:6px 4px;color:#B8BDB3;font-size:13px}
+.obc{position:relative;border-radius:14px;padding:10px 11px;border:3px solid transparent;cursor:pointer;
+  background:linear-gradient(#fff,#fff) padding-box,repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box;
+  box-shadow:0 0 0 .5px #7C8186,0 2px 0 #8F949A,0 4px 10px rgba(20,40,25,.12)}
+.obc:hover{box-shadow:0 0 0 .5px #7C8186,0 2px 0 #8F949A,0 8px 18px rgba(20,40,25,.18)}
+.obc:focus-visible{outline:2px solid #2F5D3A;outline-offset:3px}
+.obc.dragging{opacity:.45}
+.obc.late{background:linear-gradient(#FFF8F7,#FFF8F7) padding-box,repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .4px,rgba(0,0,0,.035) .4px 1px,rgba(255,255,255,0) 1px 1.6px) border-box,linear-gradient(180deg,#F7F8F9 0%,#C9CDD1 30%,#ECEEF0 50%,#B3B8BD 75%,#DADDE0 100%) border-box}
+.obc-top{display:flex;align-items:baseline;gap:8px;min-width:0}
+.obc-top b{flex:1;min-width:0;font:600 14.5px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.obno{flex:none;font-size:11.5px;color:var(--mute)}
+.obc-mid{display:flex;gap:9px;align-items:center;margin:8px 0}
+.obph{flex:none;width:42px;height:42px;border-radius:9px;background:#F3F4EF;display:grid;place-items:center;overflow:hidden}
+.obph img{width:100%;height:100%;object-fit:cover}
+.obc-mid div{min-width:0;display:grid}
+.obds{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obk{font-size:11px;color:var(--mute)}
+.obc-bot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.obsp{flex:1}
+.obst{display:inline-block;font:600 11px Inter,system-ui,sans-serif;border-radius:999px;padding:2px 8px;background:#eef0e8;color:#4a4f47;white-space:nowrap}
+.obst.c-new{background:#F6F1DF;color:#7a6320}.obst.c-conf{background:#E6EEF6;color:#2E5A86}.obst.c-make{background:#F1E9F7;color:#5B3F86}
+.obst.c-ready{background:#E4F0E5;color:#2F5D3A}.obst.c-done{background:#2F5D3A;color:#fff}.obst.c-off{background:#f2f2ef;color:#8a8a85;text-decoration:line-through}
+.obdue{font-size:11.5px;color:var(--mute);white-space:nowrap}.obdue.r{color:#fff;background:#A4302A;border-radius:999px;padding:2px 8px;font-weight:600}
+.obbal{font:600 11px Inter,system-ui,sans-serif;color:#fff;background:#A4302A;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.obown{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid #2F5D3A;color:#2F5D3A;background:#fff;font:600 9px/20px Inter,system-ui,sans-serif;text-align:center}
+.obwa{flex:none;width:28px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg,#6FA868 0%,#3E6744 55%,#2C4F33 100%);box-shadow:0 0 0 1px #B3B8BD,0 2px 3px rgba(0,0,0,.2)}
+.oblist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.obempty{border:1px dashed #436944;border-radius:16px;padding:26px;text-align:center;color:var(--mute);background:#FBFDF9}
+@media(max-width:1300px){.obboard{gap:10px}.obcol{padding:8px}}
+@media(max-width:899px){.oblist{grid-template-columns:minmax(0,1fr)}.obf{flex-direction:column;align-items:stretch}.obtabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}.obsel{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.obsel label,.oblate{flex:none}}
+/* order window */
+#obDlg{width:min(760px,96vw);max-height:92vh;padding:0;border:0;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#obDlg::backdrop{background:rgba(15,30,20,.4)}
+.obform{display:block;padding:20px 22px;font-family:Inter,system-ui,sans-serif}
+.obhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.obhd h2{margin:0;font:600 20px Inter,system-ui,sans-serif}
+.obxx{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}
+.obgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.obform label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}
+.obform select,.obform input,.obform textarea{min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#fff;font:400 15px Inter,system-ui,sans-serif;color:var(--ink);width:100%}
+.obform textarea{padding:8px 10px;min-height:56px;resize:vertical}
+.obform h3{font:600 14px Inter,system-ui,sans-serif;margin:16px 0 8px}
+.obreq{margin-top:12px;background:#F6F1DF;border-radius:10px;padding:10px 12px;font-size:13px}.obreq p{margin:4px 0 0}
+.oblines{display:grid;gap:10px}
+.obline{border:1px solid #E3E6DA;border-radius:12px;padding:10px;background:#FBFDF9;display:grid;gap:8px}
+.obl1{display:grid;grid-template-columns:auto minmax(0,1fr) 80px 64px 96px;gap:8px;align-items:center}
+.obl2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.obk2{font:600 11px Inter,system-ui,sans-serif;border-radius:999px;padding:3px 9px;white-space:nowrap}.obk2.stock{background:#E6EEF6;color:#2E5A86}.obk2.custom{background:#F1E9F7;color:#5B3F86}
+.oblx{width:36px;height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#A4302A;font-size:18px;cursor:pointer}
+.obadd{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.obadd .obi{flex:1 1 240px}
+.obmoney{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;background:#F5FFF7;border:1px solid #E3E6DA;border-radius:12px;padding:12px}
+.obmoney small{display:block;font-size:12px;color:var(--mute)}.obmoney b{font-size:18px}.obmoney b.r{color:#A4302A}
+.obnotes{margin-top:12px}
+.oberr{color:#A4302A;font-size:14px;min-height:1.2em;margin:8px 0 0}
+.obbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+@media(max-width:640px){.obgrid{grid-template-columns:1fr 1fr}.obgrid .w{grid-column:1/-1}.obl1{grid-template-columns:1fr 1fr 1fr}.obl1 .obk2{grid-column:1/-1;justify-self:start}.obl1 [data-k="description"]{grid-column:1/-1}.obl2{grid-template-columns:1fr 1fr}.obmoney{grid-template-columns:1fr 1fr}}
+/* dashboard */
+.obdash{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:14px;margin:0 0 18px}
+.obdash a{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.obdash a:hover{border-color:#2F5D3A}
+.obdash small{color:var(--mute);font-size:13px}.obdash b{display:block;font-size:26px;font-weight:600}.obdash span{font-size:13px;color:var(--mute)}
+.obdash a.r b{color:#A4302A}
+@media(max-width:640px){.obdash{grid-template-columns:1fr 1fr}}
+.obf>*{min-width:0;max-width:100%}#obd{min-width:0;max-width:100%;overflow-x:clip}
+.kpi .sclines b.scsil{color:#5A6B7A}
+.kpi .stscr{display:block;margin-top:8px;font-size:11px;line-height:1.2;color:#6B6B60}.kpi .stscr:empty{display:none}.kpi .stscr b{display:inline;font-size:11px;color:#8A7A3A;font-weight:600}
+#stG,#st14G,#stSG{font-size:14px!important;margin:4px 0 2px}
+.obbtns .obdel{margin-right:auto;color:#A4302A;border-color:#E8C9C5;background:#fff}.obbtns .obdel:hover{background:#FBEDEB}
+/* Dec 16 (Albert): 18K / 14K / Silver boxes – bold title, scrap next to the title, numbers hidden until the eye is tapped */
+.kpi.kpeek small{font-weight:600;color:var(--ink)}
+.kpi.kpeek small .stscr{display:inline;margin:0 2px 0 8px;font-weight:400}
+.kpi.kpeek:not(.open)>b,.kpi.kpeek:not(.open)>span,.kpi.kpeek:not(.open) small .stscr{display:none}
+.kpi.kpeek:not(.open)>div{display:none}
+.kpis+.obdash,.kshow+.obdash{margin-top:18px}
+/* Dec 16 (Albert): all Dashboard boxes on one line (8 on a computer, 4 on a tablet, 2 on a phone) */
+.kpis{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis .obk{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;min-width:0}
+.kpis .obk:hover{border-color:#2F5D3A}
+.kpis .obk small{color:var(--mute);font-size:13px}.kpis .obk b{display:block;font-size:22px;font-weight:600}.kpis .obk span{display:block;font-size:12px;color:var(--mute)}
+.kpis .obk.r b{color:#A4302A}
+.kpis .kpi{min-width:0}
+/* Dec 16 (Albert): on the phone the Overdue and Balance due buttons wrap onto their own line so they can be seen */
+@media(max-width:899px){#obd .obsel{flex-wrap:wrap;overflow:visible}#obd .obsel label{flex:1 1 40%}#obd .obsel .oblate{flex:1 1 40%}}
+
+/* Dec 23 (Albert): contact form on a 12-column grid:
+   First | Last | Phone · Email | Mobile · Title | Website · Street · City | Province | Zip code | Country */
+#dlgForm:has(#f_last_name){grid-template-columns:repeat(12,minmax(0,1fr))}
+#dlgForm:has(#f_last_name)>*{grid-column:1/-1}
+#dlgForm:has(#f_last_name)>label.f:not(.w){grid-column:span 6}
+#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name){grid-column:span 3}
+#dlgForm:has(#f_last_name)>label.fph2{grid-column:7/-1}
+#dlgForm:has(#f_last_name)>label.f:has(#f_street){grid-column:1/-1}
+#dlgForm:has(#f_last_name)>label.f:has(#f_city),#dlgForm:has(#f_last_name)>label.f:has(#f_province){grid-column:span 3}#dlgForm:has(#f_last_name)>label.f:has(#f_zip){grid-column:span 2}#dlgForm:has(#f_last_name)>label.f:has(#f_country){grid-column:span 4}
+#dlgForm>label.fph2[hidden]{display:none}
+#dlgForm .fph2b{justify-self:start;margin-top:2px;border:0;background:none;padding:2px 0;font:500 12.5px Inter,system-ui,sans-serif;color:var(--green);cursor:pointer}
+@media(max-width:700px){#dlgForm:has(#f_last_name)>label.f:not(.w),#dlgForm:has(#f_last_name)>label.fph2,#dlgForm:has(#f_last_name)>label.f:has(#f_city),#dlgForm:has(#f_last_name)>label.f:has(#f_province),#dlgForm:has(#f_last_name)>label.f:has(#f_zip),#dlgForm:has(#f_last_name)>label.f:has(#f_country){grid-column:span 6}#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name){grid-column:span 6}}
+/* Dec 23 (Albert): phone number boxes 165 × 22 (Phone and Mobile); the flag box matches the height */
+#dlgForm .phrow{align-items:center}
+#dlgForm .phrow input#f_phone,#dlgForm .phrow input#f_phone2{flex:none;width:165px;height:22px;min-height:22px!important;padding:0 8px;font-size:13px;border-radius:6px}
+#dlgForm .phrow .phcc{height:22px;padding:0 6px;font-size:12px;border-radius:6px}
+#dlgForm .phrow .phcc img.fl{width:16px;height:12px}
+#dlgForm label.f:has(#f_phone),#dlgForm label.f:has(#f_phone2){align-content:start;align-self:start}   /* Dec 23 (Albert): phone box right under its label, from the top */
+#dlgForm .phrow{align-items:flex-start}
+@media(max-width:700px){   /* Dec 23: phone layout of the contact form: one box per line, names and the address details two per line */
+#dlgForm:has(#f_last_name)>label.f:not(.w),#dlgForm:has(#f_last_name)>label.fph2{grid-column:1/-1}
+#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name),#dlgForm:has(#f_last_name)>label.f:has(#f_city),#dlgForm:has(#f_last_name)>label.f:has(#f_province),#dlgForm:has(#f_last_name)>label.f:has(#f_zip),#dlgForm:has(#f_last_name)>label.f:has(#f_country){grid-column:span 6}}
+#dlgForm label.nph2 .phrow:has(#f_phone2),#dlgForm label.nph2>#f_phone2{display:none}   /* Dec 23: Mobile under Phone, hidden until there is a number */
+#dlgForm .phrow+.phrow{margin-top:6px}
+#dlgForm:has(#f_last_name)>label.f:has(#f_email),#dlgForm:has(#f_last_name)>label.f:has(#f_title),#dlgForm:has(#f_last_name)>label.f:has(#f_website){grid-column:span 4}   /* Dec 23: Email | Title | Website on one line */
+#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name){align-self:start}
+@media(max-width:700px){#dlgForm:has(#f_last_name)>label.f:has(#f_email),#dlgForm:has(#f_last_name)>label.f:has(#f_title),#dlgForm:has(#f_last_name)>label.f:has(#f_website){grid-column:1/-1}}
+/* Dec 23 (Albert): First name / Last name exactly as tall as the two phone lines (22 + 4 + 22) */
+#dlgForm:has(#f_last_name) #f_name,#dlgForm:has(#f_last_name) #f_last_name{height:48px!important;min-height:48px!important;box-sizing:border-box}
+#dlgForm label.f:has(#f_phone2) .phrow+.phrow{margin-top:0}   /* the two phone lines 6 apart, so they end with the name boxes */
+#dlgForm:has(#f_last_name) #f_name,#dlgForm:has(#f_last_name) #f_last_name{font-size:24px!important}   /* Dec 23 (Albert): names in 24 px */
+#dlgForm .phtag{flex:none;width:22px;height:22px;border-radius:50%;background:#2F5D3A;color:#fff;font:600 11px/22px Inter,system-ui,sans-serif;text-align:center;align-self:center}
+#dlgForm a.phwa{text-decoration:none;cursor:pointer;background:#25D366}#dlgForm a.phwa:hover{background:#1DA851}

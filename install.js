@@ -538,7 +538,7 @@ function attach() {
     const lb = document.createElement('label');
     lb.className = 'f'; lb.style.alignSelf = 'start';
     lb.innerHTML = '<span>Code (for the catalogue sign-in)</span><input id="f_code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="4 digits" autocomplete="off" disabled placeholder="Loading…" style="letter-spacing:.2em;font-weight:600">';
-    { const ci = form.querySelector('#f_city'), at = (ci && ci.closest('label')) || phLbl; at.after(lb); }   /* Dec 23 (Albert): First | Last | Phone on the first line, Email | City, then the catalogue code */
+    { const ci = form.querySelector('#f_country') || form.querySelector('#f_city'), at = (ci && ci.closest('label')) || phLbl; at.after(lb); }   /* after the address line (Country) */   /* Dec 23 (Albert): First | Last | Phone on the first line, Email | City, then the catalogue code */
     codeIn = lb.querySelector('input');
     const le = document.createElement('label');
     le.className = 'f'; le.style.alignSelf = 'start';

@@ -563,3 +563,24 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 #dlgForm>label.fph2[hidden]{display:none}
 #dlgForm .fph2b{justify-self:start;margin-top:2px;border:0;background:none;padding:2px 0;font:500 12.5px Inter,system-ui,sans-serif;color:var(--green);cursor:pointer}
 @media(max-width:700px){#dlgForm:has(#f_last_name)>label.f:not(.w),#dlgForm:has(#f_last_name)>label.fph2,#dlgForm:has(#f_last_name)>label.f:has(#f_city),#dlgForm:has(#f_last_name)>label.f:has(#f_province),#dlgForm:has(#f_last_name)>label.f:has(#f_zip),#dlgForm:has(#f_last_name)>label.f:has(#f_country){grid-column:span 6}#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name){grid-column:span 6}}
+/* Dec 23 (Albert): phone number boxes 165 × 22 (Phone and Mobile); the flag box matches the height */
+#dlgForm .phrow{align-items:center}
+#dlgForm .phrow input#f_phone,#dlgForm .phrow input#f_phone2{flex:none;width:165px;height:22px;min-height:22px!important;padding:0 8px;font-size:13px;border-radius:6px}
+#dlgForm .phrow .phcc{height:22px;padding:0 6px;font-size:12px;border-radius:6px}
+#dlgForm .phrow .phcc img.fl{width:16px;height:12px}
+#dlgForm label.f:has(#f_phone),#dlgForm label.f:has(#f_phone2){align-content:start;align-self:start}   /* Dec 23 (Albert): phone box right under its label, from the top */
+#dlgForm .phrow{align-items:flex-start}
+@media(max-width:700px){   /* Dec 23: phone layout of the contact form: one box per line, names and the address details two per line */
+#dlgForm:has(#f_last_name)>label.f:not(.w),#dlgForm:has(#f_last_name)>label.fph2{grid-column:1/-1}
+#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name),#dlgForm:has(#f_last_name)>label.f:has(#f_city),#dlgForm:has(#f_last_name)>label.f:has(#f_province),#dlgForm:has(#f_last_name)>label.f:has(#f_zip),#dlgForm:has(#f_last_name)>label.f:has(#f_country){grid-column:span 6}}
+#dlgForm label.nph2 .phrow:has(#f_phone2),#dlgForm label.nph2>#f_phone2{display:none}   /* Dec 23: Mobile under Phone, hidden until there is a number */
+#dlgForm .phrow+.phrow{margin-top:6px}
+#dlgForm:has(#f_last_name)>label.f:has(#f_email),#dlgForm:has(#f_last_name)>label.f:has(#f_title),#dlgForm:has(#f_last_name)>label.f:has(#f_website){grid-column:span 4}   /* Dec 23: Email | Title | Website on one line */
+#dlgForm:has(#f_last_name)>label.f:has(#f_name),#dlgForm:has(#f_last_name)>label.f:has(#f_last_name){align-self:start}
+@media(max-width:700px){#dlgForm:has(#f_last_name)>label.f:has(#f_email),#dlgForm:has(#f_last_name)>label.f:has(#f_title),#dlgForm:has(#f_last_name)>label.f:has(#f_website){grid-column:1/-1}}
+/* Dec 23 (Albert): First name / Last name exactly as tall as the two phone lines (22 + 4 + 22) */
+#dlgForm:has(#f_last_name) #f_name,#dlgForm:has(#f_last_name) #f_last_name{height:48px!important;min-height:48px!important;box-sizing:border-box}
+#dlgForm label.f:has(#f_phone2) .phrow+.phrow{margin-top:0}   /* the two phone lines 6 apart, so they end with the name boxes */
+#dlgForm:has(#f_last_name) #f_name,#dlgForm:has(#f_last_name) #f_last_name{font-size:24px!important}   /* Dec 23 (Albert): names in 24 px */
+#dlgForm .phtag{flex:none;width:22px;height:22px;border-radius:50%;background:#2F5D3A;color:#fff;font:600 11px/22px Inter,system-ui,sans-serif;text-align:center;align-self:center}
+#dlgForm a.phwa{text-decoration:none;cursor:pointer;background:#25D366}#dlgForm a.phwa:hover{background:#1DA851}

@@ -369,10 +369,17 @@ function openForm(t, row, preset) {
   f.innerHTML = `<h2>${isNew ? 'New ' + c.name : 'Edit ' + c.name}</h2>` +
     c.fields.map(x => fieldHtml(x, row[x.k] ?? (isNew && x.def ? x.def() : (x.t === 'select' && x.req ? x.o[0] : '')), row, isNew)).join('') +
     `<p class="err w" id="fErr" style="grid-column:1/-1;margin:0"></p><div class="dact">${isNew ? '' : '<button type="button" class="btn danger" id="fDel">Delete</button>'}<button type="button" class="btn" id="fCancel">Cancel</button><button class="btn pri" value="save">Save</button></div>`;
-  if (t === 'customers') { const p2 = $('#f_phone2'), l2 = p2 && p2.closest('label'), ph = $('#f_phone'); if (l2 && ph) { p2.type = 'tel'; l2.classList.add('fph2');   /* Dec 23 (Albert): Phone 2 sits under Phone; shown when there is a second number */
-    const sh = () => { l2.hidden = false; const b = $('#fPh2'); if (b) b.remove(); };
-    if (!p2.value) { l2.hidden = true; ph.closest('label').insertAdjacentHTML('beforeend', '<button type="button" class="fph2b" id="fPh2">+ Add mobile</button>'); $('#fPh2').onclick = () => { sh(); p2.focus(); }; }
+  if (t === 'customers') { const p2 = $('#f_phone2'), l2 = p2 && p2.closest('label'), ph = $('#f_phone'), pl = ph && ph.closest('label'); if (l2 && pl) {   /* Dec 23 (Albert): the second number sits right under Phone, with no title of its own */
+    p2.type = 'tel'; p2.setAttribute('aria-label', 'Mobile'); p2.placeholder = 'Mobile'; pl.appendChild(p2); l2.remove();
+    const sh = () => { pl.classList.remove('nph2'); const b = $('#fPh2'); if (b) b.remove(); };
+    if (!p2.value) { pl.classList.add('nph2'); pl.insertAdjacentHTML('beforeend', '<button type="button" class="fph2b" id="fPh2">+ Add mobile</button>'); $('#fPh2').onclick = () => { sh(); p2.focus(); }; }
     p2.addEventListener('input', sh); } }
+  if (t === 'customers') setTimeout(() => [['#f_phone', 'P', 'Phone'], ['#f_phone2', 'M', 'Mobile']].forEach(([q, l, n]) => { const e = $(q); if (!e || e.parentElement.querySelector('.phtag')) return;   /* Dec 23 (Albert): P = Phone, M = Mobile, next to each number; M opens WhatsApp */
+    if (l === 'P') return e.insertAdjacentHTML('afterend', `<b class="phtag" title="${n}">P</b>`);
+    e.insertAdjacentHTML('afterend', '<a class="phtag phwa" href="#" title="Open WhatsApp with this mobile" aria-label="WhatsApp">M</a>');
+    e.parentElement.querySelector('.phwa').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); let d = String(e.value || '').replace(/\D/g, ''); if (!d) { e.focus(); return; }
+      if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '972' + d.slice(1);
+      window.open('https://wa.me/' + d, '_blank', 'noopener'); }; }), 0);
   const dlg = $('#dlg'); dlg.showModal();
   $('#fCancel').onclick = () => dlg.close();
   if (!isNew) $('#fDel').onclick = async () => {
