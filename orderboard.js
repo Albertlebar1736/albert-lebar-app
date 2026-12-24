@@ -215,7 +215,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-olate]')) { O.f.late = !O.f.late; keepF(); draw(); return; }
   if (e.target.closest('[data-oowed]')) { O.f.owed = !O.f.owed; keepF(); draw(); return; }
   if (e.target.closest('[data-stop]')) return;
-  const c = e.target.closest('.obc'); if (c && c.closest('#obd')) { const l = O.lines.find(x => x.id === +c.dataset.line); l && openOrder(l.order_id); }
+  const c = e.target.closest('.obc'); if (c && c.closest('#obd')) { const l = O.lines.find(x => x.id === +c.dataset.line); if (!l) return; if (window.ALCART && ALCART.openOrder && ALCART.openOrder(l.order_id)) return; openOrder(l.order_id); }   /* Dec 24 (Albert): Cart orders open their Order details */
 });
 document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('#obd .obc'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 document.addEventListener('change', e => { const s = e.target.closest('#obd [data-of]'); if (s) { O.f[s.dataset.of] = s.value; keepF(); draw(); } });
