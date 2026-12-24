@@ -168,7 +168,7 @@ function render(note, bad) {
     const {error} = await db.from('item_pieces').update({deleted_at: new Date().toISOString()}).eq('id', r.id);
     if (error) return drawList('Could not delete: ' + error.message, 1);
     const q = await setQty(-(Number(r.qty) || 0));
-    drawList(q.error ? 'Item deleted, but Quantity could not be updated: ' + q.error.message : 'Item ' + (r.code || '') + ' deleted. Quantity is now ' + q.q + '.', !!q.error);
+    drawList(q.error ? 'Item deleted, but Quantity could not be updated: ' + q.error.message : 'Item ' + (r.code || '') + ' deleted. Quantity is now ' + q.q + '.', !!q.error); syncForm();
   });
   const cn = sec.querySelector('[data-cn]'); if (cn) cn.onclick = () => { L.open = null; L.draft = null; render(); };
   const sv = sec.querySelector('[data-sv]'); if (sv) sv.onclick = () => saveRow(sec, say);
@@ -205,7 +205,20 @@ async function saveRow(sec, say) {
   L.open = null; L.draft = null;
   let msg = 'Item ' + label + ' saved.';
   if (delta) { const q = await setQty(delta); msg = q.error ? 'Item saved, but Quantity could not be updated: ' + q.error.message : msg + ' Quantity is now ' + q.q + '.'; }
-  drawList(msg);
+  drawList(msg); syncForm();
+}
+/* Dec 24 (Albert): after a piece is saved or deleted, the database fills the product's Weight, Metal and stones;
+   copy those values into the open Edit product boxes so a later Save does not write the old empty values back */
+async function syncForm() {
+  const sku = ((form.querySelector('#f_sku') || {}).value || '').trim(); if (!sku) return;
+  const {data: it} = await db.from('items').select('karat,weight_g,dia_ct,dia_pcs,dia_quality,qty,in_catalogue').eq('sku', sku).is('deleted_at', null).maybeSingle();
+  if (!it) return;
+  const set = (id, v) => { const e = form.querySelector('#f_' + id); if (!e || v == null || v === '') return;
+    if (e.type === 'checkbox') { e.checked = !!v; return; }
+    if (e.tagName === 'SELECT' && ![...e.options].some(o => o.value === String(v))) { const m = [...e.options].find(o => o.value.toLowerCase() === String(v).toLowerCase()); if (m) v = m.value; else e.add(new Option(String(v), String(v))); }
+    if (String(e.value) !== String(v)) { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); } };
+  set('karat', it.karat); set('weight_g', it.weight_g != null ? Number(it.weight_g) : null); set('dia_ct', it.dia_ct != null ? Number(it.dia_ct) : null);
+  set('dia_pcs', it.dia_pcs); set('dia_quality', it.dia_quality); set('qty', it.qty); set('in_catalogue', it.in_catalogue);
 }
 async function setQty(delta) {
   const it = await curItem(); if (!it) return {error: {message: 'product not found'}};
