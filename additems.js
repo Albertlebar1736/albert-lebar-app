@@ -241,6 +241,7 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
 /* Dec 23 (Albert): the real ring tags on the ZD421 are 88 × 13 mm (ZebraDesigner and the printer driver use 88 × 13):
    the 44 × 11 tag (barcode | details) is printed on the left part, 3 mm in from the left and the top, like the ZebraDesigner labels. */
 const BAR_LEFT = 1;   /* Dec 24 (Albert): fold line at 22 mm from the tag edge (TAG.x 0), and the barcode 1 mm further left */
+const BAR_DOWN = 1;   /* Dec 24 (Albert): barcode top 1 mm lower (bars 1 mm shorter, so the code text below stays on the tag) */
 const TAG = {w: 88, h: 13, x: 0, y: 3, cw: 44, ch: 10};
 const isTag = z => z && z.w === TAG.w && z.h === TAG.h;
 const SIZES = [[88, 13], [44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
@@ -286,7 +287,7 @@ function foldParts(code, r, it, o, z) {
   const css = (tg ? `.tg{position:relative;width:${TAG.w}mm;height:${TAG.h}mm;background:#fff}.tg .f{position:absolute;left:${TAG.x}mm;top:${TAG.y}mm}` : '') + `.f{width:44mm;height:${fh}mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
     .f .a,.f .b{width:22mm;height:${fh}mm;box-sizing:border-box;overflow:hidden;flex:none}
     .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .f .a svg{width:20mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm)}
+    .f .a svg{width:20mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm);height:${fh - 4 - BAR_DOWN}mm;margin-top:${BAR_DOWN}mm}
     .f .a .k{font-size:5pt;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
@@ -311,7 +312,7 @@ function zplLabel(z, code, r, it, o, info, dpi) {
   const text = (x0, w, y, hDots, t, bold) => { const h = Math.max(10, Math.round(hDots)); out.push(`^FO${x0},${y}^FB${w},1,0,C^A0N,${h},${Math.round(h * (bold ? 0.95 : 0.85))}^FD${zTxt(t)}^FS`); };
   if (isFold(z)) {
     const half = Math.round(W / 2);
-    if (o.bar) { const bh = Math.round(6.6 * d); bar(0, half, Math.round(0.9 * d), bh); text(0, half, Math.round(0.9 * d) + bh + Math.round(0.4 * d), 1.9 * d, code, true); }
+    if (o.bar) { const bh = Math.round((6.6 - BAR_DOWN) * d); bar(0, half, Math.round((0.9 + BAR_DOWN) * d), bh); text(0, half, Math.round((0.9 + BAR_DOWN) * d) + bh + Math.round(0.4 * d), 1.9 * d, code, true); }
     const L = fitLines(sideB(code, r, it, o)), PT = 0.3528, hs = L.map(l => l.s * PT * d * 1.12), tot = hs.reduce((a, b) => a + b, 0);
     let y = Math.max(0, Math.round((H - tot) / 2));
     L.forEach((l, i) => { text(half, half, y, l.s * PT * d, l.t, l.b); y += Math.round(hs[i]); });
