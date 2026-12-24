@@ -287,8 +287,8 @@ function foldParts(code, r, it, o, z) {
   const css = (tg ? `.tg{position:relative;width:${TAG.w}mm;height:${TAG.h}mm;background:#fff}.tg .f{position:absolute;left:${TAG.x}mm;top:${TAG.y}mm}` : '') + `.f{width:44mm;height:${fh}mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
     .f .a,.f .b{width:22mm;height:${fh}mm;box-sizing:border-box;overflow:hidden;flex:none}
     .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .f .a svg{width:20mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm);height:${fh - 4 - BAR_DOWN}mm;margin-top:${BAR_DOWN}mm}
-    .f .a .k{font-size:5pt;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
+    .f .a svg{width:${(c128Modules(code) * 0.125 * Math.max(1, Math.floor(20 / (c128Modules(code) * 0.125)))).toFixed(3)}mm;image-rendering:pixelated;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm);height:${fh - 4 - BAR_DOWN}mm;margin-top:${BAR_DOWN}mm}
+    .f .a .k{font-size:5pt;font-weight:bold;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
   const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
@@ -304,7 +304,7 @@ const zTxt = t => String(t).replace(/₪/g, 'NIS ').replace(/[·•]/g, '-').rep
 const c128Modules = code => 11 * (code.length + 3) + 2;   /* start + data + check + stop, code set B */
 function zplLabel(z, code, r, it, o, info, dpi) {
   const d = dpi === 300 ? 12 : 8, tg = isTag(z), W = Math.round((tg ? TAG.cw : z.w) * d), H = Math.round((tg ? TAG.ch : z.h) * d);
-  const out = [tg ? `^XA^CI28^PW${Math.round(TAG.w * d)}^LL${Math.round(TAG.h * d)}^LH${Math.round(TAG.x * d)},${Math.round(TAG.y * d)}^MMT` : `^XA^CI28^PW${W}^LL${H}^LH0,0^MMT`];
+  const out = [tg ? `^XA^CI28^MD10^PR2^PW${Math.round(TAG.w * d)}^LL${Math.round(TAG.h * d)}^LH${Math.round(TAG.x * d)},${Math.round(TAG.y * d)}^MMT` : `^XA^CI28^PW${W}^LL${H}^LH0,0^MMT`];
   const bar = (x0, w, y, h) => {   /* centred Code 128 inside [x0, x0+w] */
     const mods = c128Modules(code), m = Math.max(1, Math.min(4, Math.floor((w - 2 * d * 0.5) / mods))), bw = mods * m;
     out.push(`^FO${Math.max(0, Math.round(x0 + (w - bw) / 2 - (isFold(z) ? BAR_LEFT * d : 0)))},${y}^BY${m}^BCN,${h},N,N,N^FD${code}^FS`);
