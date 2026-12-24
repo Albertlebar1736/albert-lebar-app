@@ -595,3 +595,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 #dlgForm .diarow>label.f{grid-column:auto!important}
 @media(max-width:600px){#dlgForm .diarow{grid-template-columns:1fr 1fr}}
 .obc .obsup{display:block;border:0;padding:0;background:none;border-radius:0;font-size:11px;color:#2F5D3A;font-weight:500}   /* Dec 24 (Albert): supplier on the order card */
+.csbtn.wa2{position:relative}.csbtn.wa2 .csm{position:absolute;right:2px;bottom:1px;font:700 9px/1 Inter,system-ui,sans-serif;font-style:normal;background:#2F5D3A;color:#fff;border-radius:50%;width:13px;height:13px;display:grid;place-items:center}   /* Dec 24 (Albert): M on the mobile WhatsApp */
