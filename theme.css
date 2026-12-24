@@ -584,3 +584,9 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 #dlgForm:has(#f_last_name) #f_name,#dlgForm:has(#f_last_name) #f_last_name{font-size:24px!important}   /* Dec 23 (Albert): names in 24 px */
 #dlgForm .phtag{flex:none;width:22px;height:22px;border-radius:50%;background:#2F5D3A;color:#fff;font:600 11px/22px Inter,system-ui,sans-serif;text-align:center;align-self:center}
 #dlgForm a.phwa{text-decoration:none;cursor:pointer;background:#25D366}#dlgForm a.phwa:hover{background:#1DA851}
+/* Dec 24 (Albert): Diamond carats | Number of stones | Diamond quality on one line */
+#dlgForm:has(#f_dia_quality)>label.f:has(#f_dia_ct),#dlgForm:has(#f_dia_quality)>label.f:has(#f_dia_pcs),#dlgForm:has(#f_dia_quality)>label.f:has(#f_dia_quality){grid-column:span 2}
+@media(max-width:600px){#dlgForm:has(#f_dia_quality)>label.f:has(#f_dia_ct),#dlgForm:has(#f_dia_quality)>label.f:has(#f_dia_pcs),#dlgForm:has(#f_dia_quality)>label.f:has(#f_dia_quality){grid-column:1/-1}}
+/* Dec 24 (Albert): P.p.ct (price per carat) | Cost | Price on one line */
+#dlgForm:has(#f_dia_ppct)>label.f:has(#f_dia_ppct),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_cost),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_price){grid-column:span 2}
+@media(max-width:600px){#dlgForm:has(#f_dia_ppct)>label.f:has(#f_dia_ppct),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_cost),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_price){grid-column:1/-1}}
