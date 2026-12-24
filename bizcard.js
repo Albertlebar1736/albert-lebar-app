@@ -110,12 +110,19 @@ const CITIES = [['Ramat Gan','רמת גן'],['Tel Aviv','תל אביב'],['Jerus
 const COMPANY = /\b(ltd|limited|inc|llc|gmbh|co\.|corp|company|group|jewel|jewell?ery|diamonds?|gold|gems?|studio)\b|בע["״ ]?מ|יהלומים|תכשיטים|זהב/i;
 const TITLE = /\b(ceo|cto|cfo|coo|founder|owner|manager|director|sales|designer|partner|president|vp|head|marketing|representative|agent)\b|מנכ["״ ]?ל|מנהל|מנהלת|בעלים|מעצב|מעצבת|שותף|סמנכ["״ ]?ל|נציג|מכירות/i;
 const WEB = /\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|co\.il|net|org|io|il|biz|info|co|shop|store)(?:\/\S*)?\b/i;
+/* Dec 24: Country is only filled with a real country name (a blurry photo gave "uy -") */
+const COUNTRY_OK = (() => { const set = new Set(['usa', 'us', 'uk', 'uae', 'israel', 'ישראל', 'england', 'korea', 'south korea', 'hong kong']); try { const dn = new Intl.DisplayNames(['en'], {type: 'region'}); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b); try { const n = dn.of(c); if (n && n !== c) set.add(n.toLowerCase()); } catch (e) {} } } catch (e) {} return n => set.has(String(n).trim().toLowerCase()); })();
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
 
 function parse(text, lines) {
   const out = {}, rest = [];
   const L = (lines && lines.length ? lines : String(text).split(/\n/).map(t => ({text: t, h: 0})))
     .map(l => ({t: String(l.text || '').replace(/[|_~`"“”]+/g, ' ').replace(/\s+/g, ' ').trim(), h: l.h || 0})).filter(l => l.t.length > 1);
+  /* Dec 24 (Albert, Jennifer Capon card): a two-column card is read as "JENNIFER Office +1 212…" — the words before the label
+     (Office / Mobile / Email / Address…) are the left column and are read as their own lines, first */
+  { const LAB = /\s(?=(?:office|mobile|mob|cell|tel|phone|fax|e-?mail|address|web|website)\b\s*[:.]?\s*\S)/i, left = [];
+    for (const l of L) { const m = l.t.match(LAB); if (m && m.index >= 2) { const lt = l.t.slice(0, m.index).trim(); if (/^[A-Za-z\u0590-\u05FF'’.\- ]{2,34}$/.test(lt)) { left.push({t: lt, h: l.h}); l.t = l.t.slice(m.index + 1).trim(); } } }
+    if (left.length) L.unshift(...left); }
   const all = L.map(l => l.t).join('\n');
   const em = all.match(EMAIL); if (em) out.email = em[0].replace(/[.,;]+$/, '').toLowerCase();
   /* phones: +972 / 0 / international, 9–13 digits; a mobile (05x) first */
@@ -139,6 +146,13 @@ function parse(text, lines) {
   if (main) out.phone = main.raw;
   const morePh = ph.filter(x => x !== main && x.raw.replace(/\D/g, '') !== (main ? main.raw.replace(/\D/g, '') : ''));
   const p2 = morePh.find(x => x.lab === 'Mobile') || morePh.find(x => x.lab !== 'Fax'); if (p2) out.phone2 = p2.raw;   /* Dec 23 (Albert): the mobile (M) goes to Mobile, under Phone */
+  /* Dec 24 (Albert, Jennifer Capon card): a US/Canada number (+1) keeps exactly 10 digits after +1 and is written +1 212-433-1818;
+     a stray digit the photo added at the end is dropped */
+  const fmtIntl = r => { const t = String(r || '').trim(), d = t.replace(/\D/g, '');
+    if (/^\+?1[\s\-.(]*[2-9]\d{2}/.test(t) && d.length >= 11 && d[0] === '1') { const n = d.slice(1, 11); return `+1 ${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`; }
+    return t.replace(/^\+\s+/, '+'); };
+  if (out.phone) out.phone = fmtIntl(out.phone);
+  if (out.phone2) out.phone2 = fmtIntl(out.phone2);
   if (out.phone) { const d = out.phone.replace(/\D/g, '');   // the form has its own +972 box: an Israeli number goes in as 05x-xxx-xxxx
     const loc = /^972\d{8,9}$/.test(d) ? '0' + d.slice(3) : /^0\d{8,9}$/.test(d) ? d : null;
     if (loc) out.phone = loc.length === 10 ? `${loc.slice(0, 3)}-${loc.slice(3, 6)}-${loc.slice(6)}` : `${loc.slice(0, 2)}-${loc.slice(2, 5)}-${loc.slice(5)}`; }
@@ -154,6 +168,10 @@ function parse(text, lines) {
   const cand = L.filter(l => l !== comp && l !== titl && !/[\d@:]/.test(l.t) && !WEB.test(l.t) && !COMPANY.test(l.t) && !TITLE.test(l.t)
     && /^[A-Za-z\u0590-\u05FF'’.,\- ]+$/.test(l.t) && l.t.replace(/,/g, ' ').trim().split(/\s+/).length >= 2 && l.t.split(' ').length <= 4 && l.t.length <= 34
     && !CITIES.some(c => c.some(n => l.t.toLowerCase().includes(n.toLowerCase()))));
+  /* Dec 24 (Albert, Jennifer Capon card): first and last name on two lines (JENNIFER / CAPON) */
+  if (!cand.length) { const one = l => l && /^[A-Za-z\u0590-\u05FF'’\-]{2,20}$/.test(l.t) && !COMPANY.test(l.t) && !TITLE.test(l.t) && !CITIES.some(c => c.some(n => l.t.toLowerCase() === n.toLowerCase()));
+    const ones = L.filter(one).slice(0, 2);   /* the first two one-word lines, even with a phone line between them */
+    if (ones.length === 2) cand.push({t: ones[0].t + ' ' + ones[1].t, h: Math.max(ones[0].h, ones[1].h)}); }
   cand.sort((a, b) => b.h - a.h);
   if (cand.length) out.name = cand[0].t.replace(/\s*,\s*/g, ' ').replace(/\b([a-z])([a-z]*)\b/g, (m, a, b) => m === m.toUpperCase() ? m : a.toUpperCase() + b);
   if (out.name && out.name === out.name.toUpperCase() && /[A-Z]/.test(out.name)) out.name = out.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
@@ -165,13 +183,21 @@ function parse(text, lines) {
   if (titl) out.title = heq(titl.t.replace(/\s*[\[\]=|{}<>©®@0-9]+.*$/, '').trim() || titl.t);   /* Dec 23 (Albert): Title and Website get their own boxes */
   if (web) out.website = web;
   for (const x of morePh) if (x !== p2) rest.push(`${x.lab}: ${x.raw}`);
-  if (addr) { let a = addr.t.replace(/^[^A-Za-z0-9\u0590-\u05FF]+/, '').replace(/^(?:[0O@©®A]{1,2}\s+)(?=\d)/, '').replace(/^(address|כתובת)\s*[:\-]\s*/i, ''); const nx = L[L.indexOf(addr) + 1];
-    if (nx && /,\s*$/.test(a) && !EMAIL.test(nx.t) && !/(\d[\s\-]?){8,}/.test(nx.t)) a += ' ' + nx.t.replace(/[^A-Za-z0-9\u0590-\u05FF.,\-' ]+.*$/, '').trim();
+  if (addr) { let a = addr.t.replace(/^.{0,10}?\b(address|addr|כתובת)\b\s*[:\-.]?\s*/i, '').replace(/^[^A-Za-z0-9\u0590-\u05FF]+/, '').replace(/^(?:[0O@©®A]{1,2}\s+)(?=\d)/, '');
+    /* Dec 24 (Albert, Jennifer Capon card): the next lines of the same address (18th Floor / New York, NY 10017) are added too */
+    for (let j = L.indexOf(addr) + 1, n = 0; j < L.length && n < 3; j++, n++) {
+      const nt = L[j].t; if (EMAIL.test(nt) || /(\d[\s\-]?){8,}/.test(nt) || WEB.test(nt)) break;
+      const looks = /,\s*$/.test(a) || STREET.test(nt) || /\b[A-Z]{2}\s+\d{5}\b/.test(nt) || (out.city && nt.toLowerCase().includes(out.city.toLowerCase())) || /^\d{4,7}\b/.test(nt);
+      if (!looks) break;
+      a = a.replace(/,?\s*$/, ', ') + nt.replace(/[^A-Za-z0-9\u0590-\u05FF.,\-' ]+.*$/, '').trim(); }
+    a = a.replace(/\b(Easy|Eas[t+l1]|Fast|Ea< |Eost)\b(?=\s+\d+(st|nd|rd|th)\b)/gi, 'East').replace(/\b(Wesl|Wes[t+l1]|Vest)\b(?=\s+\d+(st|nd|rd|th)\b)/gi, 'West');
+    { const us = a.match(/,?\s*\b(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\s+(\d{5})(?:-\d{4})?\b/);
+      if (us) { out.province = us[1]; out.zip = us[2]; out.country = 'United States'; a = a.replace(us[0], ''); } }
     { const parts = a.split(/\s*,\s*/), pv = parts.findIndex(x => /\b[A-Za-z]+-do\b|\bprovince\b|\bprefecture\b|\bstate\b|מחוז/i.test(x));   /* Dec 23 (Albert): province (e.g. Jeonbuk-do) gets its own box */
       if (pv >= 0) { out.province = parts[pv]; parts.splice(pv, 1); }
       const ci = out.city ? parts.findIndex(x => x.toLowerCase().includes(out.city.toLowerCase())) : -1; if (ci > 0) parts.splice(ci, 1);
       if (parts.length > 1) { const last = parts[parts.length - 1], zip = (last.match(/\b\d{4,7}\b/) || [])[0], nm = last.replace(/\b\d{4,7}\b/, '').trim();   /* Dec 23 (Albert): country gets its own box */
-        if (nm && /^[A-Za-z\u0590-\u05FF .'\-]+$/.test(nm)) { out.country = nm; parts.pop(); if (zip) out.zip = zip; } }
+        if (nm && nm.length >= 4 && /^[A-Za-z\u0590-\u05FF .'\-]+$/.test(nm) && COUNTRY_OK(nm)) { out.country = nm; parts.pop(); if (zip && !out.zip) out.zip = zip; } }
       if (!out.zip) { const zi = parts.findIndex(x => /^\d{4,7}$/.test(x)); if (zi > 0) { out.zip = parts[zi]; parts.splice(zi, 1); } }   /* Dec 23 (Albert): zip code gets its own box */
       a = parts.join(', '); }
     out.street = a; }   /* Dec 23 (Albert): the address goes to Street */
@@ -185,6 +211,11 @@ function parse(text, lines) {
     { const nm = wd.split('.')[0], [u2, d2] = out.email.split('@'), lt = u2.replace(/[^a-z]/gi, '').toLowerCase();   /* the name before @ spelled like the website, e.g. jjc.exp79 → ijc.exp79 */
       if (nm.length >= 4 && lt.length >= nm.length && lt.slice(0, nm.length) !== nm && lt.slice(1, nm.length) === nm.slice(1) && /[ijl1|]/i.test(u2[0])) out.email = nm[0] + u2.replace(/^[^a-z0-9]*[a-z0-9|]/i, '') + '@' + d2; }
   }
+  /* Dec 24 (Albert, Jennifer Capon card): jen@ read as len@ — the name before @ is fixed to match the person's first name */
+  if (out.email && out.name) { const fn = out.name.split(/\s+/)[0].toLowerCase(), [u3, d3] = out.email.split('@');
+    if (fn.length >= 3 && u3.length >= 3 && u3[0] !== fn[0] && /[ijl1|t]/.test(u3[0]) && fn.startsWith(fn[0] + u3.slice(1, Math.min(u3.length, fn.length))) && u3.slice(1, 3) === fn.slice(1, 3)) out.email = fn[0] + u3.slice(1) + '@' + d3; }
+  /* no website on the card: the company's email domain is its website (not gmail, yahoo and the like) */
+  if (!out.website && out.email) { const dm = out.email.split('@')[1]; if (dm && !/^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|aol|walla|012|netvision|bezeqint|zahav|naver|daum|qq|163|126|proton|protonmail)\./i.test(dm)) out.website = dm; }
   if (rest.length) out.notes = rest.join('\n');
   return out;
 }
