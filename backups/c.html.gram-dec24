@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Albert Lebar · Your Catalogue</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/c.webmanifest?v=1">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Albert Lebar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--mute:#6b6b6b;--line:#e7e2d6;--gold:#9a7b2f;--bg:#fbfaf6;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased}
+header{text-align:center;padding:28px 20px 24px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:clamp(31px,5.4vw,47px);line-height:1.1;letter-spacing:.14em;text-transform:uppercase;margin:0;color:#000}
+.tag{font-weight:500;letter-spacing:2px;text-transform:uppercase;color:#9C814D;margin:16px 0 0;line-height:1.4}
+.tag span{display:block;font-size:12px}.tag span+span{font-size:10px;margin-top:4px}
+.rule{width:40px;height:1px;background:#9C814D;border:0;margin:18px auto}
+.for{font-weight:500;font-style:italic;font-size:clamp(22px,2.4vw,26px);line-height:1.3;margin:0;color:#000}
+.for:empty{display:none}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 72px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:1/1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+.ph img{width:86%;height:86%;object-fit:contain}
+.ph .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.tx{padding:18px 22px 24px;border-top:1px solid var(--line);text-align:center}
+.tx h2{font-weight:600;font-size:26px;line-height:1.2;margin:0}
+.mk{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#9a7b2f;margin:0 0 6px}
+.code{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+.det{font-size:17px;color:#3a3a3a;margin-top:10px}
+.price{font-weight:500;font-size:21px;margin-top:12px;color:var(--gold)}
+.ask{font-style:italic;font-size:17px;margin-top:12px;color:var(--mute)}
+.msg{text-align:center;color:var(--mute);font-size:20px;padding:80px 20px}
+footer{text-align:center;padding:28px 20px 48px;border-top:1px solid var(--line);color:var(--mute);font-size:15px;letter-spacing:.06em}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
+dialog::backdrop{background:rgba(20,20,20,.85)}
+dialog img{max-width:92vw;max-height:88vh;object-fit:contain;background:#fff;display:block}
+.login{max-width:400px;margin:20px auto 0;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:34px 30px;display:grid;gap:16px;text-align:center}
+.login h2{font-weight:600;font-size:28px;margin:0}
+.login p{margin:0;color:var(--mute);font-size:18px}
+.login label{display:grid;gap:6px;text-align:left;font:500 13px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.login input{min-height:50px;border:1px solid var(--line);border-radius:4px;padding:0 14px;font:400 18px Inter,system-ui,sans-serif;color:var(--ink);background:#fff;direction:ltr;letter-spacing:.04em}
+.login input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.login button{min-height:48px;padding:0 20px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.login button:hover{background:#264D30;border-color:#264D30}
+.login button:disabled{opacity:.4;cursor:not-allowed}
+.login .err{color:#b3261e;font:400 14px Inter,system-ui,sans-serif;min-height:1em}
+.login .he{direction:rtl;font-size:17px}
+/* Type filter (Albert, Dec 6) */
+.tf{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px}
+.tf button{min-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
+.tf button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card[hidden]{display:none}
+/* More photos per piece (Albert, Dec 7) */
+.thm{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 12px 0;background:#fff}
+.thm:empty{display:none}
+.thm button{width:46px;height:46px;padding:2px;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:pointer}
+.thm button.on{border-color:var(--ink)}
+.thm img{width:100%;height:100%;object-fit:contain;display:block}
+.fb{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:0 0 24px}
+.fb button{min-height:44px;padding:0 22px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
+.fb button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fb select{min-height:44px;min-width:160px;padding:0 36px 0 16px;border:1px solid var(--line);border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23141414' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;-webkit-appearance:none;appearance:none;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);cursor:pointer}
+.fb select.set{border-color:var(--ink)}
+/* Dec 14: labelled filters like Inventory */
+.fb{align-items:flex-end}.fb .ff{display:flex;flex-direction:column;gap:6px;font:500 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--mute)}
+.fb .ff select{min-width:150px}.fb .fsq input{min-height:44px;width:220px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:#fff;font:400 15px Inter,system-ui,sans-serif;color:var(--ink)}
+@media(max-width:600px){.fb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fb .fsq{grid-column:1/-1}.fb .fsq input{width:100%}.fb .ff select{min-width:0;width:100%}}
+.msp{--green:#7a6338;--bg:#f6f3ea}
+.fe{text-align:center;color:var(--mute);font-size:19px;padding:40px 20px;grid-column:1/-1}
+/* Order request (Albert, Dec 6) */
+.obtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #141414;border-radius:4px;background:#fff;color:#141414;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+.obtn:hover{background:#141414;color:#fff}
+#od{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:100%;max-height:100%;background:#ebe7e1}
+#od::backdrop{background:#ebe7e1}
+.ow{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.of{background:#fbfaf6;border:1px solid #e3ddd2;border-radius:28px;padding:22px 22px 26px;font-family:Inter,system-ui,sans-serif;color:#141414}
+.otop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.oback{width:44px;height:44px;border-radius:50%;border:1px solid #e3ddd2;background:#fff;font-size:22px;line-height:1;cursor:pointer;color:#141414}
+.olg{text-align:center;font:700 22px 'Cormorant Garamond',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin:0}
+.okick{font:500 12px 'Cormorant Garamond',Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#9C814D;margin:22px 0 0}
+.of h2{font:600 34px/1.15 'Cormorant Garamond',Georgia,serif;margin:2px 0 18px}
+.opc{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #e3ddd2;border-radius:14px;padding:12px}
+.opc .im{flex:none;width:72px;height:72px;border-radius:10px;background:#f1ece3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.opc .im img{width:100%;height:100%;object-fit:contain;background:#fff}
+.opc b{display:block;font-size:16px}.opc .sk{font:500 17px 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em}.opc .pr{font-size:14px;color:#6b6b6b}
+.ol{display:block;font-size:14px;color:#5b5b5b;margin:20px 0 8px}
+.och{display:flex;flex-wrap:wrap;gap:8px}
+.och button{min-height:46px;min-width:46px;padding:0 16px;border:1px solid #e3ddd2;border-radius:12px;background:#fff;font:400 16px Inter,system-ui,sans-serif;color:#141414;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.och button.on{border:2px solid #141414;font-weight:600;padding:0 15px}
+.och .dot{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.ohow{display:inline-block;margin-top:8px;font-size:13px;color:#141414;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.ohelp{font-size:13px;color:#5b5b5b;background:#f3efe8;border-radius:10px;padding:10px 12px;margin-top:8px;line-height:1.5}
+.oqty{display:inline-flex;align-items:center;border:1px solid #e3ddd2;border-radius:12px;background:#fff}
+.oqty button{width:48px;height:48px;border:0;background:none;font-size:22px;cursor:pointer;color:#141414}
+.oqty span{min-width:32px;text-align:center;font-size:17px}
+.of input,.of textarea{width:100%;min-height:50px;border:1px solid #e3ddd2;border-radius:12px;background:#fff;padding:0 14px;font:400 16px Inter,system-ui,sans-serif;color:#141414;box-sizing:border-box}
+.of textarea{padding:12px 14px;min-height:84px;resize:vertical}
+.of input+input{margin-top:10px}
+.of input:focus,.of textarea:focus{outline:2px solid #9C814D;outline-offset:1px}
+.onote{background:#f3efe8;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.55;color:#4a4a4a;margin:22px 0 14px}
+.osend{width:100%;min-height:48px;padding:0 20px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.osend:hover{background:#264D30;border-color:#264D30}
+.osend:disabled{opacity:.4;cursor:not-allowed}
+.oerr{color:#b3261e;font-size:14px;margin:8px 0 0;min-height:1em}
+.oty{text-align:center;padding:10px 6px 6px}
+.oty .gb{width:86px;height:86px;margin:34px auto 18px;border-radius:50%;background:radial-gradient(circle at 45% 30%,#8fd16a,#3f8f2a 55%,#2b6b1c);box-shadow:0 0 0 5px #d9d9d9,0 0 0 7px #a9a9a9}
+.oty h2{font:600 40px 'Cormorant Garamond',Georgia,serif;margin:0 0 12px}
+.oty p{font-size:16px;line-height:1.6;color:#444;margin:0 0 6px}
+.oty .rq{font:500 13px 'Cormorant Garamond',Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#9C814D;margin:22px 0 26px}
+.oty .wa{display:inline-block;margin-top:18px;color:#141414;font-size:15px}
+/* Cart (Albert, Dec 8): order request for several pieces; prices stay on request, no payment */
+header{position:relative}
+.bag{position:fixed;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.08);top:24px;right:max(20px,calc((100vw - 1180px)/2 + 20px));width:50px;height:50px;border:1px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#141414;padding:0}
+.bag:hover{border-color:#141414}
+.bag[hidden]{display:none}
+.bag:focus-visible,.abtn:focus-visible,#cart button:focus-visible,#cart select:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+.bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
+.abtn{display:block;width:100%;margin-top:16px;min-height:48px;border:1px solid #2F5D3A;border-radius:8px;background:#2F5D3A;color:#fff;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer}
+.abtn:hover{background:#264D30;border-color:#264D30}
+.abtn.on{background:#e4f0e5;color:#2F5D3A;border-color:#b7d3bb}
+.abtn.on:hover{background:#d6e9d8}
+#cart{margin:0 0 0 auto;padding:0;border:0;border-left:1px solid var(--line);width:min(460px,100vw);max-width:100vw;height:100%;max-height:100%;background:#fbfaf6}
+#cart::backdrop{background:rgba(20,20,20,.45)}
+.cp{display:flex;flex-direction:column;height:100%;font-family:Inter,system-ui,sans-serif;color:#141414}
+.chd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.chd h2{font:600 27px/1.2 'Cormorant Garamond',Georgia,serif;margin:0}.chd h2 span{color:var(--mute);font-weight:500}
+.cx{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:24px;line-height:1;cursor:pointer;color:#141414}
+.cbd{flex:1;overflow-y:auto;padding:4px 20px 20px}
+.cl{list-style:none;margin:0;padding:0}
+.cl li{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cim{flex:none;width:78px;height:78px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--mute);text-align:center}
+.cim img{width:100%;height:100%;object-fit:contain}
+.cin{flex:1;min-width:0}
+.cin b{display:block;font-size:15px;font-weight:600}.cin .cc{font-weight:500;color:var(--mute);letter-spacing:.06em}
+.cd{font-size:13px;line-height:1.45;color:#555;margin-top:2px}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
+.crow select{min-height:40px;max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;font:400 14px Inter,system-ui,sans-serif;color:#141414}
+.crow select.bad{border:2px solid #b3261e}
+.cq{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cq button{width:40px;height:40px;border:0;background:none;font-size:19px;cursor:pointer;color:#141414}
+.cq button:disabled{color:#c9c9c9;cursor:default}
+.cq span{min-width:24px;text-align:center;font-size:15px}
+.crm{border:0;background:none;padding:8px 2px;font:400 13px Inter,system-ui,sans-serif;color:#555;text-decoration:underline;cursor:pointer}
+.cerr{color:#b3261e;font-size:13px;font-weight:600}
+.cnl{display:block;font-size:14px;color:#5b5b5b;margin:18px 0 8px}
+#cNote{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:400 15px Inter,system-ui,sans-serif;color:#141414;resize:vertical;background:#fff;box-sizing:border-box}
+#cNote:focus{outline:2px solid #9C814D;outline-offset:1px}
+.cft{border-top:1px solid var(--line);padding:14px 20px calc(16px + env(safe-area-inset-bottom));background:#fbfaf6;display:grid;gap:10px}
+.cfn{margin:0;font-size:13px;line-height:1.5;color:#6b6b6b}
+.cft .oerr{margin:0}.cft .oerr:empty{display:none}
+.cmore{min-height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;color:#141414}
+.cmore:hover{border-color:#141414}
+.cempty{color:var(--mute);font-size:15px;line-height:1.6;padding:34px 6px;text-align:center}
+#cart .oty{padding-top:12px}#cart .chd.ty{border-bottom:0}
+/* Card (Albert, Dec 9, "Catalogue card" design): photo slider, code · name, price, View and Add to cart icons */
+main{max-width:1440px}
+main .grid{grid-template-columns:repeat(auto-fill,260px);justify-content:center;gap:24px}
+main .card{width:260px;border:1px solid #E3E6DA;border-radius:18px;background:#fff}
+main .card .ph{position:relative;height:220px;aspect-ratio:auto;cursor:pointer;user-select:none;touch-action:pan-y;border-bottom:1px solid #E3E6DA}
+main .card .ph img{max-width:88%;max-height:86%;width:auto;height:auto;object-fit:contain;-webkit-user-drag:none}
+/* Product video (Albert, Dec 10): a 360° video plays as one more slide after the photos */
+main .card .ph video,#vw .vp video{max-width:88%;max-height:86%;width:auto;height:auto;object-fit:contain;display:block;pointer-events:none}
+.v3{position:absolute;top:10px;left:10px;z-index:3;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:rgba(20,20,20,.75);color:#fff;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.v3 svg{display:block}.v3:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+.ar{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;display:grid;place-items:center;cursor:pointer;color:#141414;padding:0}
+.ar:hover{border-color:#141414}.ar.l{left:10px}.ar.r{right:10px}
+.dts{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.dts i{width:7px;height:7px;border-radius:50%;background:#d6d4cc}.dts i.on{background:#141414}
+main .card .tx{padding:16px;border-top:0}
+/* the name stays centred; the code sits just to its left */
+.tl{display:flex;justify-content:center}
+.tl h2{position:relative;font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;margin:0;color:#141414;text-align:center}
+.tl .cc{position:absolute;right:100%;bottom:.28em;margin-right:8px;font:400 15px/1 Inter,system-ui,sans-serif;color:#ABA89F;white-space:nowrap}
+.tl.wide h2{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 6px}.tl.wide .cc{position:static;margin:0}
+.pz{font:italic 400 17px/1.4 'Cormorant Garamond',Georgia,serif;color:#8A877E;text-align:center;margin-top:6px}
+.icr{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.ib{width:40px;height:40px;border-radius:10px;border:1px solid #E3E6DA;background:none;display:grid;place-items:center;cursor:pointer;color:#141414;padding:0}
+.ib:hover{background:#f6f7f2}
+.ib.ad{color:#2F5D3A;border-color:#2F5D3A}.ib.ad:hover{background:#eef5ef}.ib.ad.on{background:#e4f0e5}
+.ib:focus-visible,.ar:focus-visible,#vw button:focus-visible,main .card .ph:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+#flash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:#141414;color:#fff;font:500 15px Inter,system-ui,sans-serif;padding:12px 20px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+#flash.on{opacity:1}
+/* View window (Albert, Dec 9, "View window - now vs new"): one big photo with arrows and dots, details list, Add to cart */
+#vw{border:0;padding:0;border-radius:20px;width:min(1000px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#141414;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+#vw::backdrop{background:rgba(20,20,20,.6)}
+#vw .vb{display:grid;grid-template-columns:540px minmax(0,1fr);gap:36px;padding:28px 32px 28px 28px;align-items:start}
+#vw .vx{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #E3E6DA;background:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2;color:#141414}
+#vw .vx:hover{border-color:#141414}
+#vw .vp{position:relative;width:100%;height:440px;aspect-ratio:auto;cursor:default;display:flex;align-items:center;justify-content:center;border:1px solid #E3E6DA;border-radius:14px;background:#fff;user-select:none;touch-action:pan-y;overflow:hidden}
+#vw .vp img{max-width:90%;max-height:86%;object-fit:contain;-webkit-user-drag:none}
+#vw .vp .no{font:500 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+#vw .vi{padding-top:34px;min-width:0}
+#vw .vt1{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;line-height:1.1}
+#vw .vt1 .vc{font:400 16px Inter,system-ui,sans-serif;color:#ABA89F;white-space:nowrap}
+#vw .vt1 b{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;color:#141414}
+#vw .pz{text-align:left;font:italic 400 21px/1.4 'Cormorant Garamond',Georgia,serif;color:#8A877E;margin:6px 0 18px}
+#vw .vl{margin:0;padding:0;border-top:1px solid #E3E6DA;font:400 14px/1.45 Inter,system-ui,sans-serif}
+#vw .vl div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid #E3E6DA}
+#vw .vl dt{color:#8A877E;flex:none;display:flex;align-items:center;gap:8px}
+#vw .vl dd{margin:0;color:#141414;text-align:right;min-width:0;overflow-wrap:anywhere}
+#vw .tm{font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#9C814D;border:1px solid #d9c9a4;background:#fbf6ea;border-radius:999px;padding:4px 7px}
+#vw .av{display:inline-flex;align-items:center;gap:7px}
+#vw .av.in{color:#2F5D3A}#vw .av.in i{width:8px;height:8px;border-radius:50%;background:#2F7D45}
+#vw .vadd{margin-top:24px;width:100%;min-height:50px;border:1px solid #2F5D3A;border-radius:10px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+#vw .vadd:hover{background:#264D30}
+#vw .vnote{margin:12px 0 0;text-align:center;font:400 12.5px/1.4 Inter,system-ui,sans-serif;color:#8A877E}
+@media(max-width:960px){#vw .vb{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(max-width:720px){#vw{width:100vw;max-width:100vw;max-height:100%;height:100%;border-radius:0;margin:0}#vw .vb{grid-template-columns:minmax(0,1fr);gap:18px;padding:64px 16px 28px}#vw .vp{height:320px}#vw .vi{padding-top:0}#vw .vt1 b{font-size:34px}}
+@media(max-width:600px){main{padding-left:12px;padding-right:12px}main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}main .card{width:auto;border-radius:14px}main .card .ph{height:160px}.ar{width:28px;height:28px}.ar.l{left:6px}.ar.r{right:6px}main .card .tx{padding:12px 10px}.tl h2{font-size:22px}.tl .cc{font-size:12px;margin-right:5px}.pz{font-size:15px}.icr{margin-top:10px}}
+@media(max-width:600px){header{padding-top:64px}.bag{top:12px;right:12px;width:46px;height:46px}#cart{width:100vw;border:0;max-width:100vw}.chd{padding:12px 16px}.cbd{padding:4px 16px 16px}.cft{padding-left:16px;padding-right:16px}}
+/* Cart page (Albert, Dec 9): full page with 3 steps */
+#cart{margin:0;padding:0;border:0;width:100vw;max-width:100vw;height:100%;max-height:100%;background:#fff;overflow:auto}
+#cart::backdrop{background:#fff}
+.bag{border-color:#2F5D3A;color:#2F5D3A}
+.kpage{font-family:Inter,system-ui,sans-serif;color:#141414;min-height:100%}
+.kin{max-width:1240px;margin:0 auto;padding:0 32px}
+.ktop{border-bottom:1px solid #E3E6DA;background:#fff}
+.ktop .kin{display:flex;align-items:center;gap:18px;min-height:88px}
+.klg{font:700 30px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#141414}
+.kfor{font:italic 400 20px 'Cormorant Garamond',Georgia,serif;color:#6b6b6b}
+.kbag{margin-left:auto;position:relative;width:52px;height:52px;border-radius:50%;border:1.5px solid #2F5D3A;background:#fff;color:#2F5D3A;display:grid;place-items:center;cursor:pointer;padding:0}
+.kbdg{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
+.khead{background:#F5FFF7;border-bottom:1px solid #E3E6DA}
+.khead .kin{padding-top:26px;padding-bottom:28px}
+.kcr{margin:0 0 8px;font-size:15px;color:#5d6b5a}.kcr a{color:#141414}
+.khead h1{font:500 60px/1.05 'Cormorant Garamond',Georgia,serif;margin:0 0 10px;color:#141414}
+.ksub{margin:0 0 18px;font-size:17px;color:#4a4f47}
+.ksteps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.ksteps li{display:flex;align-items:center;gap:10px;font-size:15px;color:#8A877E}
+.ksteps li i{width:28px;height:28px;border-radius:50%;border:1.5px solid #cfd2c6;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:600;background:#fff}
+.ksteps li.on{color:#141414;font-weight:500}.ksteps li.on i{background:#2F5D3A;border-color:#2F5D3A;color:#fff}
+.ksteps li.done i{border-color:#2F5D3A;color:#2F5D3A}
+.ksteps .kline{width:44px;height:1px;background:#cfd2c6}
+.kbody{padding-top:34px;padding-bottom:60px}
+.kgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:44px;align-items:start}
+.khd{display:flex;justify-content:space-between;padding:0 64px 12px 0;border-bottom:1px solid #E3E6DA;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8A877E}
+.krows{list-style:none;margin:0;padding:0}
+.krows li{display:grid;grid-template-columns:110px minmax(0,1fr) auto 40px;gap:22px;align-items:center;padding:22px 0;border-bottom:1px solid #E3E6DA}
+.kph{width:110px;height:110px;border:1px solid #E3E6DA;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.kph img{max-width:88%;max-height:88%;object-fit:contain}
+.kno{display:grid;justify-items:center;gap:4px;font-size:12px;color:#a8a69d}
+.kt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kt .kc{font-size:15px;color:#ABA89F;white-space:nowrap}
+.kt b{font:600 28px/1.1 'Cormorant Garamond',Georgia,serif;color:#141414}
+.kd{margin-top:4px;font-size:14px;color:#6b6b6b}
+.kctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.ksz{min-height:40px;padding:0 34px 0 14px;border:1px solid #E3E6DA;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23141414'/%3E%3C/svg%3E") no-repeat right 12px center;-webkit-appearance:none;appearance:none;font:400 15px Inter,system-ui,sans-serif;color:#141414;cursor:pointer}
+.ksz.bad{border:1.5px solid #b3261e;color:#b3261e;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23b3261e'/%3E%3C/svg%3E")}
+.kbad{color:#b3261e;font-size:14px}
+.kq{display:inline-flex;align-items:center;border:1px solid #E3E6DA;border-radius:8px;background:#fff}
+.kq button{width:38px;height:38px;border:0;background:none;font-size:18px;cursor:pointer;color:#141414}
+.kq button:disabled{color:#c9c9c9;cursor:default}
+.kq span{min-width:22px;text-align:center;font-size:15px}
+.kpr{font:italic 400 20px 'Cormorant Garamond',Georgia,serif;color:#8A877E;white-space:nowrap}
+.kpr-m{display:none}
+.kdel{width:40px;height:40px;border:1px solid #E3E6DA;border-radius:8px;background:#fff;color:#b3261e;display:grid;place-items:center;cursor:pointer;padding:0}
+.kdel:hover{border-color:#b3261e;background:#fdf3f2}
+.knl{display:block;margin:26px 0 8px;font-size:15px;color:#4a4f47}
+#cNote{width:100%;min-height:96px;border:1px solid #E3E6DA;border-radius:10px;padding:12px 14px;font:400 15px Inter,system-ui,sans-serif;color:#141414;resize:vertical;box-sizing:border-box}
+.ksum{border:1px solid #E3E6DA;border-radius:16px;overflow:hidden;background:#fff;position:sticky;top:20px}
+.ksum h2{margin:0;padding:20px 24px;background:#F5FFF7;border-bottom:1px solid #E3E6DA;font:500 30px/1.1 'Cormorant Garamond',Georgia,serif}
+.ksb{padding:16px 24px 22px}
+.ksb dl{margin:0 0 18px}
+.ksb dl div{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px solid #E3E6DA;font-size:15px}
+.ksb dl div:last-child{border-bottom:0}
+.ksb dt{color:#4a4f47}.ksb dd{margin:0;font-weight:500}
+.ksb dd.kpor{font:italic 400 20px 'Cormorant Garamond',Georgia,serif;color:#8A877E}
+.kgold{display:flex;gap:10px;margin:0 0 18px;padding:14px 16px;border-radius:10px;background:#F6F1DF;color:#6b5a24;font-size:14px;line-height:1.5}
+.kgold svg{flex:none;margin-top:2px}
+.kerr{margin:0 0 12px;color:#b3261e;font-size:14px;font-weight:500}
+.kgo{width:100%;min-height:52px;border:1px solid #2F5D3A;border-radius:10px;background:#2F5D3A;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px}
+.kgo:hover{background:#264D30}
+.kgo:disabled{background:#c9cec6;border-color:#c9cec6;cursor:not-allowed}
+.kmore{width:100%;min-height:48px;margin-top:10px;border:1px solid #E3E6DA;border-radius:10px;background:#fff;font:500 15px Inter,system-ui,sans-serif;color:#141414;cursor:pointer}
+.kmore:hover{border-color:#141414}
+.kticks{list-style:none;margin:16px 0 0;padding:0;font-size:13px;color:#6b6b6b;display:grid;gap:6px}
+.kticks li{display:flex;align-items:center;gap:8px}
+.kempty{text-align:center;padding:40px 0}.kempty p{font:500 26px 'Cormorant Garamond',Georgia,serif;margin:0 0 18px}.kempty .kgo{width:auto;display:inline-flex;min-width:240px}
+.kform{border:1px solid #E3E6DA;border-radius:16px;padding:26px 28px;display:grid;gap:16px}
+.kform h2{margin:0;font:500 30px 'Cormorant Garamond',Georgia,serif}
+.kform label{display:grid;gap:6px;font-size:14px;color:#4a4f47}.kform em{color:#b3261e;font-style:normal}.kform small{color:#8A877E}
+.kform input{min-height:48px;border:1px solid #E3E6DA;border-radius:10px;padding:0 14px;font:400 16px Inter,system-ui,sans-serif;color:#141414}
+.kform input:focus,#cNote:focus,.ksz:focus{outline:2px solid #9C814D;outline-offset:1px}
+.kfa{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.kfa .kgo{width:auto;min-width:220px}
+.kback{border:0;background:none;font:500 15px Inter,system-ui,sans-serif;color:#141414;cursor:pointer;text-decoration:underline;padding:8px 4px}
+.kdone{max-width:560px;margin:10px auto;text-align:center;border:1px solid #E3E6DA;border-radius:16px;padding:34px 30px}
+.kok{width:60px;height:60px;border-radius:50%;background:#e4f0e5;display:grid;place-items:center;margin:0 auto 14px}.kok svg{width:28px;height:28px}
+.kdone h2{margin:0 0 10px;font:500 40px 'Cormorant Garamond',Georgia,serif}.kdone p{margin:0 0 22px;font-size:16px;line-height:1.6;color:#3f443c}
+.kbag:focus-visible,.kgo:focus-visible,.kmore:focus-visible,.kdel:focus-visible,.kq button:focus-visible,.kback:focus-visible,.kcr a:focus-visible{outline:2px solid #9C814D;outline-offset:2px}
+@media(max-width:900px){.kgrid{grid-template-columns:minmax(0,1fr)}.ksum{position:static}}
+@media(max-width:600px){
+ .kin{padding:0 16px}.ktop .kin{min-height:64px;gap:10px}.klg{font-size:20px}.kfor{display:none}.kbag{width:44px;height:44px}
+ .khead .kin{padding-top:16px;padding-bottom:18px}.khead h1{font-size:42px}.ksub{font-size:15px}
+ .ksteps li{font-size:13px}.ksteps .kline{width:18px}
+ .kbody{padding-top:18px}
+ .khd{display:none}
+ .krows li{grid-template-columns:84px minmax(0,1fr) 40px;gap:12px;align-items:start;padding:16px 0}
+ .kph{width:84px;height:84px}
+ .kt b{font-size:24px}
+ .kpr-d{display:none}.kpr-m{display:block;margin-top:4px;font-size:18px}
+ .kctl{margin-top:10px}
+ .kform{padding:20px 18px}.kfa .kgo{width:100%}
+}
+/* Dec 14: Add to my phone */
+#homeAsk{background:#fff!important;margin:auto;inset:0;position:fixed;height:fit-content;border:1px solid var(--line);border-radius:18px;padding:28px 24px 20px;max-width:340px;width:calc(100% - 40px);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+#homeAsk::backdrop{background:rgba(0,0,0,.45)}
+#homeAsk .halater[hidden]{display:none}body.mustapp #homeAsk::backdrop{background:#fbfaf6}body.mustapp main,body.mustapp footer{visibility:hidden}
+#homeAsk img{display:block;margin:0 auto;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+#homeAsk h3{font:600 25px/1.2 'Cormorant Garamond',Georgia,serif;margin:16px 0 6px}
+#homeAsk p{margin:0 0 20px;color:var(--mute)}
+#homeAsk .hasteps{text-align:left;margin:4px 0 20px;padding-left:22px;color:#3a3a3a}#homeAsk .hasteps li{margin:4px 0}
+#homeAsk .haadd{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:#141414;color:#fff;font:500 16px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+#homeAsk .halater{display:block;margin:8px auto 0;padding:3px 6px;border:0;background:none;color:#ababab;font:400 9px/1.2 Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.addhome{display:inline-flex;align-items:center;gap:7px;margin:16px auto 0;padding:7px 16px;border:1px solid #9C814D;border-radius:999px;background:transparent;color:#7a6338;font:500 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+.addhome[hidden]{display:none}
+#homeTip{background:#fff!important;margin:auto;inset:0;position:fixed;height:fit-content;box-shadow:0 18px 50px rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:340px;width:calc(100% - 40px);font:400 15px/1.55 Inter,system-ui,sans-serif;color:var(--ink)}
+#homeTip::backdrop{background:rgba(0,0,0,.35)}
+#homeTip h3{font:600 22px/1.2 'Cormorant Garamond',Georgia,serif;margin:0 0 10px}
+#homeTip ol{margin:0 0 16px;padding-left:20px}#homeTip li{margin:4px 0}
+#homeTip .htok{display:block;margin-left:auto;padding:8px 22px;border:0;border-radius:8px;background:#141414;color:#fff;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <p class="logo">Albert Lebar</p>
+  <p class="tag"><span>Fine Jewellery</span><span>Diamond Exchange · Ramat Gan</span></p>
+  <hr class="rule">
+  <p class="for" id="for"></p>
+  <button type="button" class="addhome" id="addhome" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v7M9 12l3 3 3-3"/></svg>Add to my phone</button>
+  <button type="button" class="bag" id="bag" hidden aria-label="Your selection, 0 pieces" title="Your selection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="bdg" id="bagN" hidden>0</span></button>
+</header>
+<main id="main"><p class="msg">Loading your catalogue…</p></main>
+<footer>Albert Lebar · Gold &amp; Diamond Jewellery</footer>
+<dialog id="od" aria-label="Order request"></dialog>
+<dialog id="cart" aria-labelledby="cTitle"></dialog>
+<dialog id="vw" aria-label="Piece details"></dialog>
+<div id="flash" role="status" aria-live="polite"></div>
+<script src="/sizecharts.js"></script>
+<script src="/msel.js"></script>
+<dialog id="homeAsk" aria-labelledby="haTitle"><img src="/icon-192.png?v=2" alt="" width="84" height="84"><h3 id="haTitle">Add Catalogue to my phone</h3><ol class="hasteps"><li>Add the app to your phone.</li><li>Open <b>Albert Lebar</b> from your home screen and sign in.</li></ol><button type="button" class="haadd" id="haAdd">Add to my phone</button><button type="button" class="halater" id="haLater">Continue in the browser</button></dialog>
+<dialog id="homeTip" aria-labelledby="htTitle"><h3 id="htTitle">Add to your phone</h3><div id="htBody"></div><button type="button" class="htok" onclick="this.closest('dialog').close()">OK</button></dialog>
+<dialog id="zoom"><img id="zimg" alt=""></dialog>
+<script>
+(() => {
+const SB_URL = 'https://fwzholwhnxgzjnrtidhv.supabase.co';
+const SB_KEY = 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-';
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const main = document.getElementById('main');
+const fail = m => { main.innerHTML = `<p class="msg">${m}</p>`; };
+/* Dec 9: "Preview" in the app shows this same page in a frame, with the pieces the team picked. No sign-in, and nothing is sent. */
+const PREVIEW = new URLSearchParams(location.search).get('preview') === '1' && window.parent !== window;
+/* Dec 14 (Albert): two separate apps on one phone — customer links move to the catalogue's own address */
+if (!PREVIEW && location.hostname === 'albert-lebar-app.vercel.app') { location.replace('https://albert-lebar-catalogue.vercel.app' + location.pathname + location.search); return; }
+/* Dec 14 (Albert): the catalogue can be added to the customer's home screen with its own icon.
+   The home-screen icon opens /c.html, so remember this customer's link and open it again from there. */
+if (!PREVIEW && !new URLSearchParams(location.search).get('c')) { try { const last = localStorage.getItem('alcat_last'); if (/^[0-9a-f-]{36}$/i.test(last || '')) { location.replace('/c.html?c=' + last); return; } } catch (e) {} }
+const token = PREVIEW ? 'preview' : new URLSearchParams(location.search).get('c') || '';
+/* Dec 15 (Albert): the app on a phone belongs to ONE person — the icon remembers the catalogue of whoever signed in on it,
+   not just the last link that was opened */
+const mine = () => { try { localStorage.setItem('alcat_last', token); } catch (e) {} };
+if (!PREVIEW && !/^[0-9a-f-]{36}$/i.test(token)) return fail('This catalogue link is not valid.');
+const KEY = 'alcat_' + token;
+const store = {get: () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
+  set: v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
+  del: () => { try { localStorage.removeItem(KEY); } catch (e) {} }};
+const call = (phone, pin) => fetch(SB_URL + '/rest/v1/rpc/get_catalogue_v2', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: phone, p_pin: pin})}).then(r => r.json());
+let cred = null;
+const ping = () => { if (cred && document.visibilityState === 'visible') fetch(SB_URL + '/rest/v1/rpc/catalogue_ping', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin})}).catch(() => {}); };
+setInterval(ping, 45000);
+document.addEventListener('visibilitychange', ping);
+let CUR = null;
+/* Dec 9: card and View window helpers */
+const PH = {};
+const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const BAGP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3M12 12.5v5M9.5 15h5"/></svg>';
+let CUR_SHOW = false;
+const priceOf = i => CUR_SHOW && i.price ? '₪' + Math.round(i.price).toLocaleString('en-US') : 'Price on request';
+/* never show brand names, and hide placeholder text such as "xxxxxxxxx1xxxxxxxxx2" */
+const BRANDS = /\b(van\s*cleef(\s*(&|and)\s*arpels)?|vca|cartier|bvlgari|bulgari|messika|chopard|tiffany(\s*&\s*co\.?)?|graff|boucheron|piaget|harry\s*winston|chanel|dior|herm[eè]s|pomellato|de\s*beers|david\s*yurman|buccellati|damiani|mikimoto|chaumet)\b/ig;
+const clean = v => { const t = String(v || '').replace(BRANDS, '').replace(/\s{2,}/g, ' ').replace(/^[\s·,\-]+|[\s·,\-]+$/g, ''); return /^[\sx0-9.\-_]*$/i.test(t) ? '' : t; };
+const ARW = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const dots = n => n > 1 ? `<button type="button" class="ar l" data-sl="-1" aria-label="Previous photo">${ARW('M15 6l-6 6 6 6')}</button><button type="button" class="ar r" data-sl="1" aria-label="Next photo">${ARW('M9 6l6 6-6 6')}</button><div class="dts" aria-hidden="true">${Array.from({length: n}, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+const isV = u => /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(String(u || ''));
+const PLAY = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>';
+const setPh = (box, n) => {
+  const list = PH[box.dataset.sku] || []; if (!list.length) return;
+  n = (n + list.length) % list.length; box.dataset.n = n;
+  const u = list[n], tag = isV(u) ? 'VIDEO' : 'IMG';
+  let m = box.querySelector(':scope > img, :scope > video');
+  if (!m || m.tagName !== tag) {
+    const no = box.querySelector('.no'); if (no) no.remove(); if (m) m.remove();
+    m = document.createElement(tag);
+    if (tag === 'IMG') { m.alt = ''; m.draggable = false; } else { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); m.setAttribute('muted', ''); m.preload = 'auto'; }
+    box.prepend(m);
+  }
+  if (m.getAttribute('src') !== u) m.src = u;
+  if (tag === 'VIDEO') { const p = m.play(); if (p && p.catch) p.catch(() => {}); }
+  box.querySelectorAll('.dts i').forEach((x, k) => x.classList.toggle('on', k === n));
+  if (box.closest('#vw')) document.querySelectorAll('#vw .vt button').forEach((x, k) => x.classList.toggle('on', k === n));
+};
+const show = d => {
+  CUR_SHOW = !!d.show_prices;
+
+  if (d.customer_name) document.getElementById('for').textContent = 'Exclusively Selected for ' + d.customer_name;
+  document.title = 'Albert Lebar · ' + (d.customer_name ? 'Catalogue for ' + d.customer_name : 'Your Catalogue');
+  if (!d.items || !d.items.length) return fail('No pieces in this catalogue yet.');
+  const uniq = k => [...new Set(d.items.map(i => i[k]).filter(Boolean).map(String))];
+  const plural = t => /s$/i.test(t) ? t : t + 's';
+  const opt = (id, label, vals, show) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${vals.map(v => `<option value="${h(v)}">${h(show ? show(v) : v)}</option>`).join('')}</select>`;
+  const sizes = uniq('size').sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  /* Dec 14 (Albert): same filters as Inventory, each a tick-box list (msel.js): Search > Catalogue > Description > Size.
+     Customer type and Status stay team-only. */
+  ITEMS_C = d.items;
+  const cats = [...new Set(d.items.map(i => i.category).filter(Boolean))].sort();
+  const brands = [...new Set(d.items.map(i => i.brand || 'Lebar'))].sort();
+  main.innerHTML = `<div class="fb" role="group" aria-label="Filter"><label class="ff fsq"><span>Search</span><input type="search" id="xq" autocomplete="off" aria-label="Search by code or description"></label><label class="ff"><span>Catalogue</span>${opt('xk', 'Select', brands)}</label><label class="ff"><span>Description</span>${opt('xc', 'Select', cats)}</label><label class="ff"><span>Size</span>${opt('xz', 'Select', xSizes())}</label></div>` + `<div class="grid">${d.items.map(i => { PH[i.sku] = i.photo ? [i.photo] : []; return `<article class="card" data-sku="${h(i.sku)}" data-tt="${h(i.title || '')}" data-sz="${h(i.size || '')}">
+      <div class="ph" data-sku="${h(i.sku)}" data-n="0" role="button" tabindex="0" aria-label="View ${h(i.title)} ${h(i.sku)}">${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.title)}" loading="lazy" draggable="false">` : '<span class="no">Photo on request</span>'}</div>
+      <div class="tx"><div class="tl"><h2><span class="cc">${h(i.sku)} ·</span>${h(clean(i.title) || i.title)}</h2></div>
+      <div class="pz">${priceOf(i)}</div>
+      <div class="icr"><button type="button" class="ib vw" data-v="${h(i.sku)}" title="View" aria-label="View ${h(i.sku)}">${EYE}</button><button type="button" class="ib ad" data-a="${h(i.sku)}" title="Add to cart" aria-label="Add ${h(i.sku)} to cart">${BAGP}</button></div>
+      </div></article>`; }).join('')}<p class="fe" hidden>No pieces match.</p></div>`;
+  CUR = d;
+  thumbs(d.items);
+  cartReady();
+  fitCodes();
+  teamStock(d.items.map(i => i.sku));
+};
+const fitCodes = () => main.querySelectorAll('.card .tl').forEach(t => { t.classList.remove('wide'); const c = t.querySelector('.cc'), r = t.closest('.card').getBoundingClientRect(); if (c.getBoundingClientRect().left < r.left + 12) t.classList.add('wide'); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCodes());
+let fitT = null; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitCodes, 150); });
+/* More photos per piece: sign the extra photos and show them as small thumbnails under the main photo */
+const isUrl = v => /^(\/|https?:)/.test(String(v || ''));
+const thumbs = async items => {
+  const extra = items.filter(i => (i.photos && i.photos.length) || i.video);
+  if (!extra.length) return;
+  const paths = [...new Set([].concat(...extra.map(i => [...(i.photos || []), i.video && !isUrl(i.video) ? i.video : null].filter(Boolean))))], url = {};
+  try {
+    for (let k = 0; k < paths.length; k += 200) {
+      const r = await fetch(SB_URL + '/storage/v1/object/sign/item-photos', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({expiresIn: 60 * 60 * 6, paths: paths.slice(k, k + 200)})});
+      const d = await r.json();
+      (Array.isArray(d) ? d : []).forEach(x => { if (x.signedURL && x.path) url[x.path] = SB_URL + '/storage/v1' + x.signedURL; });
+    }
+  } catch (e) {}
+  extra.forEach(i => {
+    const box = main.querySelector(`.ph[data-sku="${CSS.escape(i.sku)}"]`); if (!box) return;
+    const v = !i.video ? '' : isUrl(i.video) ? i.video : url[i.video] || '';
+    const list = [i.photo, ...(i.photos || []).map(p => url[p])].filter(Boolean);
+    if (v) list.push(v);
+    PH[i.sku] = list;
+    if (!i.photo && list[0]) setPh(box, 0);
+    if (list.length > 1) box.insertAdjacentHTML('beforeend', dots(list.length));
+    if (v) box.insertAdjacentHTML('beforeend', `<button type="button" class="v3" data-v3="${h(i.sku)}" aria-label="Play the 360° video of ${h(i.sku)}" title="360° video">${PLAY}360°</button>`);
+  });
+};
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-tu]'); if (!b) return;
+  const box = b.parentElement, ph = box.previousElementSibling, u = b.dataset.tu;
+  box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  ph.dataset.z = u; ph.innerHTML = `<img src="${h(u)}" alt="">`;
+});
+const login = (msg) => {
+  main.innerHTML = `<form class="login" id="lf" autocomplete="on">
+    <h2>Your private catalogue</h2>
+    <p>Enter your phone number or email, and the 4-digit code we sent you.</p>
+    <label>Phone number or email<input id="lp" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="050-1234567 or name@email.com"></label>
+    <label>Personal code<input id="lc" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required placeholder="••••"></label>
+    <div class="err" id="le" role="alert">${h(msg || '')}</div>
+    <button id="lb">View catalogue</button></form>`;
+  const f = document.getElementById('lf');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const phone = document.getElementById('lp').value.trim(), pin = document.getElementById('lc').value.trim();
+    const b = document.getElementById('lb'), er = document.getElementById('le');
+    if (!/^\d{4}$/.test(pin)) { er.textContent = 'The code has 4 digits.'; return; }
+    b.disabled = true; er.textContent = '';
+    try {
+      /* Dec 15 (Albert): if this page is another customer's link (e.g. the home-screen icon remembers the last one opened),
+         open the catalogue that belongs to the phone / email and code typed in */
+      try {
+        const f = await fetch(SB_URL + '/rest/v1/rpc/find_catalogue', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_who: phone, p_pin: pin})}).then(r => r.json());
+        if (f && f.ok && f.token && f.token !== token) {
+          try { localStorage.setItem('alcat_' + f.token, JSON.stringify({phone, pin})); localStorage.setItem('alcat_last', f.token); } catch (x) {}
+          location.replace('/c.html?c=' + f.token); return;
+        }
+      } catch (x) {}
+      const d = await call(phone, pin);
+      if (d && d.ok) { store.set({phone, pin}); cred = {phone, pin}; mine(); ping(); return show(d); }
+      b.disabled = false;
+      if (!d || d.reason === 'missing') return fail('This catalogue is no longer available. Please contact us for an updated one.');
+      if (d.reason === 'expired') return fail('This catalogue has expired. Please contact us for an updated one.');
+      if (d.reason === 'nodate') return fail('This catalogue is not open yet. Please contact us and we will open it for you.');
+      if (d.reason === 'locked') return fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.');
+      er.textContent = 'The phone number, email or code is not correct.' + (d.left != null && d.left <= 3 ? ` ${d.left} tries left.` : '');
+    } catch (err) { b.disabled = false; er.textContent = 'Could not connect. Please try again in a moment.'; }
+  };
+  document.getElementById('lp').focus();
+};
+const saved = PREVIEW ? null : store.get();
+if (PREVIEW) {
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data && e.data.type === 'al-preview') { try { localStorage.removeItem('alcart_preview'); } catch (x) {} CART = []; NOTE = ''; show(e.data.cat); } });
+  window.parent.postMessage({type: 'al-preview-ready'}, location.origin);
+} else if (saved && saved.phone && saved.pin) {
+  call(saved.phone, saved.pin).then(d => { if (d && d.ok) { cred = saved; mine(); ping(); show(d); } else { store.del(); d && d.reason === 'expired' ? fail('This catalogue has expired. Please contact us for an updated one.') : d && d.reason === 'nodate' ? fail('This catalogue is not open yet. Please contact us and we will open it for you.') : d && d.reason === 'locked' ? fail('Too many wrong attempts. Please contact us and we will reopen your catalogue.') : d && d.reason === 'missing' ? fail('This catalogue is no longer available. Please contact us for an updated one.') : login(); } }).catch(() => login());
+} else login();
+const z = document.getElementById('zoom');
+main.addEventListener('click', e => { const p = e.target.closest('[data-z]'); if (!p) return; document.getElementById('zimg').src = p.dataset.z; z.showModal(); });
+z.addEventListener('click', () => z.close());
+/* ---------- Order request form (Albert, Dec 6) ---------- */
+const BIZ_WA = '';
+const od = document.getElementById('od');
+const RING_ICO = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#a07c3a" stroke-width="1.4"><circle cx="12" cy="14.5" r="6"/><path d="M9.5 6.5 12 4l2.5 2.5L12 8.5z"/></svg>';
+const COLS = [['Yellow', '#e3c26b'], ['White', '#e9e9e6'], ['Rose', '#e6ad98']];
+const openOrder = sku => {
+  const it = (CUR && CUR.items || []).find(x => x.sku === sku); if (!it) return;
+  const st = {size: '', other: '', colour: 'Yellow', qty: 1, delivery: 'Pick up', contact: 'WhatsApp'};
+  od.innerHTML = `<div class="ow"><form class="of" id="oform" novalidate>
+   <div class="otop"><button type="button" class="oback" id="oBack" aria-label="Back to catalogue">&lsaquo;</button><p class="olg">Albert Lebar</p><span></span></div>
+   <p class="okick">Order request</p><h2>Order this ring</h2>
+   <div class="opc"><div class="im">${it.photo ? `<img src="${h(it.photo)}" alt="">` : RING_ICO}</div><div><b>${h([it.title, it.stones ? 'set with ' + it.stones.toLowerCase() : ''].filter(Boolean).join(' '))}</b><div class="sk">${h(it.sku)}</div><div class="pr">Price on request</div></div></div>
+   <span class="ol">Ring size *</span><div class="och" id="oSize">${['50','52','54','56','58','Other'].map(z => `<button type="button" data-v="${z}">${z}</button>`).join('')}</div>
+   <input id="oOther" placeholder="Your ring size" hidden style="margin-top:10px">
+   <button type="button" class="ohow" id="oHow">Not sure? How to measure</button>
+   <div class="ohelp" id="oHelp" hidden>Wrap a thin strip of paper around the finger you will wear the ring on, mark where it meets, and measure the length in millimetres. That number is your ring size (for example 54 mm = size 54). Or tell us in the message and we will help you.</div>
+   <span class="ol">Gold colour</span><div class="och" id="oCol">${COLS.map(([c, x]) => `<button type="button" data-v="${c}"${c === 'Yellow' ? ' class="on"' : ''}><i class="dot" style="background:${x}"></i>${c}</button>`).join('')}</div>
+   <span class="ol">Quantity</span><div class="oqty"><button type="button" id="oMinus" aria-label="One less">&minus;</button><span id="oQty">1</span><button type="button" id="oPlus" aria-label="One more">+</button></div>
+   <label class="ol" for="oNote">Personal touch (optional)</label><textarea id="oNote" placeholder="Engraving, changes to the design…"></textarea>
+   <span class="ol">Delivery</span><div class="och" id="oDel"><button type="button" data-v="Pick up" class="on">Pick up · Diamond Exchange</button><button type="button" data-v="Shipping">Shipping</button></div>
+   <input id="oAddr" placeholder="Shipping address" hidden style="margin-top:10px">
+   <span class="ol">Your details</span><input id="oName" autocomplete="name" placeholder="Full name" value="${h(CUR.customer_name || '')}"><input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone" value="${h(cred && !/@/.test(cred.phone) ? cred.phone : '')}">
+   <span class="ol">How should we contact you?</span><div class="och" id="oCon">${['WhatsApp', 'Phone call', 'Email'].map(c => `<button type="button" data-v="${c}"${c === 'WhatsApp' ? ' class="on"' : ''}>${c}</button>`).join('')}</div>
+   <input id="oEmail" type="email" autocomplete="email" placeholder="Your email" hidden style="margin-top:10px">
+   <p class="onote">The price is set by the day's gold price. We will call you to confirm the price and the details before anything is made or charged.</p>
+   <p class="oerr" id="oErr" role="alert"></p>
+   <button class="osend" id="oSend">Send order request</button>
+  </form></div>`;
+  const $o = s => od.querySelector(s);
+  const pick = (id, key, after) => $o(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $o(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); st[key] = b.dataset.v; after && after(); });
+  pick('#oSize', 'size', () => { $o('#oOther').hidden = st.size !== 'Other'; if (st.size === 'Other') $o('#oOther').focus(); });
+  pick('#oCol', 'colour'); pick('#oDel', 'delivery', () => { $o('#oAddr').hidden = st.delivery !== 'Shipping'; });
+  pick('#oCon', 'contact', () => { $o('#oEmail').hidden = st.contact !== 'Email'; });
+  $o('#oHow').onclick = () => { $o('#oHelp').hidden = !$o('#oHelp').hidden; };
+  $o('#oMinus').onclick = () => { st.qty = Math.max(1, st.qty - 1); $o('#oQty').textContent = st.qty; };
+  $o('#oPlus').onclick = () => { st.qty = Math.min(20, st.qty + 1); $o('#oQty').textContent = st.qty; };
+  $o('#oBack').onclick = () => od.close();
+  $o('#oform').onsubmit = async e => {
+    e.preventDefault();
+    const err = m => { $o('#oErr').textContent = m; };
+    const size = st.size === 'Other' ? $o('#oOther').value.trim() : st.size;
+    if (!size) return err('Please choose your ring size.');
+    const name = $o('#oName').value.trim(), phone = $o('#oPhone').value.trim(), email = $o('#oEmail').value.trim();
+    if (!name || phone.replace(/\D/g, '').length < 9) return err('Please fill in your name and phone number.');
+    if (st.contact === 'Email' && !/^\S+@\S+\.\S+$/.test(email)) return err('Please type your email, or choose WhatsApp or a phone call.');
+    if (st.delivery === 'Shipping' && !$o('#oAddr').value.trim()) return err('Please type the shipping address.');
+    const req = {sku: it.sku, title: it.title, size, colour: st.colour, qty: st.qty, note: $o('#oNote').value.trim(), delivery: st.delivery, address: st.delivery === 'Shipping' ? $o('#oAddr').value.trim() : '', name, phone, contact: st.contact, email};
+    const b = $o('#oSend'); b.disabled = true; err('');
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_order', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin, p_req: req})});
+      const d = await r.json();
+      if (!d || !d.ok) { b.disabled = false; return err(d && d.reason === 'busy' ? 'We already received several requests from you today. Please contact us directly.' : 'We could not send the request. Please try again, or contact us directly.'); }
+      thanks(req, d.id);
+    } catch (x) { b.disabled = false; err('Could not connect. Please try again in a moment.'); }
+  };
+  od.showModal(); od.scrollTop = 0;
+};
+const thanks = (req, id) => {
+  const how = req.contact === 'WhatsApp' ? 'on WhatsApp' : req.contact === 'Email' ? 'by email' : 'by phone';
+  od.innerHTML = `<div class="ow"><div class="of oty"><p class="olg">Albert Lebar</p><div class="gb" aria-hidden="true"></div><h2>Thank you</h2>
+   <p>We received your order request for <b>${h(req.sku)}</b>, size ${h(req.size)}, ${h(req.colour.toLowerCase())} gold${req.qty > 1 ? ', ' + req.qty + ' pieces' : ''}.</p>
+   <p>We will contact you ${how} soon to confirm the price.</p>
+   <p class="rq">Request no. ${h(id)}</p>
+   <button type="button" class="osend" id="oDone">Back to catalogue</button>
+   ${BIZ_WA ? `<a class="wa" href="https://wa.me/${BIZ_WA}" target="_blank" rel="noopener">Contact us on WhatsApp</a>` : ''}</div></div>`;
+  od.querySelector('#oDone').onclick = () => od.close();
+  od.scrollTop = 0;
+};
+main.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(b.dataset.o); });
+/* Filter: Search > Catalogue > Description > Size, tick several values (Albert, Dec 14: same as Inventory) */
+let ITEMS_C = [];
+const mvx = id => ((window.MSEL || {})[id] || []).slice();
+const SCx = () => window.SIZE_CHARTS || {};
+const xSizes = () => {
+  const c = mvx('xc'), ch = SCx(), rings = c.includes('Rings'), brace = c.includes('Bracelets'), pend = c.includes('Pendants');
+  const chart = cat => (rings && cat === 'Rings') || (brace && cat === 'Bracelets') || (pend && cat === 'Pendants');
+  const plain = [...new Set(ITEMS_C.filter(i => (!c.length || c.includes(i.category)) && !chart(i.category)).map(i => i.size && String(i.size)).filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
+  return [...(rings && ch.RING_SIZES ? ch.RING_SIZES.map(r => r.label) : []), ...(brace && ch.BRACELET_SIZES ? ch.BRACELET_SIZES.map(r => r.label) : []), ...(pend && ch.PENDANT_SIZES ? ch.PENDANT_SIZES.map(r => r.label) : []), ...plain];
+};
+const xRow = i => { const c = SCx(); return i.category === 'Rings' && c.ringRow ? c.ringRow(i.size) : i.category === 'Bracelets' && c.braceletRow ? c.braceletRow(i.size) : i.category === 'Pendants' && c.pendantRow ? c.pendantRow(i.size) : null; };
+const filt = () => {
+  const fz = main.querySelector('#xz');
+  if (fz) { const zs = xSizes(), have = [...fz.options].slice(1).map(o => o.value); if (have.join('\u0001') !== zs.join('\u0001')) { while (fz.options.length > 1) fz.remove(1); zs.forEach(v => fz.add(new Option(v, v))); } if (window.MSEL && window.MSEL.xz) window.MSEL.xz = window.MSEL.xz.filter(v => zs.includes(v)); }
+  const k = mvx('xk'), c = mvx('xc'), z = mvx('xz'), q = ((main.querySelector('#xq') || {}).value || '').trim().toLowerCase();
+  const by = new Map(ITEMS_C.map(i => [i.sku, i]));
+  let n = 0;
+  main.querySelectorAll('.card').forEach(el => {
+    const i = by.get(el.dataset.sku) || {};
+    const zOk = !z.length || z.includes(String(i.size || '')) || (() => { const r = xRow(i); return !!r && z.includes(r.label); })();
+    const ok = (!k.length || k.includes(i.brand || 'Lebar')) && (!c.length || c.includes(i.category)) && zOk && (!q || [i.sku, i.title, i.category, i.metal, i.stones, i.brand].join(' ').toLowerCase().includes(q));
+    el.hidden = !ok; if (ok) n++;
+  });
+  const fe = main.querySelector('.fe'); if (fe) fe.hidden = n > 0;
+};
+main.addEventListener('change', e => { if (e.target.closest('.fb select')) filt(); });
+main.addEventListener('input', e => { if (e.target.id === 'xq') filt(); });
+
+/* ---------- Cart (Albert, Dec 8): several pieces in one order request. Prices stay on request; no payment.
+   The cart is kept in this browser for this customer's catalogue link, so it is still there when they come back. ---------- */
+const cartEl = document.getElementById('cart'), bag = document.getElementById('bag');
+const CK = 'alcart_' + token;
+let CART = [], NOTE = '';
+try { const v = JSON.parse(localStorage.getItem(CK) || '{}'); CART = Array.isArray(v.items) ? v.items : []; NOTE = typeof v.note === 'string' ? v.note : ''; } catch (e) {}
+const saveCart = () => { try { CART.length || NOTE ? localStorage.setItem(CK, JSON.stringify({items: CART, note: NOTE})) : localStorage.removeItem(CK); } catch (e) {} };
+const itemOf = sku => (CUR && CUR.items || []).find(x => x.sku === sku);
+const NOT_SURE = 'Not sure, please help';
+/* Size list only for pieces that have sizes: rings (EU) and bracelets / bangles (wrist, cm) */
+const sizeOpts = i => {
+  if (!i) return null;
+  const t = i.title || '';
+  let l = /^ring/i.test(t) ? Array.from({length: 23}, (_, n) => 'EU ' + (44 + n)) : /^(bracelet|bangle)/i.test(t) ? ['15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] : null;
+  if (!l) return null;
+  if (i.size && !l.includes(i.size)) l = [String(i.size), ...l];
+  return [...l, NOT_SURE];
+};
+const pieces = () => CART.reduce((a, c) => a + c.qty, 0);
+const pcs = n => n + (n === 1 ? ' piece' : ' pieces');
+const sync = () => {
+  const n = pieces(), bn = document.getElementById('bagN');
+  bn.textContent = n; bn.hidden = !n;
+  bag.setAttribute('aria-label', 'Your selection, ' + pcs(n));
+  main.querySelectorAll('[data-a]').forEach(b => { const on = CART.some(c => c.sku === b.dataset.a); b.classList.toggle('on', on); b.title = on ? 'In your cart (add one more)' : 'Add to cart'; });
+};
+const cartReady = () => {
+  const before = CART.length;
+  CART = CART.filter(c => c && itemOf(c.sku)).map(c => ({sku: c.sku, size: String(c.size || ''), qty: Math.min(20, Math.max(1, parseInt(c.qty, 10) || 1))}));
+  if (CART.length !== before) saveCart();
+  bag.hidden = false; sync();
+};
+/* ---------- Cart page (Albert, Dec 9, "Cart page" design): 1 Cart → 2 Your details → 3 Request sent.
+   Same cart as before (pieces, sizes, quantities, note); the order request is saved with the name, phone and email. ---------- */
+let BAD = new Set(), STEP = 1, SENT = null, CERR = '', DERR = '', DET = null;
+const BINI = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>';
+const SENDI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>';
+const GEM = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#c9c6bc" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>';
+const TICK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#2F5D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const INFO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
+const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+const designs = () => CART.length;
+const detailLine = i => {
+  const metal = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
+  const pcsN = parseInt(i.dia_pcs, 10);
+  const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
+  return [txt(i.brand), metal || clean(i.metal), dia ? 'Diamond ' + dia : ''].filter(Boolean).join(' · ');
+};
+const totalTxt = () => CUR_SHOW && CART.length && CART.every(c => Number((itemOf(c.sku) || {}).price) > 0) ? ils(CART.reduce((a, c) => a + Number(itemOf(c.sku).price) * c.qty, 0)) : 'Price on request';
+const stepsHtml = () => `<ol class="ksteps">${['Cart', 'Your details', 'Request sent'].map((t, k) => `<li class="${k + 1 === STEP ? 'on' : k + 1 < STEP ? 'done' : ''}"${k + 1 === STEP ? ' aria-current="step"' : ''}><i>${k + 1}</i><span>${t}</span></li>`).join('<li class="kline" aria-hidden="true"></li>')}</ol>`;
+const summary = withButtons => `<aside class="ksum" aria-label="Order summary"><h2>Order summary</h2><div class="ksb">
+  <dl><div><dt>Designs</dt><dd>${designs()}</dd></div><div><dt>Pieces</dt><dd>${pieces()}</dd></div><div><dt>Total</dt><dd class="${totalTxt() === 'Price on request' ? 'kpor' : ''}">${totalTxt()}</dd></div></dl>
+  <p class="kgold">${INFO}<span>Prices follow the day’s gold price. We will contact you to confirm prices and details before anything is made or charged.</span></p>
+  ${withButtons ? `${CERR ? `<p class="kerr" role="alert">${h(CERR)}</p>` : ''}<button type="button" class="kgo" data-go${pieces() ? '' : ' disabled'}>${SENDI}<span>Send order request · ${pcs(pieces())}</span></button><button type="button" class="kmore" data-cx>Continue browsing</button>` : ''}
+  <ul class="kticks"><li>${TICK}Nothing is charged now</li><li>${TICK}Each piece is checked by hand before it is sent</li></ul></div></aside>`;
+const drawCart = () => {
+  const top = cartEl.scrollTop;
+  const n = pieces(), d = designs();
+  const title = STEP === 1 ? 'Your cart' : STEP === 2 ? 'Your details' : 'Thank you';
+  const sub = STEP === 1 ? (d ? `${d} design${d === 1 ? '' : 's'} · ${pcs(n)}. Check sizes and quantities, then send us your order request.` : 'Your cart is empty.')
+    : STEP === 2 ? 'Tell us how to reach you. We will contact you to confirm prices and details.' : 'Your order request is on its way to us.';
+  let body = '';
+  if (STEP === 1) {
+    body = d ? `<div class="kgrid"><div class="klist"><div class="khd" aria-hidden="true"><span>Piece</span><span>Price</span></div><ul class="krows">${CART.map((c, ix) => { const i = itemOf(c.sku), so = sizeOpts(i), bad = BAD.has(ix), ph = (PH[c.sku] || []).find(u => !isV(u)) || i.photo, nm = clean(i.title) || i.title || 'Piece', dl = detailLine(i); return `<li data-ix="${ix}">
+      <div class="kph">${ph ? `<img src="${h(ph)}" alt="${h(nm)} ${h(i.sku)}" loading="lazy">` : `<span class="kno">${GEM}<span>Photo</span></span>`}</div>
+      <div class="kmid"><div class="kt"><span class="kc">${h(i.sku)} ·</span><b>${h(nm)}</b></div>${dl ? `<div class="kd" dir="auto">${h(dl)}</div>` : ''}
+      <div class="kpr kpr-m">${priceOf(i)}</div>
+      <div class="kctl">${so ? `<select data-sz class="ksz${bad ? ' bad' : ''}" aria-label="Size for ${h(i.sku)}"${bad ? ' aria-invalid="true"' : ''}><option value="">Choose size</option>${so.map(z => `<option value="${h(z)}"${z === c.size ? ' selected' : ''}>${h(z === NOT_SURE ? z : 'Size: ' + z.replace(/^EU /, ''))}</option>`).join('')}</select>` : ''}
+      <div class="kq"><button type="button" data-q="-1" aria-label="One less"${c.qty <= 1 ? ' disabled' : ''}>&minus;</button><span aria-label="Quantity">${c.qty}</span><button type="button" data-q="1" aria-label="One more"${c.qty >= 20 ? ' disabled' : ''}>+</button></div>
+      ${bad ? '<span class="kbad" role="alert">Please choose a size</span>' : ''}</div></div>
+      <div class="kpr kpr-d">${priceOf(i)}</div>
+      <button type="button" class="kdel" data-rm aria-label="Remove ${h(i.sku)}" title="Remove">${BINI}</button></li>`; }).join('')}</ul>
+      <label class="knl" for="cNote">Note for us (optional)</label><textarea id="cNote" maxlength="1000" placeholder="Engraving, changes, delivery date…">${h(NOTE)}</textarea></div>
+      ${summary(true)}</div>`
+      : `<div class="kempty"><p>Your cart is empty.</p><button type="button" class="kgo" data-cx>Back to catalogue</button></div>`;
+  } else if (STEP === 2) {
+    const signedEmail = cred && /@/.test(cred.phone);
+    const v = DET || {name: (CUR && CUR.customer_name) || '', phone: cred && !signedEmail ? cred.phone : '', email: (CUR && CUR.customer_email) || (signedEmail ? cred.phone : '')};
+    DET = v;
+    body = `<div class="kgrid"><form class="kform" id="kDet" novalidate><h2>Your details</h2>
+      <label>Full name <em>*</em><input id="kName" autocomplete="name" required value="${h(v.name)}"></label>
+      <label>Phone <em>*</em><input id="kPhone" type="tel" inputmode="tel" autocomplete="tel" required value="${h(v.phone)}" dir="ltr"></label>
+      <label>Email <small>(optional)</small><input id="kEmail" type="email" autocomplete="email" value="${h(v.email)}" dir="ltr"></label>
+      ${DERR ? `<p class="kerr" role="alert">${h(DERR)}</p>` : ''}
+      <div class="kfa"><button class="kgo" id="kSend">${SENDI}<span>Send request</span></button><button type="button" class="kback" data-back>← Back to cart</button></div></form>
+      ${summary(false)}</div>`;
+  } else {
+    body = `<div class="kdone"><div class="kok" aria-hidden="true">${TICK}</div><h2>Thank you</h2><p>Request no. <b>${h(SENT)}</b> received ✓. We will contact you soon to confirm prices and details. Nothing has been charged.</p><button type="button" class="kgo" data-cx>Back to catalogue</button></div>`;
+  }
+  cartEl.innerHTML = `<div class="kpage"><div class="ktop"><div class="kin"><span class="klg">Albert Lebar</span><span class="kfor">Exclusively Selected for You</span>
+    <button type="button" class="kbag" data-cx aria-label="Back to catalogue · ${pcs(n)} in your cart" title="Back to catalogue"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>${n ? `<span class="kbdg">${n}</span>` : ''}</button></div></div>
+    <div class="khead"><div class="kin"><p class="kcr"><a href="#" data-cx>Catalogue</a> / Cart</p><h1 id="cTitle">${title}</h1><p class="ksub">${sub}</p>${stepsHtml()}</div></div>
+    <div class="kin kbody">${body}</div></div>`;
+  cartEl.scrollTop = top;
+};
+const openCart = () => { BAD = new Set(); CERR = ''; DERR = ''; if (STEP === 3 || !CART.length) STEP = 1; if (STEP !== 2) STEP = 1; drawCart(); if (!cartEl.open) cartEl.showModal(); cartEl.scrollTop = 0; };
+bag.addEventListener('click', openCart);
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  addToCart(b.dataset.a);
+});
+const toStep = n => { STEP = n; CERR = ''; DERR = ''; drawCart(); cartEl.scrollTop = 0; };
+const keepDet = () => { const g = id => (cartEl.querySelector('#' + id) || {}).value; if (cartEl.querySelector('#kName')) DET = {name: g('kName') || '', phone: g('kPhone') || '', email: g('kEmail') || ''}; };
+cartEl.addEventListener('click', e => {
+  if (e.target.closest('[data-cx]')) { e.preventDefault(); keepDet(); if (STEP === 3) STEP = 1; return cartEl.close(); }
+  if (e.target.closest('[data-back]')) { keepDet(); return toStep(1); }
+  const li = e.target.closest('li[data-ix]'), ix = li ? +li.dataset.ix : -1;
+  const q = e.target.closest('[data-q]');
+  if (q && ix >= 0) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.q)); saveCart(); sync(); return drawCart(); }
+  if (e.target.closest('[data-rm]') && ix >= 0) { CART.splice(ix, 1); BAD = new Set(); CERR = ''; saveCart(); sync(); return drawCart(); }
+  if (e.target.closest('[data-go]')) goDetails();
+});
+cartEl.addEventListener('change', e => {
+  const s = e.target.closest('[data-sz]'); if (!s) return;
+  const ix = +s.closest('li').dataset.ix; CART[ix].size = s.value; saveCart();
+  if (BAD.has(ix) && s.value) { BAD.delete(ix); if (!BAD.size) CERR = ''; drawCart(); }
+});
+cartEl.addEventListener('input', e => { if (e.target.id === 'cNote') { NOTE = e.target.value.slice(0, 1000); saveCart(); } });
+cartEl.addEventListener('submit', e => { if (e.target.id === 'kDet') { e.preventDefault(); sendCart(); } });
+/* size check: rings, bracelets and bangles need a size before the details step */
+const goDetails = () => {
+  BAD = new Set(CART.map((c, ix) => sizeOpts(itemOf(c.sku)) && !c.size ? ix : -1).filter(x => x >= 0));
+  if (BAD.size) { CERR = 'Please choose a size for every ring and bangle'; drawCart(); const f = cartEl.querySelector('select.bad'); if (f) { f.scrollIntoView({block: 'center'}); f.focus(); } return; }
+  toStep(2);
+  const f = cartEl.querySelector('#kName'); if (f && !f.value) f.focus();
+};
+const sendCart = async () => {
+  keepDet();
+  const err = m => { DERR = m; drawCart(); };
+  const name = DET.name.trim(), phone = DET.phone.trim(), email = DET.email.trim();
+  if (!name || phone.replace(/\D/g, '').length < 9) return err('Please fill in your name and phone');
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) return err('Please check the email, or leave it empty');
+  if (PREVIEW) return err('Preview only: nothing was sent. The customer sends this from their own catalogue link.');
+  if (!cred) return err('Please sign in again to send your request.');
+  const b = cartEl.querySelector('#kSend'); if (b) b.disabled = true; DERR = '';
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_cart_order', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY}, body: JSON.stringify({p_token: token, p_phone: cred.phone, p_pin: cred.pin, p_items: CART, p_note: NOTE, p_contact: {name, phone, email}})});
+    const d = await r.json();
+    if (!d || !d.ok) {
+      if (d && d.reason === 'size') { BAD = new Set([CART.findIndex(c => c.sku === d.sku)]); STEP = 1; CERR = 'Please choose a size for every ring and bangle'; return drawCart(); }
+      if (d && d.reason === 'contact') return err('Please fill in your name and phone');
+      return err(d && d.reason === 'busy' ? 'We already received several requests from you today. Please contact us directly.' : 'We could not send the request. Please try again, or contact us directly.');
+    }
+    SENT = d.id; CART = []; NOTE = ''; saveCart(); sync(); toStep(3);
+  } catch (x) { err('Could not connect. Please try again in a moment.'); }
+};
+
+/* ---------- Dec 9: Add to cart from the card or the View window, short message, View window, photo slider ---------- */
+const flash = m => { const f = document.getElementById('flash'); f.textContent = m; f.classList.add('on'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('on'), 2000); };
+function addToCart(sku) {
+  const i = itemOf(sku); if (!i) return;
+  const c = CART.find(x => x.sku === sku);
+  if (c) c.qty = Math.min(20, c.qty + 1);
+  else { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1}); }
+  saveCart(); sync(); flash('Added to cart ✓');
+}
+const vw = document.getElementById('vw');
+/* Team only (Albert, Dec 9): when a team member is signed in to the app in this browser, the View window also shows "In stock" / "On order".
+   The server answers only for active staff and never sends the number in stock. */
+let STOCK = null;
+const teamToken = () => { try { const s = JSON.parse(localStorage.getItem('sb-fwzholwhnxgzjnrtidhv-auth-token') || 'null'); return s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now() + 30000) ? s.access_token : ''; } catch (e) { return ''; } };
+const teamStock = async skus => {
+  const t = teamToken(); if (PREVIEW || !t || !skus.length) return;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/catalogue_team_stock', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + t}, body: JSON.stringify({p_skus: skus})});
+    const d = r.ok ? await r.json() : null;
+    if (d && typeof d === 'object' && !Array.isArray(d)) STOCK = d;
+  } catch (e) {}
+};
+/* hide placeholder text such as "xxxxxxxxx1xxxxxxxxx2" (not changed in the database) */
+const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
+const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
+function openView(sku, start) {
+  const i = itemOf(sku); if (!i) return;
+  const list = PH[sku] || [];
+  const metal = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = numTxt(i.weight_g, ' g');   /* Dec 24 (Albert): weight in its own Gram row */
+  const pcsN = parseInt(i.dia_pcs, 10);
+  const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
+  const rows = [['Brand', txt(i.brand)], ['Category', txt(i.category)], ['Metal', metal], ['Gram', gram], ['Diamond', dia]].filter(x => x[1])
+    .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
+  if (STOCK && sku in STOCK) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${STOCK[sku] ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
+  const name = clean(i.title) || i.title || '';
+  vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
+   <div class="vp ph" data-sku="${h(sku)}" data-n="0">${list[0] && isV(list[0]) ? '' : list[0] ? `<img src="${h(list[0])}" alt="${h(name)}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
+   <div class="vi"><h3 class="vt1"><span class="vc">${h(sku)} ·</span><b>${h(name)}</b></h3><div class="pz">${priceOf(i)}</div>
+   ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
+   <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
+   <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
+  vw.showModal(); vw.scrollTop = 0;
+  if (start > 0 || isV(list[0])) setPh(vw.querySelector('.vp'), start > 0 ? start : 0);
+}
+vw.addEventListener('close', () => vw.querySelectorAll('video').forEach(v => v.pause()));
+vw.addEventListener('click', e => {
+  if (e.target === vw || e.target.closest('[data-vx]')) return vw.close();
+  const sl = e.target.closest('[data-sl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.sl); }
+  const t = e.target.closest('[data-vt]'); if (t) return setPh(vw.querySelector('.ph'), +t.dataset.vt);
+  const a = e.target.closest('[data-va]'); if (a) addToCart(a.dataset.va);
+});
+let sw = null, moved = false;
+main.addEventListener('click', e => {
+  const sl = e.target.closest('.card [data-sl]'); if (sl) { const b = sl.closest('.ph'); return setPh(b, +b.dataset.n + +sl.dataset.sl); }
+  const v3 = e.target.closest('[data-v3]'); if (v3) return openView(v3.dataset.v3, (PH[v3.dataset.v3] || []).findIndex(isV));
+  const v = e.target.closest('[data-v]'); if (v) return openView(v.dataset.v);
+  const p = e.target.closest('.card .ph[data-sku]'); if (p && !moved) openView(p.dataset.sku);
+});
+main.addEventListener('keydown', e => { const p = e.target.closest('.card .ph[data-sku]'); if (p && e.target === p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openView(p.dataset.sku); } });
+/* swipe between photos on phones (card and View window) */
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.ph[data-sku]'); sw = b && !e.target.closest('.ar') ? {b, x: e.clientX, y: e.clientY} : null; });
+document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, b = sw.b; sw = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) && (PH[b.dataset.sku] || []).length > 1) { moved = true; setPh(b, +b.dataset.n + (dx < 0 ? 1 : -1)); setTimeout(() => { moved = false; }, 50); } });
+
+})();
+</script>
+<script>
+/* Dec 14 (Albert): "Add to my phone" puts the catalogue on the customer's home screen with the Albert Lebar icon */
+(() => {
+  const b = document.getElementById('addhome'); if (!b) return;
+  const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (inApp || window.parent !== window) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const mobile = ios || /android/i.test(navigator.userAgent);
+  let evt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); evt = e; b.hidden = false; });
+  window.addEventListener('appinstalled', () => { b.hidden = true; tip('<p><b>Albert Lebar is on your phone.</b></p><p>Open it from your home screen and sign in there.</p>'); });
+  if (mobile) b.hidden = false;
+  /* Dec 14 (Albert): "before he open show add to my phone" — on a phone, ask once when the link is first opened */
+  const ask = document.getElementById('homeAsk'), SEEN = 'alcat_askseen';
+  let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) {}
+  const markSeen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
+  /* Dec 14 (Albert): install first, then sign in inside the app — so on a phone browser ask every time */
+  seen = false;
+  /* Dec 14 (Albert): per customer "Require the app" — on a phone, no catalogue until the app is added */
+  let must = false;
+  const tok = new URLSearchParams(location.search).get('c') || '';
+  if (mobile && ask && /^[0-9a-f-]{36}$/i.test(tok)) {
+    fetch('https://fwzholwhnxgzjnrtidhv.supabase.co/rest/v1/rpc/catalogue_mode', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: 'sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-', Authorization: 'Bearer sb_publishable_k9FlvSOEhQgwPn3e2OehyQ_5Ush-yg-'}, body: JSON.stringify({p_token: tok})})
+      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.require_app) { must = true; document.getElementById('haLater').hidden = true; document.body.classList.add('mustapp'); if (!ask.open) ask.showModal(); } }).catch(() => {});
+  }
+  ask && ask.addEventListener('cancel', e => { if (must) e.preventDefault(); });
+  if (mobile && !seen && ask) setTimeout(() => { if (!document.querySelector('dialog[open]')) ask.showModal(); }, 600);
+  document.getElementById('haLater').onclick = () => { markSeen(); ask.close(); };
+  document.getElementById('haAdd').onclick = () => { markSeen(); if (!must) ask.close(); b.click(); };
+  ask && ask.addEventListener('cancel', markSeen);
+  const tip = html => { document.getElementById('htBody').innerHTML = html; const t = document.getElementById('homeTip'); if (ask && ask.open) ask.close(); t.showModal(); if (must) t.addEventListener('close', () => { if (!ask.open) ask.showModal(); }, {once: true}); };
+  b.onclick = async () => {
+    if (evt) { evt.prompt(); const r = await evt.userChoice.catch(() => null); evt = null; if (r && r.outcome === 'accepted') b.hidden = true; return; }
+    if (ios) return tip('<ol><li>Open this link in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="ico">&#x2B06;&#xFE0E;</span> at the bottom.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Albert Lebar</b> from your home screen and sign in.</li></ol>');
+    tip('<ol><li>Tap the menu <b>&#8942;</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li><li>Open <b>Albert Lebar</b> from your home screen and sign in.</li></ol>');
+  };
+})();
+</script>
+</body>
+</html>

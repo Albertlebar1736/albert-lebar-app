@@ -426,10 +426,10 @@ const openView = (sku, start) => {
   const list = PH[sku] || [];
   const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
   const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
-  const mt = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
+  const mt = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = numTxt(i.weight_g, ' g');   /* Dec 24 (Albert): weight in its own Gram row */
   const pcsN = parseInt(i.dia_pcs, 10);
   const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
-  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Diamond', dia]].filter(x => x[1])
+  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Gram', gram], ['Diamond', dia]].filter(x => x[1])
     .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
   if ('qty' in i) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${Number(i.qty) > 0 ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">

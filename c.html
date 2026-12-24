@@ -787,10 +787,10 @@ const numTxt = (v, unit) => { const n = Number(v); return v === null || v === un
 function openView(sku, start) {
   const i = itemOf(sku); if (!i) return;
   const list = PH[sku] || [];
-  const metal = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
+  const metal = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = numTxt(i.weight_g, ' g');   /* Dec 24 (Albert): weight in its own Gram row */
   const pcsN = parseInt(i.dia_pcs, 10);
   const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
-  const rows = [['Brand', txt(i.brand)], ['Category', txt(i.category)], ['Metal', metal], ['Diamond', dia]].filter(x => x[1])
+  const rows = [['Brand', txt(i.brand)], ['Category', txt(i.category)], ['Metal', metal], ['Gram', gram], ['Diamond', dia]].filter(x => x[1])
     .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
   if (STOCK && sku in STOCK) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${STOCK[sku] ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   const name = clean(i.title) || i.title || '';
