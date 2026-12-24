@@ -80,7 +80,7 @@ const card = l => {
   const own = ownerOf(l), late = overdue(l), bal = balance(o), msg = waText(l, o, c), wa = c && waNum(c.phone);
   return `<article class="obc${late ? ' late' : ''}" data-line="${l.id}" draggable="${A().ro() ? 'false' : 'true'}" tabindex="0" aria-label="Order ${o.id} – ${h(c ? c.name : 'No customer')} – ${h(l.status)}">
    <div class="obc-top"><b dir="auto">${h(c ? c.name : 'No customer')}</b><span class="obno">#${h(ONO(o))}</span></div>
-   <div class="obc-mid"><span class="obph">${ph ? `<img src="${h(ph)}" alt="" loading="lazy">` : ICON.gem}</span><div><span class="obds" dir="auto">${h(l.description || (it ? it.name : 'Piece'))}${l.size ? ` · size ${h(l.size)}` : ''}${l.qty > 1 ? ` · ×${l.qty}` : ''}</span><span class="obk">${l.kind === 'custom' ? 'Made to order' : 'From stock'}</span></div></div>
+   <div class="obc-mid"><span class="obph">${ph ? `<img src="${h(ph)}" alt="" loading="lazy">` : ICON.gem}</span><div><span class="obds" dir="auto">${h(l.description || (it ? it.name : 'Piece'))}${l.size ? ` · size ${h(l.size)}` : ''}${l.qty > 1 ? ` · ×${l.qty}` : ''}</span><span class="obk">${l.kind === 'custom' ? 'Made to order' : 'From stock'}</span>${(s => s ? `<span class="obk obsup">Supplier: ${h(s)}</span>` : '')(window.ALCART && ALCART.supplierOf ? ALCART.supplierOf(o.id) : '')}</div></div>
    <div class="obc-bot">${pill(l.status)}${l.due_on ? `<span class="obdue${late ? ' r' : ''}">${late ? 'Overdue · ' : ''}${fmtD(l.due_on)}</span>` : ''}
     ${o.status === 'Done' && bal > 0 ? `<span class="obbal">Balance due ${money(bal, o.currency)}</span>` : ''}
     <span class="obsp"></span>${own ? `<span class="obown" title="${h(staffName(own))}">${h(ini(staffName(own)))}</span>` : ''}

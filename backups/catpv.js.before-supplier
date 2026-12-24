@@ -86,6 +86,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .phead .pacts .invbar .ib:has(.bag){display:flex;gap:10px;align-items:center}
 .ib .bag{position:relative;flex:none;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#141414;padding:0}
 .ib .bag:hover{border-color:#141414}
+#hcart svg{width:21px!important;height:21px!important}#hcart.on{background:var(--goldbg,#EEF4EC);border-color:#2F5D3A}
 .ib .bag .bdg{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2F5D3A;color:#fff;font:600 12px/22px Inter,system-ui,sans-serif;text-align:center}
 @media(max-width:900px){.phead .pacts .invbar .ib:has(.bag) .btn{flex:1 1 auto}}
 /* Card (Albert, Dec 9): the same "Catalogue card" design as the customer catalogue: photo slider, code · name, price, View and Add to cart icons */
@@ -166,11 +167,12 @@ const sign = async paths => {
 };
 /* currency rates: read them from the header the app already fills */
 const rate = id => { const t = (document.getElementById(id) || {}).textContent || ''; const n = parseFloat(t.replace(/[^\d.]/g, '')); return n > 0 ? n : null; };
+/* Dec 24 (Albert): product prices are kept in US dollars; ₪ and £ are worked out from today's rates */
 const money = (p, cur) => {
   const R = {usd: rate('rUsd'), gbp: rate('rGbp')};
-  if (cur === 'USD' && R.usd) return '$' + Math.round(p / R.usd).toLocaleString('en-US');
-  if (cur === 'GBP' && R.gbp) return '£' + Math.round(p / R.gbp).toLocaleString('en-US');
-  return '₪' + Math.round(p).toLocaleString('en-US');
+  if (cur === 'ILS' && R.usd) return '₪' + Math.round(p * R.usd).toLocaleString('en-US');
+  if (cur === 'GBP' && R.usd && R.gbp) return '£' + Math.round(p * R.usd / R.gbp).toLocaleString('en-US');
+  return '$' + Math.round(p).toLocaleString('en-US');
 };
 /* Dec 9: the same card as the customer catalogue (c.html) */
 const PH = {};
@@ -293,7 +295,63 @@ const render = async g => {
 /* ---------- cart preview ---------- */
 let CUR_ITEMS = [], CART = [], NOTE = '', BAD = new Set();
 try { const v = JSON.parse(localStorage.getItem('al_admin_cart') || '{}'); CART = Array.isArray(v.items) ? v.items : []; NOTE = typeof v.note === 'string' ? v.note : ''; } catch (e) {}
-const save = () => { let cust = null; try { cust = (JSON.parse(localStorage.getItem('al_admin_cart') || '{}') || {}).cust || null; } catch (e) {} try { CART.length || NOTE || cust ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE, cust})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };   // Dec 14: keeps the Cart page's customer
+const save = () => { csLater(); let cust = null; try { cust = (JSON.parse(localStorage.getItem('al_admin_cart') || '{}') || {}).cust || null; } catch (e) {} try { CART.length || NOTE || cust ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE, cust})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };   // Dec 14: keeps the Cart page's customer
+/* Dec 19 (Albert): ONE shared Cart for the whole team, kept in the database (table cart_lines, one row per line).
+   This browser keeps a copy (al_admin_cart) so the page opens fast; every change is sent to the database a moment later,
+   and the Cart is read again when you open it, every 20 s while it is open, and when the window gets focus.
+   Catalogue requests, "+ New order" and orders from Contacts all arrive here first. Each line has its own customer (c.cust). */
+const CS = {snap: new Map(), t: null, busy: false, off: false, last: 0};
+const sbx = () => (window.ALX && window.ALX.sb) || null;
+const lineOf = c => { const o = Object.assign({}, c); delete o._id; return o; };
+const csPush = async () => {
+  CS.t = null; const sb = sbx(); if (!sb || CS.off || CS.busy) { if (!CS.off) CS.t = setTimeout(csPush, 800); return; }
+  CS.busy = true;
+  try {
+    const keep = new Set();
+    for (const c of CART) {
+      if (!c.cust && typeof CUST !== 'undefined' && CUST && !c._id) c.cust = CUST;
+      const js = JSON.stringify(lineOf(c));
+      if (!c._id) { const {data, error} = await sb.from('cart_lines').insert({line: lineOf(c)}).select('id').single(); if (error) throw error; c._id = data.id; CS.snap.set(c._id, js); }
+      else if (CS.snap.get(c._id) !== js) { const {error} = await sb.from('cart_lines').update({line: lineOf(c), updated_at: new Date().toISOString()}).eq('id', c._id); if (error) throw error; CS.snap.set(c._id, js); }
+      keep.add(c._id);
+    }
+    const gone = [...CS.snap.keys()].filter(id => !keep.has(id));
+    if (gone.length) { const {error} = await sb.from('cart_lines').delete().in('id', gone); if (error) throw error; gone.forEach(id => CS.snap.delete(id)); }
+    try { localStorage.setItem('al_admin_cart', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('al_admin_cart') || '{}'), {items: CART}))); } catch (e) {}
+  } catch (e) { if (/cart_lines|relation|schema cache/i.test(String(e && e.message))) CS.off = true; else console.warn('cart sync', e); }
+  CS.busy = false;
+};
+const csLater = () => { if (CS.off) return; clearTimeout(CS.t); CS.t = setTimeout(csPush, 400); };
+const csPull = async (force) => {
+  const sb = sbx(); if (!sb || CS.off || CS.busy || CS.t) return;
+  if (!force && Date.now() - CS.last < 3000) return; CS.last = Date.now();
+  CS.busy = true; let changed = false;
+  try {
+    const {data, error} = await sb.from('cart_lines').select('id,line').order('id'); if (error) throw error;
+    const local = CART.filter(c => !c._id);   /* lines added here that the database does not have yet (also the old private Cart) */
+    const fresh = (data || []).map(r => Object.assign({}, r.line || {}, {_id: r.id}));
+    const was = JSON.stringify(CART.filter(c => c._id));
+    CS.snap = new Map((data || []).map(r => [r.id, JSON.stringify(r.line || {})]));
+    if (JSON.stringify(fresh) !== was || local.length) { CART = fresh.concat(local); changed = true; }
+  } catch (e) { if (/cart_lines|relation|schema cache/i.test(String(e && e.message))) CS.off = true; else console.warn('cart read', e); }
+  CS.busy = false;
+  if (CART.some(c => !c._id)) csLater();
+  if (changed) { try { sync(); } catch (e) {} if (typeof OPT === 'undefined' || OPT < 0) { if (document.getElementById('cartRoot') && typeof cartPage === 'function') cartPage(); } }
+};
+setTimeout(() => csPull(true), 1500);
+window.addEventListener('focus', () => csPull());
+window.addEventListener('hashchange', () => { if (location.hash === '#cart') csPull(true); });
+setInterval(() => { if (location.hash === '#cart' && !document.hidden) csPull(); }, 20000);
+window.ALCART = {pull: () => csPull(true),
+  /* Dec 24 (Albert): a card on the Orders board opens that order's "Order details" in the Cart */
+  openOrder: (oid) => { const ix = CART.findIndex(c => +c.order === +oid); if (ix < 0) return false;
+    OPT = ix; loadSups(); const go = () => { const g = document.getElementById('cartRoot'); if (!g) return setTimeout(go, 80); cartPage(); totCalc(document.querySelector('#cartRoot .kopt'));
+      const k = document.querySelector('#cartRoot .kopt'); if (k) k.scrollIntoView({block: 'center'}); };
+    if (location.hash !== '#cart') location.hash = '#cart'; setTimeout(go, 60); return true; },
+  /* Dec 19: "+ New order" (Orders) and Contacts send their pieces here instead of making an order straight away */
+  add: (ls, cust, src) => { const now = new Date().toISOString(); (ls || []).forEach((l, n) => { const it = l.item || null, sku = it ? it.sku : 'C' + Date.now().toString(36).toUpperCase() + n;
+    CART.push({sku, qty: Math.max(1, Math.min(20, +l.qty || 1)), size: l.size || '', note: l.description && !it ? '' : (l.note || ''), cust: cust || null, src: src || 'orders', added: now, it: it ? snap(it) : {sku, category: 'Custom', name: l.description || 'Custom piece'}, ...(it ? {} : {fix: l.price || undefined})}); });
+    try { localStorage.setItem('al_admin_cart', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('al_admin_cart') || '{}'), {items: CART}))); } catch (e) {} csLater(); try { sync(); } catch (e) {} }};
 const itemOf = sku => (ITEMS || []).find(x => x.sku === sku) || (CART.find(c => c.sku === sku) || {}).it;
 const snap = i => ({sku: i.sku, category: i.category, karat: i.karat, color: i.color, stones: i.stones, size: i.size, photo_path: i.photo_path});
 const sizeOpts = i => {
@@ -303,12 +361,13 @@ const sizeOpts = i => {
   if (i.size && !l.includes(String(i.size))) l = [String(i.size), ...l];
   return [...l, 'Not sure, please help'];
 };
-const pieces = () => CART.reduce((a, c) => a + c.qty, 0);
+const pieces = () => CART.reduce((a, c) => a + (c.order ? 0 : c.qty), 0);
 const pcs = n => n + (n === 1 ? ' piece' : ' pieces');
 function sync() {
-  CART = CART.filter(c => itemOf(c.sku));
+  { const al = (window.ALX && window.ALX.allItems && window.ALX.allItems()) || []; if ((ITEMS || []).length || al.length) CART = CART.filter(c => itemOf(c.sku) || al.some(x => x.sku === c.sku) || (c.it && c.it.category === 'Custom')); }   /* Dec 19: shared Cart lines are kept while the items list is still loading */
   const n = pieces();
   document.querySelectorAll('.cpv [data-bag], .ib [data-bag]').forEach(b => { b.setAttribute('aria-label', 'Your selection, ' + pcs(n)); const d = b.querySelector('.bdg'); d.textContent = n; d.hidden = !n; });
+  const hc = document.getElementById('hcart'); if (hc) { hc.setAttribute('aria-label', 'Cart, ' + pcs(n)); const d = hc.querySelector('.badge'); d.textContent = n; d.hidden = !n; hc.classList.toggle('on', location.hash === '#cart'); }
   document.querySelectorAll('.cpv [data-a], .mc [data-ia]').forEach(b => { const on = CART.some(c => c.sku === (b.dataset.a || b.dataset.ia)); b.classList.toggle('on', on); if (b.classList.contains('ib2') || b.classList.contains('cib')) { b.title = on ? 'In cart' : 'Add to cart'; b.setAttribute('aria-pressed', on); } else b.textContent = on ? '✓ Added' : '+ Add to cart'; });
 }
 let dlg = null;
@@ -353,7 +412,7 @@ const addToCart = sku => {
   const i = itemOf(sku); if (!i) return;
   const c = CART.find(x => x.sku === sku);
   if (c) c.qty = Math.min(20, c.qty + 1);
-  else { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i)}); }
+  else { const so = sizeOpts(i); CART.push({sku, size: so && i.size && so.includes(String(i.size)) ? String(i.size) : '', qty: 1, it: snap(i), added: new Date().toISOString()}); }
   save(); sync(); flash('Added to cart ✓');
 };
 let vw = null;
@@ -373,11 +432,11 @@ const openView = (sku, start) => {
   const list = PH[sku] || [];
   const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
   const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
-  const mt = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');
+  const mt = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = (n => n > 0 ? (Number.isInteger(n) ? n : n.toFixed(2)) + ' g' : '')(Number(i.weight_g));   /* Dec 24 (Albert): weight in its own Gram row */
   const pcsN = parseInt(i.dia_pcs, 10);
   const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
-  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Diamond', dia]].filter(x => x[1])
-    .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
+  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Gram', gram], ['Diamond', dia]].filter(x => x[1] || x[0] === 'Gram')
+    .map(([k, v]) => `<div${k === 'Gram' ? ' class="vgr"' + (v ? '' : ' hidden') : ''}><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
   if ('qty' in i) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${Number(i.qty) > 0 ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
    <div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] && isV(list[0]) ? '' : list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
@@ -385,6 +444,7 @@ const openView = (sku, start) => {
    ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
    <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
    <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
+  /* Dec 24 (Albert): Gram = the product's weight, which the database keeps at the average of its pieces in stock, rounded up */
   vw.showModal(); vw.scrollTop = 0;
   if (start > 0 || isV(list[0])) setPh(vw.querySelector('.vp'), start > 0 ? start : 0);
 };
@@ -404,11 +464,19 @@ document.addEventListener('pointerdown', e => { const b = e.target.closest && e.
 document.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, b = sw.b; sw = null; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) && (PH[b.dataset.sku] || []).length > 1) { moved = true; setPh(b, +b.dataset.n + (dx < 0 ? 1 : -1)); setTimeout(() => { moved = false; }, 50); } });
 /* Inventory (Albert, Dec 9): the same "+ Add to cart" on each design card, and the bag next to "+ New Product" */
 const BAG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
+const hdrCart = () => {
+  const bell = document.getElementById('bell');
+  if (!bell || document.getElementById('hcart')) return;
+  bell.insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="hcart" data-hbag aria-label="Cart, 0 pieces" title="Cart" style="position:relative">${BAG}<span class="badge" hidden>0</span></button>`);
+  document.getElementById('hcart').addEventListener('click', () => { location.hash = '#cart'; });
+  sync();
+};
 const invCards = () => {
   if (location.hash.slice(1) !== 'inventory') return;
   const ib = document.querySelector('.invbar .ib');
   let added = false;
-  if (ib && !ib.querySelector('[data-bag]')) { ib.insertAdjacentHTML('afterbegin', `<button type="button" class="bag" data-bag aria-label="Your selection, 0 pieces" title="Your selection (preview)">${BAG}<span class="bdg" hidden>0</span></button>`); added = true; }
+  /* Dec 18 (Albert): "the cart i would like to see here" – the bag moved from next to "+ New Product" to the top bar, next to the bell (see hdrCart below) */
+  hdrCart();
   document.querySelectorAll('#inv .mc').forEach(card => {
     if (card.querySelector('[data-ia]')) return;
     const sku = (card.querySelector('.code') || {}).textContent, id = (card.querySelector('[data-edit]') || {}).dataset;
@@ -432,7 +500,7 @@ document.addEventListener('click', async e => {
     if (!data) return;
     await sign([data.photo_path]).catch(() => {});
     const so = sizeOpts(data);
-    CART.push({sku, size: so && data.size && so.includes(String(data.size)) ? String(data.size) : '', qty: 1, it: snap(data)}); save(); sync();
+    CART.push({sku, size: so && data.size && so.includes(String(data.size)) ? String(data.size) : '', qty: 1, it: snap(data), added: new Date().toISOString()}); save(); sync();
   }
   openCart();
 }, true);
@@ -457,7 +525,7 @@ const hook = () => {
    Same CART as the side panel (localStorage al_admin_cart). New per line: ref, note. New for the cart: cust (contact id). */
 let CUST = null;
 try { const v = JSON.parse(localStorage.getItem('al_admin_cart') || '{}'); CUST = v.cust || null; } catch (e) {}
-const save2 = () => { try { CART.length || NOTE || CUST ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE, cust: CUST})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };
+const save2 = () => { csLater(); try { CART.length || NOTE || CUST ? localStorage.setItem('al_admin_cart', JSON.stringify({items: CART, note: NOTE, cust: CUST})) : localStorage.removeItem('al_admin_cart'); } catch (e) {} };
 const A = () => window.ALX || {};
 const full = c => ((A().allItems && A().allItems()) || []).find(x => x.sku === c.sku) || itemOf(c.sku) || c.it || {sku: c.sku};
 const needSize = c => !!sizeOpts(full(c));
@@ -467,7 +535,12 @@ const BIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke=
 const waNum2 = p => { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '972' + d.slice(1); else if (d.length === 9) d = '972' + d; return d; };
 const ini2 = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('') || '?').toUpperCase();
 const custOf = () => CUST && ((A().customers && A().customers()) || []).find(c => c.id === CUST) || null;
+const ono = id => (((A().orders && A().orders()) || []).find(o => o.id === id) || {}).order_no || id;   /* Dec 20 (Albert): show your own order number */
+const custById = id => id && ((A().customers && A().customers()) || []).find(c => c.id === +id) || null;
+const lineCust = c => custById(c.cust) || custOf();   /* Dec 19 (Albert): each Cart line has its own customer; the one on the right is the default */
 let PICK = false, PQ = '', MSG = null, MISS = new Set(), OPT = -1;
+let SUPS = [], SUPL = false, CONTS = [];
+const loadSups = async () => { if (SUPL) return; SUPL = true; try { const {data} = await A().sb.from('customers').select('name').ilike('customer_type', '%supplier%').order('name');   /* Dec 17: suppliers = Contacts with the Supplier category */ SUPS = (data || []).map(x => x.name).filter(Boolean); try { const r = await A().sb.from('customers').select('name').order('name'); CONTS = [...new Set((r.data || []).map(x => x.name).filter(Boolean))]; } catch (e) {}   /* Dec 19 (Albert): Ref picks from Contact names */ if (OPT >= 0) cartPage(); } catch (e) { SUPL = false; } };
 const KMET = ['24k', '22k', '18k', '14k', '9k', 'Platinum', 'Silver'], KCOL = ['Yellow', 'White', 'Rose', 'Two-tone'];
 document.head.insertAdjacentHTML('beforeend', `<style>
 #cartRoot{font-family:Inter,system-ui,sans-serif}
@@ -491,13 +564,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .kact .btn{min-height:36px;padding:0 12px;font-size:13px}
 .kgo{background:var(--green);color:#fff;border:1px solid var(--green)}
 .kico{width:36px;height:36px;padding:0!important;display:grid;place-items:center}
+.kt td.kdt{white-space:nowrap;color:#55594F;font-size:13px}
+.kt td.kono{white-space:nowrap}.kt td.kono a{color:#2F5D3A;font-weight:600}.kt th,.kt td{padding-left:8px;padding-right:8px}@media(min-width:761px){.kt .kin{min-width:48px;max-width:72px}.kt td.kdt{font-size:12px;white-space:normal;max-width:52px;line-height:1.3}.kt .kim{width:56px;height:56px}.kt .kq button{width:26px}.kt th,.kt td{padding-left:6px;padding-right:6px}}.kt tr.kdone td{opacity:.75}.kt tr.kdone td.kac,.kt tr.kdone td.kono{opacity:1}.kdn{background:#E8EFE6!important;color:#2F5D3A!important;border:1px solid #CFE0CB!important;cursor:default}
+.kt .ksw{padding:0;border:0;margin:0;justify-content:flex-start}.ksw input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.ksw i{position:relative;display:inline-block;flex:none;width:40px;height:22px;border-radius:11px;background:#d5d8cd;transition:background .15s}.ksw i::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}.ksw input:checked+i{background:#2F5D3A}.ksw input:checked+i::after{transform:translateX(18px)}.ksw input:focus-visible+i{outline:2px solid #2F5D3A;outline-offset:2px}.ksw{position:relative}.ksw{display:inline-flex;align-items:center;gap:8px;min-width:48px;font-size:13px;font-weight:600;color:#55594F;cursor:pointer;margin:0}.ksw span{min-width:52px}
+.kt3{position:relative;flex:none;width:46px;height:16px;border-radius:8px;border:1px solid #D7DBCD;padding:0;background:#EEF0E8;cursor:pointer}.kt3 i{position:absolute;top:1px;left:2px;width:12px;height:12px;border-radius:50%;background:#B9BDB2;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s,background .15s}.kt3.p1 i{left:16px;background:#2F5D3A}.kt3.p2 i{left:30px;background:#A4302A}.kt3:focus-visible{outline:2px solid #2F5D3A;outline-offset:2px}
+#cartRoot,#cartRoot *{border-radius:0!important}#cartRoot .kt3{border-radius:8px!important}#cartRoot .kt3 i{border-radius:50%!important}
 .kico.on{border:2px solid #2F5D3A;background:#F5FFF7}
-.kt tr.kopr td{border-top:0;padding-top:0}.kopt{margin-left:auto;width:min(480px,100%);background:#fff;border:1px solid #E3E6DA;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:18px 20px}
-.kopt h5{margin:0 0 2px;font:600 15px Inter,system-ui,sans-serif}.kopt p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
-.kof{display:block;margin-bottom:12px}.kof2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.kof>span{display:block;font-size:12px;font-weight:600;color:#55594F;margin-bottom:5px}.kof select,.kof input{width:100%;box-sizing:border-box;height:40px;border:1px solid #D7DBCD;border-radius:10px;padding:0 12px;font:14px Inter,system-ui,sans-serif;background:#fff}
+.kt tr.kopr td{border-top:0;padding-top:0}.kopt{margin-left:auto;width:960px;max-width:100%;box-sizing:border-box;background:#fff;border:1px solid #E3E6DA;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:18px 20px}
+.kopt h5 span:last-child{white-space:nowrap}.kopt h5{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin:0 0 14px;font:600 15px Inter,system-ui,sans-serif}.kopt p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
+.kreq{color:#A4302A;font-weight:600}#cartRoot .kopt [data-kopr]{color:#A4302A!important;font-weight:600}#cartRoot .kopt [data-kog="cost"]{color:#A4302A!important;font-weight:600}.kof input.kbad,.kof select.kbad{border-color:#A4302A!important;box-shadow:0 0 0 2px rgba(164,48,42,.15)}
+.kof{display:block;margin-bottom:12px}.kof2{display:flex;gap:10px;align-items:stretch}.kofs{display:flex;flex-direction:column}.korow{display:flex;gap:10px;align-items:end}.kw-met{width:62px}.kw-col{width:100px}.kw-ref{width:90px}.kw-pr{width:86px}.kw-siz{width:72px}.kw-sup{width:100px}.kw-wt{width:108px}.kw-kp{width:86px}.kw-gl{width:70px}.kw-pu{width:86px}.kw-siz1{width:62px}.kogem{margin-top:14px;padding-top:12px;border-top:1px solid #2F5D3A}.kogr+.kogr .kof>span{display:none}.kogr+.kogr{margin-top:-4px}.kogx{border:0;background:none;color:#A4302A;font-size:14px;cursor:pointer;height:32px;padding:0 4px;margin-bottom:12px}.kogem[hidden]{display:none}.kogon{display:block;border:1px solid #2F5D3A;background:#fff;color:#2F5D3A;font:600 12px Inter,system-ui,sans-serif;height:28px;padding:0 12px;cursor:pointer;margin:14px 0 2px}.kogp{flex:none;width:32px;height:32px;border:1px solid #2F5D3A;background:#2F5D3A;color:#fff;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;margin-bottom:12px;padding:0}.kogp[hidden]{display:none}.kogh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px}.kopt .kcur{color:#A4302A;font-weight:700;font-size:14px;margin-left:1px}.kgold-t .kcur{align-self:baseline;margin-left:-3px}#cartRoot .kopt .kmon{display:flex;align-items:center;height:32px;border:1px solid #D7DBCD;background:#fff;padding:0 10px;cursor:text}#cartRoot .kopt .kmon:focus-within{border-color:#2F5D3A}#cartRoot .kopt .kmon input{border:0!important;padding:0!important;height:auto!important;width:auto!important;min-width:1ch;field-sizing:content;background:transparent;outline:0;box-shadow:none!important}#cartRoot .kopt .kmon b{font-weight:400;color:inherit}#cartRoot .kopt .kmon input:placeholder-shown+b{color:#9AA08F}.kob .ktot{margin-left:auto!important;align-self:center}.kob .ktot>span{font-size:13px!important;color:#1F2A1F!important;font-weight:700!important}.kob .ktot input{font-size:16px!important}.kob .ktot .kcur{font-size:16px;margin-left:-3px}@media(min-width:760px){#cartRoot .kopt .korow>.kw-fx{flex:none!important;width:108px!important}#cartRoot .kopt .korow>.kw-met{flex-shrink:0!important;min-width:66px}#cartRoot .kopt .korow>.kof>span{white-space:nowrap}@media(min-width:760px){#cartRoot .kopt .korow>.kw-wt{width:84px!important;flex:0 1 84px!important;min-width:84px}#cartRoot .kopt .korow>.kw-gl{min-width:64px}}}#cartRoot .kob .btn{white-space:nowrap}@media(max-width:759px){#cartRoot .kob{flex-wrap:wrap}#cartRoot .kob .ktot{flex-basis:100%;justify-content:flex-end}}#cartRoot .kopt .kofs>.korow+.korow{border-top:1px solid #2F5D3A;padding-top:10px;margin-top:2px}@media(min-width:760px){#cartRoot .kopt .kofs>.korow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.5fr) repeat(6,minmax(0,1fr));column-gap:6px}#cartRoot .kopt .kofs>.korow>.kw-pdt{grid-column:1}#cartRoot .kopt .kofs>.korow>.kw-ref{grid-column:2}#cartRoot .kopt .kofs>.korow>.kw-sup{grid-column:3}#cartRoot .kopt .kofs>.korow>.kw-qty2{grid-column:4}#cartRoot .kopt .kofs>.korow>.kw-wt2{grid-column:5}#cartRoot .kopt .kofs>.korow>.kw-fx{grid-column:6}#cartRoot .kopt .kofs>.korow>.kw-gl2{grid-column:7}#cartRoot .kopt .kofs>.korow>.kw-tot2{grid-column:8}#cartRoot .kopt .kofs>.korow>.kw-rcv{grid-column:9}#cartRoot .kopt .kofs>.korow>.kof{width:auto!important;min-width:0!important;flex:none!important}#cartRoot .kopt .kofs .kof select{padding:0 10px 0 5px!important;text-overflow:clip;background-position:right 1px center!important;letter-spacing:-.1px}#cartRoot .kopt .kofs .kof>input{padding-left:8px!important;padding-right:6px!important}#cartRoot .kopt .kofs .kof select,#cartRoot .kopt .kofs .kof input{font-size:13px!important}#cartRoot .kopt .kofs .kmon{padding:0 6px 0 8px!important}}@media(min-width:760px){#cartRoot .kopt .kof2>.kopi{width:135px!important;height:135px!important}#cartRoot .kopt .kgold-r{margin-top:8px}}#cartRoot .kopt [data-kogl2]{background:#F6F7F2!important;color:#1F2A1F;font-weight:600;cursor:default}#cartRoot .kopt [data-kogl2].kneg{color:#B3261E!important}#cartRoot .kopt [data-kogl2].kpos{color:#2F5D3A!important}#cartRoot .kopt [data-koqty],#cartRoot .kopt [data-koqty2]{-moz-appearance:textfield;text-align:center}#cartRoot .kopt [data-koqty]::-webkit-inner-spin-button,#cartRoot .kopt [data-koqty]::-webkit-outer-spin-button,#cartRoot .kopt [data-koqty2]::-webkit-inner-spin-button,#cartRoot .kopt [data-koqty2]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#cartRoot .kopt .kofs>.kopc+.kopc{border-top:0!important;padding-top:0!important;margin-top:6px!important}@media(min-width:760px){#cartRoot .kopt .kofs>.kopc+.kopc .kof>span{display:none}#cartRoot .kopt .kofs>.kopc .kof{margin-bottom:0!important}#cartRoot .kopt .kofs>.kopc+.kopc{margin-top:8px!important}}@media(max-width:759px){#cartRoot .kopt .kofs>.kopc+.kopc{border-top:1px dashed #D7DBCD!important;padding-top:8px!important}}#cartRoot .kopt [data-koqty2]{background:#F6F7F2!important}#cartRoot .kacth{display:inline-flex;align-items:center;gap:8px}#cartRoot .kvall{width:30px!important;min-width:0!important;height:30px!important;min-height:0!important;padding:0!important;display:inline-grid;place-items:center}.kvallm{display:none!important}@media(max-width:759px){.kvallm{display:inline-flex!important}}#cartRoot .kopt .kw-rcv{display:flex;flex-direction:column;width:max-content!important;align-items:stretch}#cartRoot .kopt .kofs .kopc .kof.kw-rcv{width:max-content!important;max-width:max-content!important;justify-self:start;flex:none!important}@media(min-width:760px){#cartRoot .kopt .kopc .kw-rcv{justify-content:flex-end;padding-bottom:6px}}#cartRoot .kopt .krcv{position:relative;width:54px!important;align-self:flex-start;min-width:0!important;height:26px!important;min-height:0!important;margin:6px 0 0;border-radius:13px!important;flex:none;border:1px solid #1E2320!important;background:#ECEDEA;padding:0;cursor:pointer;transition:background .15s}#cartRoot .kopt .krcv i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%!important;background:#B3261E;border:1px solid #1E2320;box-sizing:border-box;transition:left .15s,background .15s}#cartRoot .kopt .krcv.on{background:#ECEDEA}#cartRoot .kopt .krcv.on i{left:calc(100% - 21px);background:#2F5D3A}@media(min-width:760px){#cartRoot .kopt .kopc .kof>input,#cartRoot .kopt .kopc .kof>select,#cartRoot .kopt .kopc .kmon{height:26px!important;min-height:0!important;line-height:24px}#cartRoot .kopt .kopc .kmon input{height:24px!important}#cartRoot .kopt .kopc .kof>select{padding-top:0!important;padding-bottom:0!important}#cartRoot .kopt .kopc .krcv{margin:0!important}#cartRoot .kopt .kopc .kw-rcv{padding-bottom:0!important}#cartRoot .kopt .kofs>.kopc+.kopc{margin-top:6px!important}}#cartRoot .kopt .kofs .kopc .kw-pdt input{min-width:0;width:100%}#cartRoot .kopt [data-kopdt]::-webkit-calendar-picker-indicator{display:none}#cartRoot .kcin{min-width:120px}#cartRoot .kcin.bad{border-color:#B3261E!important}#cartRoot .ksrc{display:block;font-size:11px;color:#2F5D3A;margin-top:3px}.kgem-r{display:flex;justify-content:flex-end;margin-top:-4px}.kogh>b{font-size:12px;font-weight:700;color:#1E2320}.kgold-r{display:flex;justify-content:flex-end;margin-top:-4px}.kgold-t{display:flex!important;align-items:baseline;justify-content:flex-end;gap:4px;margin:0!important;width:auto!important;flex:none!important}.kgold-t>span{display:inline!important;margin:0!important;font-size:12px;font-weight:600;color:#55594F;white-space:nowrap}#cartRoot .kopt .kgold-t input{border:0!important;padding:0!important;height:auto!important;width:auto!important;min-width:0;flex:none;field-sizing:content;min-width:3ch;text-align:right;font-size:14px!important;font-weight:700!important;background:transparent}.kogt{font-size:12px;font-weight:600;color:#55594F}.kogt output{color:#A4302A;font-weight:700;font-size:14px;margin-left:4px}.kogem>b{display:block;font-size:12px;font-weight:700;color:#1E2320;margin:0 0 6px}.kw-gs{width:80px}.kw-gst{width:92px}.kw-gct{width:58px}.kw-gcl{width:50px}.kw-gq{width:54px}.kogr.korow{gap:8px}.kw-gn{width:62px}.kw-gc{width:120px}.kw-gco{width:68px}.kogr .kof>span{white-space:nowrap}@media(min-width:761px){.kofs{flex:1;min-width:0}.kofs .korow .kof:last-child{flex:1;width:auto}.kogr .kw-gc{flex:1;width:auto}.kogr .kogp{margin-left:0}}.kof2 .kopi{flex:none;width:122px;height:122px;align-self:flex-start;margin:0}.kopi{width:72px;height:72px;border:1px solid #E3E6DA;border-radius:0;overflow:hidden;display:grid;place-items:center;background:#fff;margin-bottom:12px}.kopi img{width:100%;height:100%;object-fit:contain}.kof>span{display:block;font-size:12px;font-weight:600;color:#55594F;margin-bottom:5px}.kof select,.kof input{width:100%;box-sizing:border-box;height:32px;border:1px solid #D7DBCD;border-radius:8px;padding:0 8px;font:13px Inter,system-ui,sans-serif;background:#fff}
 .kchips{display:flex;gap:6px;flex-wrap:wrap}.kchips button{border:1px solid #D7DBCD;background:#fff;border-radius:18px;padding:7px 12px;font:13px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.kchips button.on{border:2px solid #2F5D3A;background:#F5FFF7;font-weight:600}.kchips .kdot{margin:0}
-.kob{display:flex;justify-content:flex-end;gap:8px}.kob .btn{min-height:38px;padding:0 16px}
-@media(max-width:900px){.kt tr.kopr{display:block!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.kt tr.kopr td{display:block!important;width:auto!important;padding:0 0 12px!important}.kt tr.kopr td::before{content:none!important}.kopt{width:auto;margin:0}}
+.kob{display:flex;justify-content:flex-start;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #2F5D3A}.kob .kprt,.kob .kogon{margin:0!important}.kob .kogon{margin:0 auto 0 0;height:32px}.kob .kprt:has(+.kogon){margin-right:0}.kob .kprt{margin-right:auto;width:32px;padding:0!important;display:grid;place-items:center}.kob .btn{min-height:32px;height:32px;padding:0 14px;font-size:13px}
+@media(max-width:1100px){.kopt{margin-left:0;position:sticky;left:0}}@media(max-width:760px){.kt tr.kopr{display:block!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.kt tr.kopr td{display:block!important;width:auto!important;padding:0 0 12px!important}.kt tr.kopr td::before{content:none!important}.kopt{width:auto;margin:0}.kof2{flex-direction:column;gap:0}.kof2 .kopi{width:72px;height:72px;margin:0 auto 8px}.korow{flex-wrap:wrap}.korow .kof{flex:1 1 40%;width:auto}.korow.kogr{flex-wrap:wrap;gap:0 6px}.kogr .kof{flex:1 1 28%;min-width:0;width:auto}.kogr .kw-gs{flex:1 1 28%}.kogr+.kogr{margin-top:6px;padding-top:8px;border-top:1px dashed #D7DBCD}.kogr+.kogr .kof>span{display:block}.kogr .kof>span{font-size:11px}.kogr .kof input{padding:0 6px}}
 .kbin{color:#b3261e}
 .knote{margin-top:16px}.knote label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .knote textarea{width:100%;min-height:80px;border:1px solid #E3E6DA;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical;background:#fff;box-sizing:border-box}
@@ -526,16 +605,67 @@ document.head.insertAdjacentHTML('beforeend', `<style>
  .kt td[data-l]::before{content:attr(data-l);color:var(--mute);font-size:13px}.kt td.kc2,.kt td.kc3{grid-column:2}.kt td.kac{grid-column:1/-1;padding-top:8px}.kt td.kac .kact{justify-content:flex-end}.kt td[data-l="Colour"]{justify-content:space-between}.kin{max-width:60%}}
 </style>`);
 /* Dec 17 (Albert): ✎ on a Cart row = Metal, Colour and Size for this order only (the product does not change) */
-const optRow = (c, i, so, met, col) => `<tr class="kopr"><td colspan="10"><div class="kopt" role="group" aria-label="Order details for ${h(i.sku)}">
-  <h5>Order details · ${h(i.sku)}${i.category ? ' ' + h(i.category) : ''}</h5><p>Only for this order. The product itself does not change.</p>
-  <div class="kof2"><label class="kof"><span>Metal</span><select data-kom><option value="">Choose</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
-  <label class="kof"><span>Colour</span><select data-koc><option value="">Choose</option>${[...new Set([...KCOL, col].filter(Boolean))].map(v => `<option${v === col ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>
-  <label class="kof"><span>Size</span><input data-kos list="kosl" value="${h(c.size || '')}" maxlength="20" placeholder="Choose or type" autocomplete="off">${so ? `<datalist id="kosl">${so.map(z => `<option value="${h(z)}">`).join('')}</datalist>` : ''}</label></div>
-  <div class="kob"><button type="button" class="btn kwhite" data-kocx>Cancel</button><button type="button" class="btn kgo" data-kosv>Save</button></div></div></td></tr>`;
+/* Dec 18 (Albert): Gem = Shape, Carat, Colour, Clarity, Pcs. Starts from the product (dia_ct, dia_pcs, dia_quality "G VS") */
+const ct2 = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n.toFixed(2) : ''; };
+/* + appears at the end of the last stone line only when all its boxes are filled */
+const gemPlus = g => { if (!g) return; const rows = [...g.querySelectorAll('.kogr')]; rows.forEach((r, n) => { const b = r.querySelector('[data-kogadd]'); if (b) b.hidden = n !== rows.length - 1 || [...r.querySelectorAll('input:not([data-opt])')].some(x => !x.value.trim()); }); };
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#cartRoot [data-kog]')) { const k = e.target.dataset.kog, r = e.target.closest('.kogr');
+  if ((k === 'ct' || k === 'ctp') && r) { const ct = parseFloat(String(r.querySelector('[data-kog="ct"]').value).replace(',', '.')), cp = parseFloat(String(r.querySelector('[data-kog="ctp"]').value).replace(/[^0-9.]/g, '')); if (isFinite(ct) && isFinite(cp)) r.querySelector('[data-kog="cost"]').value = (ct * cp).toFixed(2); }   /* Cost = Carat × Ct price */
+  gemPlus(e.target.closest('.kogem')); } });
+/* Dec 18 (Albert): no stones on the piece and none added → no Gem section, only a small "+ Gem" */
+const hasGem = (c, i) => Array.isArray(c.gem) ? c.gem.some(g => g && Object.values(g).some(Boolean)) : (c.gem && typeof c.gem === 'object') ? Object.values(c.gem).some(Boolean) : !!(i.stones || i.dia_ct || i.dia_pcs || i.dia_quality);
+const gemsOf = (c, i) => Array.isArray(c.gem) ? (c.gem.length ? c.gem : [{}]) : [gemOf(c, i)];
+/* price: commas are thousands (2,100 = 2100.00) */
+/* Dec 18 (Albert): "it should calculated" – Total ($) = (karat price × Weight + Gold loss % of that + Labour + every stone's Cost (or Carat × Ct price) + Inlay × Pcs) + 5%.
+   It updates as you type; typing in Total yourself stops the calculation for that order. */
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+const piecesOf = c => { const n = Math.max(1, c.qty || 1), b = Array.isArray(c.pieces) && c.pieces.length ? c.pieces : [{ref: c.ref, supplier: c.supplier, wt: c.wt2, fix: c.fix, tot: c.tot2, totAuto: c.tot2Auto}], out = []; for (let k = 0; k < n; k++) { const q = Object.assign({}, b[k] || {supplier: b[0].supplier, fix: b[0].fix}); if (!q.ref || q.refAuto) { q.ref = c.ref || ''; q.refAuto = true; } out.push(q); } return out; };   /* Dec 19 (Albert): one second line per piece */
+const syncPieces = box => { const q = box.querySelector('[data-koqty]'); if (!q) return; const n = Math.min(20, Math.max(1, Math.round(parseFloat(q.value)) || 1)); let rows = box.querySelectorAll('.kopc'); if (!rows.length) return; while (rows.length > n) { rows[rows.length - 1].remove(); rows = box.querySelectorAll('.kopc'); } while (rows.length < n) { const r = rows[0].cloneNode(true), last = rows[rows.length - 1]; r.dataset.pi = rows.length; r.querySelectorAll('[data-kowt2]').forEach(x => { x.value = ''; }); { const rf = r.querySelector('[data-kor]'), m = CART[OPT] ? (CART[OPT].ref || '') : ''; if (rf) { rf.value = m; rf.setAttribute('data-auto', ''); } } const t = r.querySelector('[data-kotot2]'); if (t) { t.value = ''; t.setAttribute('data-auto', ''); } const g = r.querySelector('[data-kogl2]'); if (g) g.value = ''; r.querySelectorAll('.fp-alt').forEach(x => x.remove()); { const d = r.querySelector('[data-kopdt]'); if (d) { d.removeAttribute('value'); d.value = ''; d.type = 'date'; d.classList.remove('flatpickr-input'); } } const rc = r.querySelector('[data-korcv]'); if (rc) { rc.classList.remove('on'); rc.setAttribute('aria-pressed', 'false'); rc.title = 'Not received yet'; } r.querySelector('[data-kosp]').value = rows[0].querySelector('[data-kosp]').value; last.after(r); rows = box.querySelectorAll('.kopc'); } };
+const totCalc = box => {
+  if (!box) return;
+  const v = q => num((box.querySelector(q) || {}).value);
+  const w = v('[data-kowt]'), kp = v('[data-kokp]'), loss = v('[data-kogl]'), fee = v('[data-kofee]');
+  let gems = 0;
+  if (!box.querySelector('.kogem[hidden]')) box.querySelectorAll('.kogr').forEach(r => { const g = k => num((r.querySelector(`[data-kog="${k}"]`) || {}).value); const pcs = g('pcs') || 1; gems += (g('cost') || g('ct') * g('ctp')) + g('inl') * pcs; });
+  const gt = box.querySelector('[data-kogt]'); if (gt) gt.textContent = (gems * 1.05).toFixed(2);   /* Dec 18 (Albert): Gem total + 5% (shown only; the main Total already adds its own 5%) */   /* Dec 18 (Albert): Gem section total = every stone's Cost + Inlay × Pcs */
+  const gold = kp * w;
+  { const es = box.querySelector('[data-koest]'); if (es && es.hasAttribute('data-auto')) { const q = Math.max(1, Math.round(v('[data-koqty]')) || 1), g = q * w * kp, e = g + g * loss / 100 + fee; es.value = e > 0 ? e.toFixed(2) : ''; } }   /* Dec 19 (Albert): Estimate = Qty × Weight × 18k price + Loss + Labour */
+  syncPieces(box);
+  box.querySelectorAll('.kopc').forEach(r => { const rv = q => num((r.querySelector(q) || {}).value), t2 = r.querySelector('[data-kotot2]'), fx = rv('[data-kofx]'); if (t2 && t2.hasAttribute('data-auto')) { const g2 = rv('[data-kowt2]') * fx, t = g2 + g2 * loss / 100 + (g2 > 0 ? fee : 0); t2.value = t > 0 ? t.toFixed(2) : ''; } const d2 = r.querySelector('[data-kogl2]'); if (d2) { const d = fx > 0 && kp > 0 ? (kp / fx - 1) * 100 : NaN; d2.value = isFinite(d) ? (+d.toFixed(2)) + '%' : ''; d2.classList.toggle('kneg', isFinite(d) && +d.toFixed(2) < 0); d2.classList.toggle('kpos', isFinite(d) && +d.toFixed(2) >= 0); } });   /* Dec 19 (Albert): per piece: Total = Weight × Fix Price + Loss + Labour; Diff Loss */
+  let goldT = 0; box.querySelectorAll('.kopc [data-kotot2]').forEach(x => { goldT += num(x.value); });   /* Dec 19 (Albert): Gold total = sum of the per-piece Totals */
+  const go = box.querySelector('[data-kogold]'); if (go) go.textContent = goldT.toFixed(2);   /* Dec 18 (Albert): Gold total = gold only (+5%); the bottom Total = Gold total + Gem Total */
+  const t = box.querySelector('[data-kopr]'); if (!t || !t.hasAttribute('data-auto')) return;   // Dec 18 (Albert, step 2): "18k * weight + loss + labour", then "Total +5%"
+  const tot = goldT + gems * 1.05;   /* Dec 19 (Albert): bottom Total = Gold total + Gem Total */
+  t.value = tot > 0 ? tot.toFixed(2) : '';
+};
+document.addEventListener('input', e => { const x = e.target; if (!x.closest || !x.closest('#cartRoot .kopt')) return; if (x.matches('[data-kopr], [data-koest]')) { x.removeAttribute('data-auto'); return; } if (x.matches('[data-kotot2], [data-kor]')) x.removeAttribute('data-auto'); const b = x.closest('.kopt'); setTimeout(() => totCalc(b), 0); });
+document.addEventListener('change', e => { const x = e.target; if (x.closest && x.closest('#cartRoot .kopt')) setTimeout(() => totCalc(x.closest('.kopt') || document.querySelector('#cartRoot .kopt')), 0); });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#cartRoot [data-kogadd], #cartRoot [data-kogx], #cartRoot [data-kogon]')) setTimeout(() => totCalc(document.querySelector('#cartRoot .kopt')), 0); });
+const pr2 = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n.toFixed(2) : ''; };
+/* Dec 18 (Albert): karat price per gram = today's 24k gold price × purity; can be changed by hand */
+const KPUR = {'24k': 1, '22k': 0.916, '18k': 0.755, '14k': 0.585, '9k': 0.375};   // Dec 18 (Albert): 18k = 0.755
+const pureAuto = () => { const r = (A().rates ? A().rates() : {}) || {}, g = Number(r.gold); return g > 0 ? g.toFixed(2) : ''; };
+/* Dec 18 (Albert, step 1): "pure * metal = 18k price" – karat price ($/g) = Pure × purity (18k 0.755, 14k 0.585); the loss is not in it */
+const kpAuto = (met, pure) => { const g = Number(pure != null && pure !== '' ? pure : pureAuto()), k = KPUR[String(met || '').toLowerCase()]; return g > 0 && k ? (g * k).toFixed(2) : ''; };
+/* Dec 18 (Albert): Loss shows as a percent without extra zeros: 12.50 → 12.5%, 12 → 12% */
+const pct = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(n) && String(v).trim() !== '' ? (+n.toFixed(2)) + '%' : ''; };
+const gemOf = (c, i) => { if (c.gem && typeof c.gem === 'object') return c.gem; const q = String(i.dia_quality || '').trim().split(/\s+/); return {shape: '', ct: ct2(i.dia_ct), col: q.length > 1 ? q[0] : '', cla: q.length > 1 ? q.slice(1).join(' ') : (q[0] || ''), pcs: i.dia_pcs != null ? String(i.dia_pcs) : ''}; };
+const gemTxt = g => g ? [g.stone && g.stone !== 'Diamond' ? g.stone : '', g.shape, g.ct ? g.ct + ' ct' : '', g.col, g.cla, g.pcs ? g.pcs + ' pcs' : '', g.cert ? 'Cert ' + g.cert : ''].filter(Boolean).join(' · ') : '';
+const optRow = (c, i, so, met, col, pic) => `<tr class="kopr"><td colspan="12"><div class="kopt" role="group" aria-label="Order details for ${h(i.sku)}">
+  <h5><span>Order details · ${h(i.sku)}${i.category ? ' ' + h(i.category) : ''}</span><span>${[c.order ? '#' + h(c.order) : '', c.added ? h(new Date(c.added).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'})) : ''].filter(Boolean).join(' · ')}</span></h5>
+  <div class="kof2"><div class="kopi">${pic || ''}</div><div class="kofs"><div class="korow"><label class="kof kw-met"><span>Metal <b class="kreq" aria-hidden="true">*</b></span><select data-kom required><option value="">—</option>${[...new Set([...KMET, met].filter(Boolean))].map(v => `<option${v === met ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label><label class="kof kw-col"><span>Colour <b class="kreq" aria-hidden="true">*</b></span><select data-koc required><option value="">Choose</option>${[...new Set([...KCOL, col].filter(Boolean))].map(v => `<option${v === col ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label><label class="kof kw-siz1"><span>Size${needSize(c) ? ' <b class="kreq" aria-hidden="true">*</b>' : ''}</span><input data-kos${needSize(c) ? ' required' : ''} list="kosl" value="${h(c.size || '')}" maxlength="20" placeholder="Type" autocomplete="off">${so ? `<datalist id="kosl">${so.map(z => `<option value="${h(z)}">`).join('')}</datalist>` : ''}</label><label class="kof kw-qty"><span>Qty</span><input data-koqty type="number" inputmode="numeric" min="1" max="20" step="1" value="${h(c.qty || 1)}" autocomplete="off"></label><label class="kof kw-wt"><span>Est Weight</span><input data-kowt inputmode="decimal" value="${h(pr2(c.weight != null && c.weight !== '' ? c.weight : (i.weight_g != null ? i.weight_g : '')))}" maxlength="10" autocomplete="off" placeholder="0.00"></label><label class="kof kw-pr"><span>Labour</span><div class="kmon"><input data-kofee inputmode="decimal" value="${h(String(c.fee || '').replace(/\.00$/, ''))}" maxlength="12" autocomplete="off" placeholder="0"><b>$</b></div></label><label class="kof kw-pu"><span>Pure</span><div class="kmon"><input data-kopure inputmode="decimal" value="${h(c.pure || pureAuto())}" ${c.pure ? '' : 'data-auto'} maxlength="12" autocomplete="off" placeholder="0.00"><b>$</b></div></label><label class="kof kw-kp"><span data-kplbl>${h(met || 'Metal')} price</span><div class="kmon"><input data-kokp inputmode="decimal" value="${h(c.kp || kpAuto(met, c.pure))}" ${c.kp ? '' : 'data-auto'} maxlength="12" autocomplete="off" placeholder="0.00"><b>$</b></div></label><label class="kof kw-gl"><span>Loss</span><input data-kogl inputmode="decimal" value="${h(pct(c.loss))}" maxlength="8" autocomplete="off" placeholder="0%"></label><label class="kof kw-est"><span>Estimate</span><div class="kmon"><input data-koest inputmode="decimal" value="${h(c.est || '')}" ${c.est && !c.estAuto ? '' : 'data-auto'} maxlength="12" autocomplete="off" placeholder="0.00" title="Qty × Weight × 18k price + Loss % of that + Labour. Type a number to set it yourself."><b>$</b></div></label></div>${piecesOf(c).map((p, k) => `<div class="korow kopc" data-pi="${k}"><label class="kof kw-pdt"><span>Date</span><input data-kopdt type="date" data-alt-format="d.m.y" placeholder="dd.mm.yy" value="${h(p.date || '')}" title="Date for this piece (filled with today when you switch it to Received)"></label><label class="kof kw-ref"><span>Ref:</span><input data-kor list="korl" value="${h(p.ref || '')}" ${p.refAuto ? 'data-auto' : ''} placeholder="Contact" title="Same as the Main Ref unless you pick another" maxlength="60" autocomplete="off"></label><label class="kof kw-sup kosup"><span>Supplier</span><select data-kosp><option value="">Choose</option>${[...new Set([...SUPS, p.supplier || ''].filter(Boolean))].map(v => `<option${v === (p.supplier || (SUPS.length === 1 ? SUPS[0] : '')) ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label><label class="kof kw-qty2"><span>Qty</span><input data-koqty2 value="1" readonly tabindex="-1" title="One line per piece"></label><label class="kof kw-wt2"><span>Weight</span><input data-kowt2 inputmode="decimal" value="${h(p.wt ? pr2(p.wt) : '')}" maxlength="10" autocomplete="off" placeholder="0.00"></label><label class="kof kw-fx"><span>Fix Price</span><div class="kmon"><input data-kofx inputmode="decimal" value="${h(p.fix || '')}" maxlength="12" autocomplete="off" placeholder="0.00"><b>$</b></div></label><label class="kof kw-gl2"><span>Diff Loss</span><input data-kogl2 value="" readonly tabindex="-1" placeholder="—" title="Difference between the 18k price and Fix Price, in percent: (18k price ÷ Fix Price − 1) × 100"></label><label class="kof kw-tot2"><span>Total</span><div class="kmon"><input data-kotot2 inputmode="decimal" value="${h(p.tot || '')}" ${p.tot && !p.totAuto ? '' : 'data-auto'} maxlength="12" autocomplete="off" placeholder="0.00" title="Weight × Fix Price + Loss % of that + Labour (this piece). Type a number to set it yourself."><b>$</b></div></label><div class="kof kw-rcv"><span>Received</span><button type="button" class="krcv${p.recv ? ' on' : ''}" data-korcv aria-pressed="${p.recv ? 'true' : 'false'}" title="${p.recv ? 'Received' : 'Not received yet'}"><i></i></button></div></div>`).join('')}</div></div><div class="kgold-r"><span class="kogt kgold-o">Gold total: <output data-kogold>0.00</output><b class="kcur">$</b></span></div>
+  <div class="kogem"${hasGem(c, i) ? '' : ' hidden'}><div class="kogh"><b>💎 Gem:</b></div>${gemsOf(c, i).map((g, n) => `<div class="korow kogr">${[['stone', 'Gem', 'kw-gs kw-gst', 'list="kogstl"'], ['shape', 'Shape', 'kw-gs', 'list="kogsl"'], ['ct', 'Carat', 'kw-gct', 'inputmode="decimal" placeholder="0.00"'], ['col', 'Colour', 'kw-gcl', ''], ['cla', 'Clarity', 'kw-gq', ''], ['pcs', 'Pcs', 'kw-gcl', 'inputmode="numeric"'], ['ctp', 'Ct price', 'kw-gco', 'inputmode="decimal" placeholder="$ 0.00" data-opt'], ['cost', 'Cost', 'kw-gco', 'inputmode="decimal" placeholder="$ 0.00" data-opt'], ['inl', 'Inlay', 'kw-gco', 'inputmode="decimal" placeholder="0.00" data-opt'], ['cert', 'Cert', 'kw-gc', 'placeholder="e.g. GIA 123" data-opt']].map(([k, l, w, x]) => `<label class="kof ${w}"><span>${l}:</span>${({ct: 1, inl: 1})[k] ? '<div class="kmon">' : ''}<input data-kog="${k}" value="${h(g[k] || (k === 'stone' ? 'Diamond' : ''))}" maxlength="24" autocomplete="off" ${x}>${({ct: '<b>ct</b></div>', inl: '<b>$</b></div>'})[k] || ''}</label>`).join('')}<button type="button" class="kogp" data-kogadd title="Add stone" aria-label="Add another stone" hidden>+</button>${n ? '<button type="button" class="kogx" data-kogx title="Remove this stone" aria-label="Remove this stone">✕</button>' : ''}</div>`).join('')}<div class="kgem-r"><span class="kogt">Gem Total: <output data-kogt>0.00</output><b class="kcur">$</b></span></div><datalist id="kogstl">${['Diamond', 'Ruby', 'Sapphire', 'Emerald', 'Pearl'].map(z => `<option value="${z}">`).join('')}</datalist><datalist id="kogsl">${['Round', 'Princess', 'Oval', 'Pear', 'Marquise', 'Emerald', 'Cushion', 'Heart', 'Baguette', 'Radiant', 'Asscher'].map(z => `<option value="${z}">`).join('')}</datalist></div>
+  <div class="kob"><button type="button" class="btn kwhite kprt" data-koview title="View" aria-label="Preview the order sheet"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="btn kwhite kprt" data-koprt title="Print" aria-label="Print this order"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8"/><path d="M6 14h12v7H6z"/></svg></button>${hasGem(c, i) ? '' : '<button type="button" class="kogon" data-kogon>+ Gem</button>'}<button type="button" class="btn kwhite" data-kocx>Cancel</button><button type="button" class="btn kgo" data-kosv>Save</button><label class="kof kw-pr kgold-t ktot"><span>Total:</span><input data-kopr inputmode="decimal" value="${h(c.price != null && c.price !== '' ? c.price : (Number(i.price) > 0 ? Number(i.price).toFixed(2) : ''))}" ${c.price != null && c.price !== '' && !c.priceAuto ? '' : 'data-auto'} maxlength="12" autocomplete="off" placeholder="0.00" title="Gold total + Gem Total. Type a number to set it yourself."><b class="kcur">$</b></label></div></div></td></tr>`;
+/* Dec 18 (Albert): rows added before the Date column get a date once: ordered rows = the day the order was created, the rest = today */
+const fillDates = async () => { if (fillDates._d) return; fillDates._d = 1; const miss = CART.filter(c => !c.added); if (!miss.length) return;
+  const ids = miss.map(c => c.order).filter(Boolean); let byId = {};
+  if (ids.length) { try { const {data} = await A().sb.from('orders').select('id,created_at').in('id', ids); (data || []).forEach(o => { byId[o.id] = o.created_at; }); } catch (e) {} }
+  const now = new Date().toISOString(); miss.forEach(c => { c.added = (c.order && byId[c.order]) || now; }); save2(); cartPage(); };
 const cartPage = () => {
+  fillDates();
   const root = document.getElementById('cartRoot'); if (!root) return;
   const ALx = A(); const head = ALx.head || ((t, s) => `<h1>${t}</h1><p>${s}</p>`);
-  const n = pieces(), d = CART.length, cu = custOf(), rates = ALx.rates ? ALx.rates() : {};
+  const n = pieces(), d = CART.length, dOpen = CART.filter(c => !c.order).length, cu = custOf(), rates = ALx.rates ? ALx.rates() : {};
   const missing = CART.filter((c, i) => needSize(c) && !c.size);
   const prices = CART.map(c => Number(full(c).price) || 0), allP = CART.length && prices.every(p => p > 0);
   const total = allP ? CART.reduce((a, c, i) => a + prices[i] * c.qty, 0) : 0;
@@ -543,62 +673,130 @@ const cartPage = () => {
   const BG = {Private: '/badges/p-off.webp', Wholesale: '/badges/w-off.webp', Both: '/badges/b.webp'};
   const ph = i => { const u = ALx.photo && i.photo_path ? ALx.photo(i.photo_path) : URLS[i.photo_path]; return u ? `<img src="${h(u)}" alt="">` : '<span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b5b5b5" stroke-width="1.5"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>Photo</span>'; };
   const rows = CART.map((c, ix) => { const i = full(c), so = sizeOpts(i), bad = (MISS.has(ix) || false) && !c.size; const col = c.colour || i.color || '', met = c.metal || i.karat || '';
-    return `<tr data-ix="${ix}"><td class="kc1"><div class="kim">${ph(i)}</div></td><td class="kc2"><b>${h(i.sku)}</b></td>
+    return `<tr data-ix="${ix}"${c.order ? ' class="kdone"' : ''}><td data-l="Date" class="kdt">${c.added ? h(new Date(c.added).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'})) : '—'}</td><td class="kc1"><div class="kim">${ph(i)}</div></td><td class="kc2"><b>${h(i.sku)}</b></td><td data-l="#No:" class="kono">${c.order ? `<a href="#orders">#${h(ono(c.order))}</a>` : '—'}</td><td data-l="Customer"><input class="kin kcin${lineCust(c) ? '' : ' bad'}" data-kcust list="kcul" value="${h((custById(c.cust) || {}).name || '')}" placeholder="${h((custOf() || {}).name || 'Customer')}" maxlength="80" aria-label="Customer for ${h(i.sku)}"${c.order ? ' disabled' : ''}>${c.src === 'catalogue' ? '<small class="ksrc">From catalogue</small>' : c.src === 'orders' ? '<small class="ksrc">From Orders</small>' : ''}</td>
      <td class="kc3 kpr"><b>${h(i.category || '—')}</b></td>
-     <td data-l="Metal">${h(met || '—')}</td><td data-l="Colour">${col ? `<span class="kdot" style="background:${DOT[col] || '#ccc'}"></span>${h(col)}` : '—'}</td>
+     <td data-l="Metal">${h(met || '—')}</td><td data-l="Colour">${h(col || '—')}</td>
      <td data-l="Size">${so ? `<select class="ksz${!c.size ? ' bad' : ''}" data-ksz aria-label="Size for ${h(i.sku)}"><option value="">Choose</option>${so.map(z => `<option${z === c.size ? ' selected' : ''}>${h(z)}</option>`).join('')}</select>` : h(c.size || '—')}</td>
      <td data-l="Qty"><div class="kq"><button type="button" data-kq="-1"${c.qty <= 1 ? ' disabled' : ''} aria-label="One less">&minus;</button><span>${c.qty}</span><button type="button" data-kq="1"${c.qty >= 20 ? ' disabled' : ''} aria-label="One more">+</button></div></td>
-     <td data-l="Ref"><input class="kin" data-kf="ref" value="${h(c.ref || '')}" maxlength="60" aria-label="Ref for ${h(i.sku)}"></td>
+     <td data-l="Ref"><input class="kin" data-kf="ref" list="korl" placeholder="Main" value="${h(c.ref || '')}" maxlength="60" aria-label="Ref for ${h(i.sku)}"></td>
      <td data-l="Notes"><input class="kin" data-kf="note" value="${h(c.note || '')}" maxlength="200" aria-label="Notes for ${h(i.sku)}"></td>
-     <td class="kac"><div class="kact"><button type="button" class="btn kgo" data-kord>Order</button><button type="button" class="btn kico${OPT === ix ? ' on' : ''}" data-kopt title="Order details" aria-label="Order details for ${h(i.sku)}" aria-expanded="${OPT === ix}">✎</button><button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>${OPT === ix ? optRow(c, i, so, met, col) : ''}`; }).join('');
+     <td class="kac"><div class="kact"><button type="button" class="kt3 p${c.order ? (c.recv ? 2 : 1) : 0}" data-k3 title="${c.order ? (c.recv ? 'Received' : 'Ordered') : 'Click to order'}" aria-label="${c.order ? (c.recv ? 'Received' : 'Ordered') : 'Not ordered'} ${h(i.sku)}"><i></i></button><button type="button" class="btn kico${OPT === ix ? ' on' : ''}" data-kopt title="Order details" aria-label="Order details for ${h(i.sku)}" aria-expanded="${OPT === ix}">✎</button><button type="button" class="btn kico kbin" data-krm title="Remove" aria-label="Remove ${h(i.sku)}">${BIN}</button></div></td></tr>${OPT === ix ? optRow(c, i, so, met, col, ph(i)) : ''}`; }).join('');
   const list = PICK ? ((ALx.customers && ALx.customers()) || []).filter(c => [c.name, c.phone, c.city].join(' ').toLowerCase().includes(PQ.toLowerCase())).slice(0, 40) : [];
-  root.innerHTML = head('Cart', `${d} design${d === 1 ? '' : 's'} · ${pcs(n)}. Choose a customer, check sizes, then create the order.`, `<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn kwhite" data-kback>← Continue browsing</button>${n ? `<button type="button" class="btn kclr" data-kclr>🗑 Clear cart</button>` : ''}</div>`, [['dashboard', 'Dashboard']]) +
-   (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Image</th><th>Code</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+  root.innerHTML = head('Cart', `${dOpen} design${dOpen === 1 ? '' : 's'} · ${pcs(n)}. Choose a customer, check sizes, then create the order.`, `<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn kwhite kvallm" data-kvall aria-label="View order sheet for all lines">👁 View all</button><button type="button" class="btn kwhite kvallm" data-kvall data-kpall aria-label="Print order sheet for all lines">🖨 Print all</button><button type="button" class="btn kwhite" data-kback>← Continue browsing</button>${d ? `<button type="button" class="btn kclr" data-kclr>🗑 Clear cart</button>` : ''}</div>`, [['dashboard', 'Dashboard']]) +
+   (d ? `<div class="kp"><div><div class="ktw"><table class="kt"><thead><tr><th>Date</th><th>Image</th><th>Code</th><th>#No:</th><th>Customer</th><th>Product</th><th>Metal</th><th>Colour</th><th>Size</th><th>Qty</th><th>Ref</th><th>Notes</th><th><span class="kacth">Action<button type="button" class="btn kico kvall" data-kvall title="View all lines" aria-label="View order sheet for all lines"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="btn kico kvall" data-kvall data-kpall title="Print all lines" aria-label="Print order sheet for all lines"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8"/><path d="M6 14h12v7H6z"/></svg></button></span></th></tr></thead><tbody>${rows}</tbody></table></div><datalist id="kcul">${((ALx.customers && ALx.customers()) || []).filter(x => !/supplier/i.test(x.customer_type || '')).map(x => `<option value="${h(x.name)}">`).join('')}</datalist><datalist id="korl">${CONTS.map(z => `<option value="${h(z)}">`).join('')}</datalist>
      <div class="knote"><label for="kNote">Note for this order (optional)</label><textarea id="kNote" maxlength="1000" placeholder="Engraving, changes, delivery date…">${h(NOTE)}</textarea></div></div>
      <aside><div class="kbox"><h3>Customer</h3>${cu ? `<div class="kcu"><span class="cav ${ty === 'Wholesale' ? 'w' : 'p'}">${h(ini2(cu.name))}</span><div class="ccn"><b>${h(cu.name)}</b><small>${h(ty || 'No type')} · <span dir="ltr">${h(cu.phone || 'No phone')}</span></small></div>${BG[ty] ? `<img class="ccb" src="${BG[ty]}" alt="${ty}">` : ''}</div>` : '<p class="muted" style="margin:0">No customer chosen yet.</p>'}
       <div class="klinks"><button type="button" data-kpick>${cu ? 'Change customer' : 'Choose customer'} ▾</button><button type="button" data-knew>+ New contact</button></div>
       ${PICK ? `<div class="kpick"><input id="kPq" type="search" placeholder="Search name, phone or city" value="${h(PQ)}" autocomplete="off"><ul>${list.map(c => `<li><button type="button" data-kc="${c.id}"><span>${h(c.name)}</span><small dir="ltr">${h(c.phone || '')}</small></button></li>`).join('') || '<li class="muted" style="padding:10px">No contacts match.</li>'}</ul></div>` : ''}</div>
-     <div class="kbox"><h3>Summary</h3><dl class="ksum"><dt>Designs</dt><dd>${d}</dd><dt>Pieces</dt><dd>${n}</dd><dt>Total</dt><dd>${allP ? '₪' + Math.round(total).toLocaleString('en-US') : 'Price on request'}</dd></dl>
+     <div class="kbox"><h3>Summary</h3><dl class="ksum"><dt>Designs</dt><dd>${dOpen}</dd><dt>Pieces</dt><dd>${n}</dd><dt>Total</dt><dd>${allP ? '$' + Math.round(total).toLocaleString('en-US') : 'Price on request'}</dd></dl>
       ${missing.length ? `<p class="kwarn">⚠ ${missing.length} piece${missing.length === 1 ? '' : 's'} need${missing.length === 1 ? 's' : ''} a size (${h(missing.map(c => c.sku).join(', '))})</p>` : ''}
       <p class="kgold">Prices follow the day's gold price (${rates.gold ? '$' + Number(rates.gold).toFixed(2) : '$—'} / g today). The order is saved as “New request” in Orders.</p>
-      <div class="kbtns"><button type="button" class="btn kgo" data-kall>Create order for all · ${pcs(n)}</button><button type="button" class="btn kwa" data-kwa>${WAI2}Send to customer on WhatsApp</button><button type="button" class="btn" data-kcat>Add to customer's catalogue link</button></div>
+      <div class="kbtns"><button type="button" class="btn kgo" data-kall${n ? '' : ' disabled'}>Create order for all · ${pcs(n)}</button><button type="button" class="btn kwa" data-kwa>${WAI2}Send to customer on WhatsApp</button><button type="button" class="btn" data-kcat>Add to customer's catalogue link</button></div>
       ${MSG ? `<p class="kmsg ${MSG.k}">${MSG.t}</p>` : ''}</div></aside></div>`
     : `<div class="kempty" style="margin-top:22px">${MSG ? `<p class="kmsg ${MSG.k}" style="margin:0 0 10px">${MSG.t}</p>` : ''}The cart is empty.<br>Press “+ Add to cart” on a piece in Inventory or Catalogue.</div>`);
+  gemPlus(root.querySelector('.kogem')); totCalc(root.querySelector('.kopt'));
   const need = CART.map(c => full(c).photo_path).filter(p => p && ALx.photo && !ALx.photo(p));
   if (need.length && ALx.signPhotos && !cartPage._s) { cartPage._s = 1; ALx.signPhotos(need).then(() => { cartPage._s = 0; if (document.getElementById('cartRoot')) cartPage(); }); }
 };
 const say = (t, k) => { MSG = {t, k: k || 'bad'}; cartPage(); };
 const check = lines => {
-  if (!custOf()) return 'Choose a customer first.';
+  { const nc = lines.filter(c => !lineCust(c)); if (nc.length) return 'Choose the customer for ' + nc.map(c => c.sku).join(', ') + '.'; }
+  const nm = lines.filter(c => !(c.metal || full(c).karat)); if (nm.length) return 'Choose the metal for ' + nm.map(c => c.sku).join(', ') + ' (✎ Order details).';   // Dec 18 (Albert): "Metal it must"
+  const nc = lines.filter(c => !(c.colour || full(c).color)); if (nc.length) return 'Choose the colour for ' + nc.map(c => c.sku).join(', ') + ' (✎ Order details).';   // Dec 18 (Albert): "color and size as well"
   const m = lines.filter(c => needSize(c) && !c.size); if (m.length) { MISS = new Set(m.map(c => CART.indexOf(c))); return 'Choose a size for ' + m.map(c => c.sku).join(', ') + '.'; }
   return '';
 };
+const reqOf = c => ({sku: c.sku, qty: c.qty, size: c.size || '', metal: c.metal || '', colour: c.colour || '', supplier: c.supplier || '', weight: c.weight || '', price: c.price || '', fee: c.fee || '', kp: c.kp || '', pure: c.pure || '', loss: c.loss || '', gem: c.gem || '', added: c.added || '', ref: c.ref || '', note: c.note || ''});
+/* Dec 18 (Albert): every code gets its own order number */
 const createOrder = async lines => {
   const why = check(lines); if (why) return say(why);
-  const ALx = A(), cu = custOf();
-  const pr = lines.map(c => Number(full(c).price) || 0), allP = pr.every(p => p > 0);
-  const rec = {customer_id: cu.id, status: 'New request', source: 'cart', description: lines.map(c => c.sku).join(', '), notes: NOTE || null,
-    request: lines.map(c => ({sku: c.sku, qty: c.qty, size: c.size || '', metal: c.metal || '', colour: c.colour || '', ref: c.ref || '', note: c.note || ''})), total: allP ? lines.reduce((a, c, i) => a + pr[i] * c.qty, 0) : 0};
-  const {data, error} = await ALx.sb.from('orders').insert(rec).select('id').single();
-  if (error) return say('Could not create the order: ' + error.message);
-  const gone = new Set(lines); CART = CART.filter(c => !gone.has(c)); if (!CART.length) NOTE = ''; MISS = new Set(); save2(); sync();
+  const ALx = A(), made = [];
+  for (const c of lines) {
+    const p = Number(c.price !== undefined && c.price !== '' ? c.price : full(c).price) || 0;
+    const cu = lineCust(c), rec = {customer_id: cu.id, status: 'New request', source: 'cart', description: c.sku, notes: NOTE || null, request: [reqOf(c)], total: p > 0 ? p * c.qty : 0};
+    const {data, error} = c.req ? await ALx.sb.from('orders').update({customer_id: cu.id, total: rec.total, notes: rec.notes}).eq('id', c.req).select('id').single() : await ALx.sb.from('orders').insert(rec).select('id').single();   /* a catalogue request keeps its own number */
+    if (error) { save2(); sync(); await ALx.load('orders'); return say((made.length ? `Created ${made.map(n => '#' + n).join(', ')}, then stopped. ` : '') + 'Could not create the order: ' + error.message); }
+    c.order = data.id; made.push(data.id);   /* ordered rows stay in the Cart with their order number */
+    { const it = full(c), ln = {order_id: data.id, item_id: it && it.id ? it.id : null, kind: 'custom', description: [c.sku, c.metal, c.colour].filter(Boolean).join(' · ').slice(0, 300), size: c.size || null, qty: c.qty || 1, price: p > 0 ? p : 0, status: 'New request'}; const r2 = await ALx.sb.from('order_lines').insert(ln); if (r2.error) console.warn('order line', r2.error); }   /* Dec 19 (Albert): a Cart order also shows on the Orders board */
+  }
+  if (!CART.some(c => !c.order)) NOTE = ''; MISS = new Set(); save2(); sync();
   await ALx.load('orders');
-  say(`Order #${data.id} created ✓ <a href="#orders">Open Orders</a>`, 'ok');
+  say(`${made.length === 1 ? 'Order' : 'Orders'} ${made.map(n => '#' + n).join(', ')} created ✓ <a href="#orders">Open Orders</a>`, 'ok');
 };
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#cartRoot [data-kom]')) { const b = e.target.closest('.kopt'), l = b.querySelector('[data-kplbl]'), kp = b.querySelector('[data-kokp]'); if (l) l.textContent = (e.target.value || 'Metal') + ' price'; if (kp && kp.hasAttribute('data-auto')) kp.value = kpAuto(e.target.value, b.querySelector('[data-kopure]').value); } });
+document.addEventListener('input', e => { if (!e.target.matches) return; if (e.target.matches('#cartRoot [data-kokp], #cartRoot [data-kopure]')) e.target.removeAttribute('data-auto');
+  if (e.target.matches('#cartRoot [data-kopure]')) { const b = e.target.closest('.kopt'), kp = b.querySelector('[data-kokp]'); if (kp && kp.hasAttribute('data-auto')) kp.value = kpAuto(b.querySelector('[data-kom]').value, e.target.value); } });
+document.addEventListener('focusout', e => { if (e.target && e.target.matches && e.target.matches('#cartRoot [data-kogl]') && e.target.value.trim()) e.target.value = pct(e.target.value); });
+document.addEventListener('focusin', e => { const x = e.target; if (!x || !x.matches || !x.matches('#cartRoot [data-kor], #cartRoot [data-kf="ref"]')) return; x.dataset.prev = x.value; x.dataset.ph = x.placeholder; if (x.value) { x.placeholder = x.value; x.value = ''; } });   /* Dec 19 (Albert): clicking a Ref shows the whole contact list, the old name stays until you pick another */
+document.addEventListener('focusout', e => { const x = e.target; if (!x || !x.matches || !x.matches('#cartRoot [data-kor], #cartRoot [data-kf="ref"]') || x.dataset.prev == null) return; if (!x.value.trim()) x.value = x.dataset.prev; x.placeholder = x.dataset.ph || ''; delete x.dataset.prev; });
+document.addEventListener('focusout', e => { const x = e.target; if (x && x.matches && x.matches('#cartRoot [data-kog="ct"]') && x.value.trim()) x.value = ct2(x.value); if (x && x.matches && x.matches('#cartRoot [data-kowt], #cartRoot [data-kowt2], #cartRoot [data-kotot2], #cartRoot [data-kopr], #cartRoot [data-kofx], #cartRoot [data-koest], #cartRoot [data-kokp], #cartRoot [data-kopure], #cartRoot [data-kog="cost"], #cartRoot [data-kog="ctp"], #cartRoot [data-kog="inl"]') && x.value.trim()) x.value = pr2(x.value); if (x && x.matches && x.matches('#cartRoot [data-kofee]') && x.value.trim()) x.value = pr2(x.value).replace(/\.00$/, ''); });
 document.addEventListener('click', async e => {
   if (!e.target.closest('#cartRoot')) return;
+  /* Dec 18 (Albert): Order on/off switch. On = create the order; off = cancel it (stays in Orders as Cancelled) */
+  /* Dec 18 (Albert): 3-step switch. Grey = not ordered → green = ordered (creates the order) → gold = received (status Received) → click again = cancel */
+  const t3 = e.target.closest('[data-k3]'); if (t3) { const tr0 = t3.closest('tr[data-ix]'), c = CART[tr0 ? +tr0.dataset.ix : -1]; if (!c) return;
+    if (!c.order) return createOrder([c]);
+    if (!c.recv) { await A().sb.from('order_lines').update({status: 'Received'}).eq('order_id', c.order).neq('status', 'Cancelled'); const {error} = await A().sb.from('orders').update({status: 'Received'}).eq('id', c.order); if (error) return say('Could not update order #' + c.order + ': ' + error.message);
+      c.recv = true; save2(); A().load('orders'); return say(`Order #${c.order} received ✓`, 'ok'); }
+    if (!confirm(`Cancel order #${c.order}? It stays in Orders marked "Cancelled".`)) return;
+    const no = c.order; await A().sb.from('order_lines').update({status: 'Cancelled'}).eq('order_id', no); const {error} = await A().sb.from('orders').update({status: 'Cancelled'}).eq('id', no);
+    if (error) return say('Could not cancel order #' + no + ': ' + error.message);
+    delete c.order; delete c.recv; save2(); sync(); A().load('orders'); return say(`Order #${no} cancelled`, 'ok'); }
   const tr = e.target.closest('tr[data-ix]'), ix = tr ? +tr.dataset.ix : -1;
   if (e.target.closest('[data-kback]')) { if (history.length > 1) history.back(); else location.hash = '#inventory'; return; }
-  if (e.target.closest('[data-kclr]')) { if (confirm(`Remove all ${pcs(pieces())} from the cart?`)) { CART = []; NOTE = ''; MISS = new Set(); MSG = null; save2(); sync(); cartPage(); } return; }
-  const q = e.target.closest('[data-kq]'); if (q && ix >= 0) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.kq)); save2(); sync(); return cartPage(); }
+  if (e.target.closest('[data-kclr]')) { if (confirm(`Remove all ${CART.length} rows from the shared cart, for the whole team? (Orders already created stay in Orders.)`)) { CART = []; NOTE = ''; MISS = new Set(); MSG = null; save2(); sync(); cartPage(); } return; }
+  const q = e.target.closest('[data-kq]'); if (q && ix >= 0 && !CART[ix].order) { CART[ix].qty = Math.min(20, Math.max(1, CART[ix].qty + +q.dataset.kq)); save2(); sync(); return cartPage(); }
   if (e.target.closest('[data-krm]') && ix >= 0) { CART.splice(ix, 1); OPT = -1; MISS = new Set(); save2(); sync(); return cartPage(); }
-  if (e.target.closest('[data-kopt]') && ix >= 0) { OPT = OPT === ix ? -1 : ix; cartPage(); const f = document.querySelector('#cartRoot [data-kom]'); if (f) f.focus(); return; }
+  { const dp = e.target.closest('#cartRoot [data-kopdt]'); if (dp && dp.showPicker) { try { dp.showPicker(); } catch (er) {} } }
+  { const rc = e.target.closest('#cartRoot [data-korcv]'); if (rc) { const on = !rc.classList.contains('on'); rc.classList.toggle('on', on); rc.setAttribute('aria-pressed', String(on)); rc.title = on ? 'Received' : 'Not received yet'; if (on) { const d = rc.closest('.kopc') && rc.closest('.kopc').querySelector('[data-kopdt]'); if (d && !d.value) { const t = new Date(); d.value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); } } return; } }   /* Dec 19 (Albert): Received switch per piece */
+  if (e.target.closest('[data-kvall]')) { if (!CART.length) return say('The cart is empty.'); const pa = !!e.target.closest('[data-kpall]');   /* Dec 19 (Albert): 👁 next to Action = one order sheet with every line */
+    const pc = x => { const n = parseFloat(String(x == null ? '' : x)); return isFinite(n) && String(x).trim() !== '' ? (+n.toFixed(2)) + '%' : ''; };
+    const blocks = CART.map((c, ix) => { const i = full(c), tr = document.querySelector(`#cartRoot tr[data-ix="${ix}"]`), img = tr ? tr.querySelector('img') : null, dt = c.added ? new Date(c.added).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}) : '';
+      const rows = [['Metal', c.metal || ''], ['Colour', c.colour || ''], ['Ref', c.ref || ''], ['Size', c.size || ''], ['Supplier', c.supplier || ''], ['Est Weight', c.weight ? pr2(c.weight) + ' g' : ''], ['Fix Price', c.fix ? pr2(c.fix) + '$' : ''], ['Loss', pc(c.loss)], ['Labour', c.fee ? String(pr2(c.fee)).replace(/\.00$/, '') + '$' : ''], ...((c.gem || []).map((g, n, all) => [all.length > 1 ? 'Gem ' + (n + 1) : 'Gem', gemTxt(g)])), ['Qty', String(c.qty || 1)]];
+      return `<div class="it"><div class="hd"><b>${h(i.sku)} · ${h(i.category || '')}</b><span>${[c.order ? 'Order #' + h(ono(c.order)) : '', h(dt)].filter(Boolean).join(' · ')}</span></div><div class="bd"><div class="ph">${img ? `<img src="${img.currentSrc || img.src}">` : ''}</div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${h(r[1] || '—')}</td></tr>`).join('')}</table></div>${c.note ? `<div class="nt">Notes: ${h(c.note)}</div>` : ''}</div>`; }).join('');
+    const w = window.open('', '_blank', 'width=720,height=900'); if (!w) return say(pa ? 'Allow pop-ups for this site to print.' : 'Allow pop-ups for this site to see the order sheet.');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cart · ${CART.length} line${CART.length === 1 ? '' : 's'}</title><style>
+      html,body{margin:0}body{font:13px Inter,Arial,sans-serif;color:#1E2320;background:#fff}.pg{width:182mm;margin:0 auto;padding:10mm 0}@media print{.pg{padding:0}}h1{font:700 26px Georgia,serif;letter-spacing:.12em;margin:0}.sub{font-size:11px;letter-spacing:.3em;margin:2px 0 22px}
+      .it{margin-bottom:18px;break-inside:avoid}.hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1E2320;padding-bottom:10px;margin-bottom:18px}.hd b{font-size:18px}
+      .bd{display:flex;gap:24px;align-items:flex-start}.ph{width:200px;height:200px;border:1px solid #ccc;display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box}.ph img{max-width:90%;max-height:90%}
+      table{border-collapse:collapse;flex:0 0 58%}td{border-bottom:1px solid #ddd;padding:5px 6px}td:first-child{color:#666;width:110px}.nt{margin-top:12px;font-size:12px;color:#666}@page{size:A4;margin:14mm}@media print{body{margin:0}}</style></head><body>
+      <div class="pg"><h1>ALBERT LEBAR</h1><div class="sub">JEWELLERY</div>${blocks}</div>
+      <script>(function(){var f=function(){document.querySelectorAll('.bd').forEach(function(b){var t=b.querySelector('table'),p=b.querySelector('.ph');if(t&&p){var room=b.getBoundingClientRect().width-t.getBoundingClientRect().width-24,x=Math.round(Math.min(t.getBoundingClientRect().height,room))+'px';p.style.width=x;p.style.height=x;}});};f();var fit=function(){var g=document.querySelector('.pg');g.style.zoom='';f();var max=1010,hh=g.scrollHeight;if(hh>max)g.style.zoom=(max/hh).toFixed(3);};fit();window.addEventListener('load',fit);window.addEventListener('beforeprint',fit);})()<\/script>${pa ? '<script>window.onload=()=>{setTimeout(()=>{window.print();},300)}<\/script>' : ''}</body></html>`);
+    w.document.close(); return; }
+  if (e.target.closest('[data-krv]') && ix >= 0) { const prev = OPT; OPT = ix; loadSups(); cartPage(); totCalc(document.querySelector('#cartRoot .kopt')); const vb = document.querySelector('#cartRoot [data-koview]'); if (vb) vb.click(); OPT = prev; cartPage(); if (OPT >= 0) totCalc(document.querySelector('#cartRoot .kopt')); return; }   /* Dec 19 (Albert): 👁 on the Cart row opens the order sheet */
+  if (e.target.closest('[data-kopt]') && ix >= 0) { OPT = OPT === ix ? -1 : ix; loadSups(); cartPage(); totCalc(document.querySelector('#cartRoot .kopt')); const f = document.querySelector('#cartRoot [data-kom]'); if (f) f.focus(); return; }
+  if (e.target.closest('[data-kogadd]')) { const r0 = e.target.closest('.kogr'), r = r0.cloneNode(true);
+    r.querySelectorAll('input').forEach(x => { x.value = x.dataset.kog === 'stone' ? 'Diamond' : ''; }); if (!r.querySelector('[data-kogx]')) r.insertAdjacentHTML('beforeend', '<button type="button" class="kogx" data-kogx title="Remove this stone" aria-label="Remove this stone">✕</button>');
+    r0.after(r); gemPlus(r.closest('.kogem')); r.querySelector('[data-kog="shape"]').focus(); return; }
+  if (e.target.closest('[data-kogon]')) { const b0 = e.target.closest('[data-kogon]'), g0 = b0.closest('.kopt').querySelector('.kogem'); if (g0) { g0.hidden = false; gemPlus(g0); const f = g0.querySelector('input'); if (f) f.focus(); } b0.remove(); return; }
+  if (e.target.closest('[data-kogx]')) { const g0 = e.target.closest('.kogem'); e.target.closest('.kogr').remove(); gemPlus(g0); return; }
   if (e.target.closest('[data-kocx]')) { OPT = -1; return cartPage(); }
+  /* Dec 18 (Albert): print the order details shown in the window (what is in the boxes now) */
+  if (e.target.closest('[data-koprt], [data-koview]') && OPT >= 0 && CART[OPT]) { const pv = !!e.target.closest('[data-koview]'), box = e.target.closest('.kopt'), c = CART[OPT], i = full(c), v = q => { const el = box.querySelector(q); return el ? el.value.trim() : ''; };
+    const img = box.querySelector('.kopi img'), dt = c.added ? new Date(c.added).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}) : '';
+    const rows = [['Metal', v('[data-kom]')], ['Colour', v('[data-koc]')], ['Ref', v('[data-kor]')], ['Size', v('[data-kos]')], ['Supplier', v('[data-kosp]')], ['Est Weight', v('[data-kowt]') ? v('[data-kowt]') + ' g' : ''], ['Fix Price', v('[data-kofx]') ? v('[data-kofx]').replace(/\$$/, '') + '$' : ''], ['Loss', v('[data-kogl]') ? (/%$/.test(v('[data-kogl]')) ? v('[data-kogl]') : v('[data-kogl]') + '%') : ''], ['Labour', v('[data-kofee]') ? v('[data-kofee]').replace(/\.00$/, '') + '$' : ''], ...[...box.querySelectorAll('.kogem:not([hidden]) .kogr')].map((r, n, all) => { const g = {}; r.querySelectorAll('[data-kog]').forEach(x => { g[x.dataset.kog] = x.value.trim(); }); return [all.length > 1 ? 'Gem ' + (n + 1) : 'Gem', gemTxt(g)]; }), ['Qty', String(c.qty || 1)]];
+    const w = window.open('', '_blank', 'width=720,height=900'); if (!w) return say(pv ? 'Allow pop-ups for this site to see the order sheet.' : 'Allow pop-ups for this site to print.');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Order ${c.order ? '#' + h(c.order) : h(i.sku)}</title><style>
+      body{font:14px Inter,Arial,sans-serif;color:#1E2320;margin:32px}h1{font:700 26px Georgia,serif;letter-spacing:.12em;margin:0}.sub{font-size:11px;letter-spacing:.3em;margin:2px 0 22px}
+      .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1E2320;padding-bottom:10px;margin-bottom:18px}.hd b{font-size:18px}
+      .bd{display:flex;gap:24px;align-items:flex-start}.ph{width:200px;height:200px;border:1px solid #ccc;display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box}.ph img{max-width:90%;max-height:90%}
+      table{border-collapse:collapse;flex:1}td{border-bottom:1px solid #ddd;padding:8px 6px}td:first-child{color:#666;width:110px}.nt{margin-top:22px;font-size:12px;color:#666}@page{margin:14mm}</style></head><body>
+      <h1>ALBERT LEBAR</h1><div class="sub">JEWELLERY</div>
+      <div class="hd"><b>${h(i.sku)} · ${h(i.category || '')}</b><span>${[c.order ? 'Order #' + h(ono(c.order)) : '', h(dt)].filter(Boolean).join(' · ')}</span></div>
+      <div class="bd"><div class="ph">${img ? `<img src="${img.currentSrc || img.src}">` : ''}</div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${h(r[1] || '—')}</td></tr>`).join('')}</table></div>
+      ${c.note ? `<div class="nt">Notes: ${h(c.note)}</div>` : ''}
+      <script>(function(){var f=function(){var t=document.querySelector('table'),p=document.querySelector('.ph');if(t&&p){var x=Math.round(t.getBoundingClientRect().height)+'px';p.style.width=x;p.style.height=x;}};f();window.addEventListener('load',f);})()<\/script>${pv ? '' : '<script>window.onload=()=>{setTimeout(()=>{window.print();},300)}<\/script>'}</body></html>`);
+    w.document.close(); return; }
   if (e.target.closest('[data-kosv]') && OPT >= 0 && CART[OPT]) { const box = e.target.closest('.kopt'), c = CART[OPT];
-    c.metal = box.querySelector('[data-kom]').value || ''; c.colour = box.querySelector('[data-koc]').value || ''; c.size = box.querySelector('[data-kos]').value.trim().slice(0, 20);
+    /* Dec 18 (Albert): "Metal it must", "color and size as well" – no save without metal, colour and (for rings, bracelets, bangles) size */
+    { const need = [['[data-kom]', 'Choose the metal (18k, 14k…)'], ['[data-koc]', 'Choose the colour'], ...(needSize(c) ? [['[data-kos]', 'Type the size']] : [])];
+      for (const [q, t] of need) { const m = box.querySelector(q); if (m && !m.value.trim()) { m.classList.add('kbad'); m.setCustomValidity(t); m.reportValidity(); m.focus(); const ok = () => { if (m.value.trim()) { m.classList.remove('kbad'); m.setCustomValidity(''); } }; m.addEventListener('change', ok); m.addEventListener('input', ok); return; } } }
+    c.metal = box.querySelector('[data-kom]').value || ''; c.colour = box.querySelector('[data-koc]').value || '';  c.price = pr2(box.querySelector('[data-kopr]').value); c.priceAuto = box.querySelector('[data-kopr]').hasAttribute('data-auto'); c.fee = pr2(box.querySelector('[data-kofee]').value); c.loss = pr2(box.querySelector('[data-kogl]').value); { const q = box.querySelector('[data-koqty]'); if (q) { const n = Math.round(parseFloat(q.value)); c.qty = isFinite(n) ? Math.min(20, Math.max(1, n)) : (c.qty || 1); } }   /* Dec 19 (Albert): Qty in Order details */ { const q2 = box.querySelector('[data-koqty2]'); if (q2) { const n = Math.round(parseFloat(q2.value)); c.qty2 = isFinite(n) ? Math.min(99, Math.max(0, n)) : ''; c.qty2Auto = q2.hasAttribute('data-auto'); } }   /* Dec 19 (Albert): second Qty after Supplier */ { const w2 = box.querySelector('[data-kowt2]'); if (w2) c.wt2 = w2.value.trim() ? pr2(w2.value.trim().replace(',', '.').slice(0, 10)) : ''; }   /* Dec 19 (Albert): actual Weight on the second line */ { const t2 = box.querySelector('[data-kotot2]'); if (t2) { c.tot2 = t2.value.trim() ? pr2(t2.value.trim().replace(',', '.').slice(0, 12)) : ''; c.tot2Auto = t2.hasAttribute('data-auto'); } }   /* Dec 19 (Albert): second-line Total (formula to come) */ c.pieces = [...box.querySelectorAll('.kopc')].map(r => { const g = q => { const e = r.querySelector(q); return e ? e.value.trim() : ''; }, t = r.querySelector('[data-kotot2]'); const rf = r.querySelector('[data-kor]'), rc = r.querySelector('[data-korcv]'); return {date: g('[data-kopdt]'), recv: !!(rc && rc.classList.contains('on')), refAuto: !!(rf && rf.hasAttribute('data-auto')), ref: g('[data-kor]').slice(0, 60), supplier: g('[data-kosp]'), wt: g('[data-kowt2]') ? pr2(g('[data-kowt2]').replace(',', '.')) : '', fix: g('[data-kofx]') ? pr2(g('[data-kofx]').replace(',', '.')) : '', tot: g('[data-kotot2]') ? pr2(g('[data-kotot2]').replace(',', '.')) : '', totAuto: !!(t && t.hasAttribute('data-auto'))}; });   /* Dec 19 (Albert): one line per piece */ { const es = box.querySelector('[data-koest]'); if (es) { c.est = es.value.trim() ? pr2(es.value.trim().replace(',', '.').slice(0, 12)) : ''; c.estAuto = es.hasAttribute('data-auto'); } }   /* Dec 19 (Albert): Estimate cost */ { const l2 = box.querySelector('[data-kogl2]'); if (l2) c.loss2 = l2.value.trim(); }   /* Dec 19 (Albert): Diff Loss (calculated, kept for reference) */ { const kp = box.querySelector('[data-kokp]'), pu = box.querySelector('[data-kopure]'); c.kp = kp.hasAttribute('data-auto') ? '' : pr2(kp.value); c.pure = pu.hasAttribute('data-auto') ? '' : pr2(pu.value); } c.weight = pr2(box.querySelector('[data-kowt]').value.trim().replace(',', '.').slice(0, 10));   /* Dec 18 (Albert): weight with 2 decimals */ { const fx = box.querySelector('[data-kofx]'); if (fx) c.fix = fx.value.trim() ? pr2(fx.value.trim().replace(',', '.').slice(0, 12)) : ''; }   /* Dec 19 (Albert): Fix rate */ c.gem = box.querySelector('.kogem[hidden]') ? [] : [...box.querySelectorAll('.kogr')].map(r => { const g = {}; r.querySelectorAll('[data-kog]').forEach(x => { g[x.dataset.kog] = x.dataset.kog === 'ct' ? ct2(x.value) : ['cost', 'ctp', 'inl'].includes(x.dataset.kog) ? pr2(x.value) : x.value.trim().slice(0, 24); }); return g; }).filter(g => Object.values(g).some(Boolean)); c.supplier = box.querySelector('[data-kosp]').value || ''; c.size = box.querySelector('[data-kos]').value.trim().slice(0, 20);
+    if (c.order) { const {data: od} = await A().sb.from('orders').select('request').eq('id', c.order).maybeSingle(); let rq = Array.isArray(od && od.request) ? od.request.slice() : []; const k = rq.findIndex(x => x && x.sku === c.sku); if (k >= 0) rq[k] = reqOf(c); else rq.push(reqOf(c));
+      const pr = Number(c.price) || 0, upd = {request: rq}; if (rq.length === 1) upd.total = pr * (c.qty || 1); const {error} = await A().sb.from('orders').update(upd).eq('id', c.order); if (error) return say('Could not update order #' + c.order + ': ' + error.message); A().load('orders'); MSG = {t: `Order #${c.order} updated ✓`, k: 'ok'}; }
     OPT = -1; MISS = new Set(); save2(); sync(); return cartPage(); }
-  if (e.target.closest('[data-kord]') && ix >= 0) return createOrder([CART[ix]]);
-  if (e.target.closest('[data-kall]')) return createOrder(CART.slice());
+  if (e.target.closest('[data-kord]') && ix >= 0 && !CART[ix].order) return createOrder([CART[ix]]);
+  if (e.target.closest('[data-kall]')) return createOrder(CART.filter(c => !c.order));
   if (e.target.closest('[data-kpick]')) { PICK = !PICK; cartPage(); const i = document.getElementById('kPq'); if (i) i.focus(); return; }
   if (e.target.closest('[data-knew]')) { A().openForm('customers'); return; }
   const kc = e.target.closest('[data-kc]'); if (kc) { CUST = +kc.dataset.kc; PICK = false; PQ = ''; MSG = null; save2(); return cartPage(); }
@@ -626,10 +824,12 @@ document.addEventListener('input', e => {
   if (!e.target.closest('#cartRoot')) return;
   if (e.target.id === 'kNote') { NOTE = e.target.value.slice(0, 1000); save2(); return; }
   if (e.target.id === 'kPq') { PQ = e.target.value; const pos = e.target.selectionStart; cartPage(); const i = document.getElementById('kPq'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return; }
-  const f = e.target.closest('[data-kf]'); if (f) { const ix = +f.closest('tr').dataset.ix; CART[ix][f.dataset.kf] = f.value; save2(); }
+  { const k = e.target.closest('[data-kcust]'); if (k) { const ix = +k.closest('tr').dataset.ix, nm = k.value.trim().toLowerCase(), m = ((A().customers && A().customers()) || []).find(x => (x.name || '').trim().toLowerCase() === nm); if (m) { CART[ix].cust = m.id; k.classList.remove('bad'); save2(); } else if (!nm) { delete CART[ix].cust; save2(); } return; } }
+  const f = e.target.closest('[data-kf]'); if (f) { const ix = +f.closest('tr').dataset.ix; CART[ix][f.dataset.kf] = f.value; save2(); if (f.dataset.kf === 'ref' && ix === OPT) document.querySelectorAll('#cartRoot .kopc [data-kor][data-auto]').forEach(x => { x.value = f.value; }); }
 });
 window.addEventListener('al:cart', () => { MSG = null; MISS = new Set(); sync(); cartPage(); });
 const view = document.getElementById('view');
 if (view) { new MutationObserver(hook).observe(view, {childList: true}); new MutationObserver(invCards).observe(view, {childList: true, subtree: true}); }
+hdrCart(); addEventListener('hashchange', () => { const hc = document.getElementById('hcart'); if (hc) hc.classList.toggle('on', location.hash === '#cart'); });
 hook();
 })();

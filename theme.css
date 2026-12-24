@@ -594,3 +594,4 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 #dlgForm .diarow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 #dlgForm .diarow>label.f{grid-column:auto!important}
 @media(max-width:600px){#dlgForm .diarow{grid-template-columns:1fr 1fr}}
+.obc .obsup{display:block;border:0;padding:0;background:none;border-radius:0;font-size:11px;color:#2F5D3A;font-weight:500}   /* Dec 24 (Albert): supplier on the order card */
