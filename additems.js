@@ -399,7 +399,7 @@ async function printLabel(r, it) {
       #lblDlg .lf .go{background:#2F5D3A;border:1px solid #2F5D3A;color:#fff;display:inline-flex;align-items:center;gap:8px}
       #lblDlg .lf .go:disabled{opacity:.5;cursor:default}
       @media(max-width:700px){#lblDlg .lb{grid-template-columns:minmax(0,1fr)}#lblDlg .lp,#lblDlg .ls{padding:16px}#lblDlg .lh{padding:14px 16px}#lblDlg .lh h3{font-size:20px}
-        #lblDlg .lf{flex-wrap:wrap;padding:12px 16px}#lblDlg .lf .rem{flex:1 1 100%;font-size:13px}#lblDlg .lf .cn,#lblDlg .lf .go{flex:1;justify-content:center;padding:0 12px}#lblDlg .lf .go{flex:1 1 100%;order:3}#lblDlg .lf .cn{order:2}}
+        #lblDlg .lf{flex-wrap:wrap;padding:12px 16px}#lblDlg .lf .rem{flex:1 1 100%;font-size:13px}#lblDlg .lf .cn,#lblDlg .lf .go{flex:1;justify-content:center;padding:0 12px}#lblDlg .lf .go{flex:1 1 100%;order:3}#lblDlg .lf .cn{order:2;flex:1 1 auto;padding:0 10px;font-size:15px}}
     </style>`);
   }
   const cur = getSize(), o = getOpts();
