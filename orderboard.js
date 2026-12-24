@@ -215,7 +215,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-olate]')) { O.f.late = !O.f.late; keepF(); draw(); return; }
   if (e.target.closest('[data-oowed]')) { O.f.owed = !O.f.owed; keepF(); draw(); return; }
   if (e.target.closest('[data-stop]')) return;
-  const c = e.target.closest('.obc'); if (c && c.closest('#obd')) { const l = O.lines.find(x => x.id === +c.dataset.line); if (!l) return; if (window.ALCART && ALCART.openOrder && ALCART.openOrder(l.order_id)) return; openOrder(l.order_id); }   /* Dec 24 (Albert): Cart orders open their Order details */
+  const c = e.target.closest('.obc'); if (c && c.closest('#obd')) { const l = O.lines.find(x => x.id === +c.dataset.line); if (!l) return; if (window.ALCART && ALCART.openOrder) { const od = order(l.order_id) || {}, ls = O.lines.filter(x => x.order_id === l.order_id && x.status !== 'Cancelled').map(x => Object.assign({}, x, {item: x.item_id ? (A().allItems() || []).find(i => i.id === x.item_id) || null : null})); if (ALCART.openOrder(l.order_id, {customer_id: od.customer_id, created_at: od.created_at, lines: ls})) return; } openOrder(l.order_id); }   /* Dec 24 (Albert): Cart orders open their Order details */
 });
 document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('#obd .obc'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 document.addEventListener('change', e => { const s = e.target.closest('#obd [data-of]'); if (s) { O.f[s.dataset.of] = s.value; keepF(); draw(); } });
