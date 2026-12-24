@@ -269,7 +269,7 @@ function sideB(code, r, it, o) {
   const L = [];
   if (o.code) L.push({t: code, b: true});
   if (o.metal) { const m = [r.metal, r.colour ? (COL1[r.colour] || r.colour) : ''].filter(Boolean).join(' '), g = numTxt(r.gram); const t = [m, g ? g + ' g' : ''].filter(Boolean).join(' · '); if (t) L.push({t}); }
-  if (o.size && r.size) L.push({t: String(r.size)});
+  if (o.size && r.size) L.push({t: /^size\b/i.test(String(r.size).trim()) ? String(r.size).trim() : 'Size ' + String(r.size).trim()});   // Dec 24 (Albert): "Size 16", not just "16"
   if (o.dia) { const ct = numTxt(r.ct), pc = numTxt(r.pcs); const t = [ct ? ct + ' ct' : '', pc ? pc + ' pcs' : ''].filter(Boolean).join(' · '); if (t) L.push({t}); }
   if (o.price && it && Number(it.price) > 0) L.push({t: '₪' + Math.round(Number(it.price)).toLocaleString('en-US')});
   return L;
@@ -289,7 +289,7 @@ function foldParts(code, r, it, o, z) {
     .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
     .f .a svg{width:${(c128Modules(code) * 0.125 * Math.max(1, Math.floor(20 / (c128Modules(code) * 0.125)))).toFixed(3)}mm;image-rendering:pixelated;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm);height:${fh - 4 - BAR_DOWN}mm;margin-top:${BAR_DOWN}mm}
     .f .a .k{font-size:5pt;font-weight:bold;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
-    .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
   const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
   const body = svg => tg ? `<div class="tg">${body0(svg)}</div>` : body0(svg);
@@ -309,13 +309,13 @@ function zplLabel(z, code, r, it, o, info, dpi) {
     const mods = c128Modules(code), m = Math.max(1, Math.min(4, Math.floor((w - 2 * d * 0.5) / mods))), bw = mods * m;
     out.push(`^FO${Math.max(0, Math.round(x0 + (w - bw) / 2 - (isFold(z) ? BAR_LEFT * d : 0)))},${y}^BY${m}^BCN,${h},N,N,N^FD${code}^FS`);
   };
-  const text = (x0, w, y, hDots, t, bold) => { const h = Math.max(10, Math.round(hDots)); out.push(`^FO${x0},${y}^FB${w},1,0,C^A0N,${h},${Math.round(h * (bold ? 0.95 : 0.85))}^FD${zTxt(t)}^FS`); };
+  const text = (x0, w, y, hDots, t, bold, al) => { const h = Math.max(10, Math.round(hDots)); out.push(`^FO${x0},${y}^FB${w},1,0,${al || 'C'}^A0N,${h},${Math.round(h * (bold ? 0.95 : 0.85))}^FD${zTxt(t)}^FS`); };
   if (isFold(z)) {
     const half = Math.round(W / 2);
     if (o.bar) { const bh = Math.round((6.6 - BAR_DOWN) * d); bar(0, half, Math.round((0.9 + BAR_DOWN) * d), bh); text(0, half, Math.round((0.9 + BAR_DOWN) * d) + bh + Math.round(0.4 * d), 1.9 * d, code, true); }
     const L = fitLines(sideB(code, r, it, o)), PT = 0.3528, hs = L.map(l => l.s * PT * d * 1.12), tot = hs.reduce((a, b) => a + b, 0);
     let y = Math.max(0, Math.round((H - tot) / 2));
-    L.forEach((l, i) => { text(half, half, y, l.s * PT * d, l.t, l.b); y += Math.round(hs[i]); });
+    L.forEach((l, i) => { text(half + d, half - d, y, l.s * PT * d, l.t, l.b, 'L'); y += Math.round(hs[i]); });   // Dec 24 (Albert): side B left-aligned, 1 mm from the fold
   } else {
     const small = z.h < 15, pad = Math.round(1 * d), codeH = Math.round(Math.min(3.5, z.h * 0.3) * d * 0.85), infoH = small ? 0 : Math.round(Math.min(2.8, z.h * 0.25) * d * 0.85);
     let y = pad;
