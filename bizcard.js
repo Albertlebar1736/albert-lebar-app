@@ -32,6 +32,18 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .bzc .bzm{color:#6b6b6b;font:500 12.5px/1.4 Inter,system-ui,sans-serif}
 .bzc .bzm.ok{color:#2F5D3A}
 .bzfill{background:#EAF3EC!important}
+.bzc .bzh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bzc .bzscan{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid #2F5D3A;background:#2F5D3A;color:#fff;font:600 13.5px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.bzc .bzscan svg{width:17px;height:17px}
+.bzc.ro .bzscan{display:none}
+.bzcam{position:fixed;inset:0;z-index:10000;background:#0f1210;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.bzcam .bzv{position:relative;width:min(100%,760px);aspect-ratio:4/3;max-height:70vh;border-radius:12px;overflow:hidden;background:#000}
+.bzcam video{width:100%;height:100%;object-fit:cover;display:block}
+.bzcam .bzg{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);aspect-ratio:1.75/1;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.45)}
+.bzcam .bzt{color:#fff;font:500 15px/1.4 Inter,system-ui,sans-serif;text-align:center}
+.bzcam .bzb{display:flex;gap:12px}
+.bzcam button{min-height:48px;padding:0 22px;border-radius:12px;border:1px solid #fff;background:transparent;color:#fff;font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.bzcam button.go{background:#fff;color:#141414}
 .bzbig{position:fixed;inset:0;z-index:9999;background:rgba(15,18,16,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
 .bzbig img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
 </style>`);
@@ -41,12 +53,13 @@ const slot = ([k, l]) => `<div class="bzs" data-bzs="${k}" role="button" tabinde
   <button type="button" class="bzx" data-bzx="${k}" title="Remove ${l.toLowerCase()}" aria-label="Remove ${l.toLowerCase()}">✕</button>
   <span class="bze"><b>+</b>${l}<small>photo or file</small></span>
   <input type="file" accept="image/*" data-bzf="${k}"></div>`;
+const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
 
 const html = row => {
   pend = {};
   const id = row && row.id ? row.id : '';
   if (id) setTimeout(() => fill(id), 0);
-  return `<div class="f w bzc${ro() ? ' ro' : ''}" id="bzBox" data-id="${esc(id)}"><span>Business card</span><div class="bzr">${SIDES.map(slot).join('')}</div></div>`;
+  return `<div class="f w bzc${ro() ? ' ro' : ''}" id="bzBox" data-id="${esc(id)}"><div class="bzh"><span>Business card</span><button type="button" class="bzscan" id="bzScan">${CAM}Scan card</button></div><input type="file" accept="image/*" capture="environment" id="bzCapIn" hidden><div class="bzr">${SIDES.map(slot).join('')}</div></div>`;
 };
 
 const setImg = (k, src) => {
@@ -302,6 +315,43 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { const d = document.querySelector('.bzbig'); if (d) { e.preventDefault(); d.remove(); return; } }
   const s = e.target.closest && e.target.closest('#bzBox [data-bzs]'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); s.click(); }
+});
+/* Albert, Dec 24: "on add contact need option to scan card".
+   Scan card opens the camera (back camera on a phone, webcam on a computer) with a card-shaped frame;
+   the photo goes into Front, or Back when Front already has one, and is read like an uploaded card.
+   No camera or no permission → the phone's own camera / file picker (capture input). */
+const nextSide = () => { const f = document.querySelector('#bzBox [data-bzs="front"]'); return f && f.classList.contains('has') ? 'back' : 'front'; };
+const useShot = file => { const k = nextSide(); pend[k] = {file}; setImg(k, URL.createObjectURL(file)); readCard(file); };
+async function scanCam() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return document.getElementById('bzCapIn').click();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1440}}, audio: false}); }
+  catch (e) { return document.getElementById('bzCapIn').click(); }
+  const side = nextSide() === 'front' ? 'Front' : 'Back';
+  const d = document.createElement('div'); d.className = 'bzcam';
+  d.innerHTML = `<div class="bzt">${side} of the card · fit it inside the frame</div><div class="bzv"><video playsinline autoplay muted></video><div class="bzg"></div></div><div class="bzb"><button type="button" data-c="x">Cancel</button><button type="button" class="go" data-c="go">Take photo</button></div>`;
+  (document.querySelector('#bzBox') && document.querySelector('#bzBox').closest('dialog') || document.body).appendChild(d);
+  const v = d.querySelector('video'); v.srcObject = stream;
+  const close = () => { stream.getTracks().forEach(t => t.stop()); d.remove(); };
+  d.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-c]'); if (!b) return; ev.preventDefault(); ev.stopPropagation();
+    if (b.dataset.c === 'x') return close();
+    const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+    /* crop to the frame: the view is object-fit:cover, the frame is 84% of the view width, ratio 1.75 */
+    const box = d.querySelector('.bzv').getBoundingClientRect(), sc = Math.max(box.width / vw, box.height / vh);
+    const g = d.querySelector('.bzg').getBoundingClientRect();
+    const ox = (vw * sc - box.width) / 2, oy = (vh * sc - box.height) / 2;
+    let sx = (g.left - box.left + ox) / sc, sy = (g.top - box.top + oy) / sc, sw = g.width / sc, sh = g.height / sc;
+    const pad = 0.04; sx -= sw * pad; sy -= sh * pad; sw *= 1 + 2 * pad; sh *= 1 + 2 * pad;
+    sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(vw - sx, sw); sh = Math.min(vh - sy, sh);
+    const c = document.createElement('canvas'); c.width = Math.round(sw); c.height = Math.round(sh);
+    c.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    c.toBlob(bl => { close(); if (bl) useShot(new File([bl], 'scan.jpg', {type: 'image/jpeg'})); }, 'image/jpeg', 0.92);
+  });
+}
+document.addEventListener('click', e => { if (e.target.closest('#bzScan')) { e.preventDefault(); if (!ro()) scanCam(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'bzCapIn') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) useShot(f); return; }
 });
 document.addEventListener('change', e => {
   const f = e.target.closest('#bzBox [data-bzf]'); if (!f || !f.files || !f.files[0]) return;
