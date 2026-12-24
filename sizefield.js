@@ -14,7 +14,7 @@ const catOf = () => { const c = form.querySelector('#f_category'); return c ? c.
 const chart = (c, v) => {
   const C = window.SIZE_CHARTS;
   if (!C) return null;
-  if (c === 'Rings') { const r = C.ringRow(v); return {cur: r ? `EU ${r.eu}` : '', rows: C.RING_SIZES.map(x => [`EU ${x.eu}`, `EU ${x.eu} - UK ${x.uk} - US ${String(x.us).replace('.25', '¼').replace('.5', '½')}`])}; }
+  if (c === 'Rings') { const r = C.ringRow(v); return {cur: r ? `EU ${r.eu}` : '', rows: C.RING_SIZES.map(x => [`EU ${x.eu}`, `EU ${x.eu} - UK ${x.uk} - US ${String(x.us).replace('.25', '¼').replace('.75', '¾').replace('.5', '½')}`])}; }
   if (c === 'Pendants') { const b = C.pendantRow(v); return {cur: b ? `${b.cm} cm` : '', rows: C.PENDANT_SIZES.map(x => [`${x.cm} cm`, `${x.cm} cm - ${x.inch.toFixed(1)}"`])}; }   // Dec 13 (Albert): chain length
   if (c === 'Bracelets') { const b = C.braceletRow(v); return {cur: b ? `${b.cm} cm` : '', rows: C.BRACELET_SIZES.map(x => [`${x.cm} cm`, `${x.cm} cm - ${x.inch.toFixed(1)}"`])}; }
   return null;
