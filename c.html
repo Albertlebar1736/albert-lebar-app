@@ -787,7 +787,7 @@ const numTxt = (v, unit) => { const n = Number(v); return v === null || v === un
 function openView(sku, start) {
   const i = itemOf(sku); if (!i) return;
   const list = PH[sku] || [];
-  const metal = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = numTxt(i.weight_g, ' g');   /* Dec 24 (Albert): weight in its own Gram row */
+  const metal = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = (n => n > 0 ? (Number.isInteger(n) ? n : n.toFixed(2)) + ' g' : '')(Number(i.weight_g));   /* Dec 24 (Albert): weight in its own Gram row */
   const pcsN = parseInt(i.dia_pcs, 10);
   const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
   const rows = [['Brand', txt(i.brand)], ['Category', txt(i.category)], ['Metal', metal], ['Gram', gram], ['Diamond', dia]].filter(x => x[1])

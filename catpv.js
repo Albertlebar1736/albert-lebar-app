@@ -426,11 +426,11 @@ const openView = (sku, start) => {
   const list = PH[sku] || [];
   const txt = v => { const t = String(v ?? '').trim(); return !t || /^[\sx0-9.\-_]*$/i.test(t) && /x/i.test(t) ? '' : t; };
   const numTxt = (v, unit) => { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) || n <= 0 ? '' : n.toFixed(2) + unit; };
-  const mt = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = numTxt(i.weight_g, ' g');   /* Dec 24 (Albert): weight in its own Gram row */
+  const mt = [txt(i.karat), txt(i.color)].filter(Boolean).join(', '), gram = (n => n > 0 ? (Number.isInteger(n) ? n : n.toFixed(2)) + ' g' : '')(Number(i.weight_g));   /* Dec 24 (Albert): weight in its own Gram row */
   const pcsN = parseInt(i.dia_pcs, 10);
   const dia = [numTxt(i.dia_ct, 'ct'), pcsN > 0 ? pcsN + 'Pcs' : '', txt(i.dia_quality)].filter(Boolean).join(', ');
-  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Gram', gram], ['Diamond', dia]].filter(x => x[1])
-    .map(([k, v]) => `<div><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
+  const rows = [['Brand', txt(i.catalogue)], ['Category', txt(i.category)], ['Metal', mt], ['Gram', gram], ['Diamond', dia]].filter(x => x[1] || x[0] === 'Gram')
+    .map(([k, v]) => `<div${k === 'Gram' ? ' class="vgr"' + (v ? '' : ' hidden') : ''}><dt>${k}</dt><dd dir="auto">${h(v)}</dd></div>`);
   if ('qty' in i) rows.push(`<div><dt>Availability <span class="tm">TEAM ONLY</span></dt><dd>${Number(i.qty) > 0 ? '<span class="av in"><i></i>In stock</span>' : '<span class="av">On order</span>'}</dd></div>`);
   vw.innerHTML = `<button type="button" class="vx" data-vx aria-label="Close">&times;</button><div class="vb">
    <div class="vp" data-sku="${h(sku)}" data-n="0">${list[0] && isV(list[0]) ? '' : list[0] ? `<img src="${h(list[0])}" alt="${h(title(i))}" draggable="false">` : '<span class="no">Photo on request</span>'}${dots(list.length)}</div>
@@ -438,6 +438,11 @@ const openView = (sku, start) => {
    ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
    <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
    <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
+  /* Dec 24 (Albert): the Gram row shows the weight of each piece in stock (from Items); the product's own weight only when no piece has one */
+  if (i.id && window.ALX && ALX.sb) ALX.sb.from('item_pieces').select('gram,status').eq('item_id', i.id).is('deleted_at', null).then(({data}) => {
+    const g = (data || []).filter(p => !p.status || p.status === 'Available').map(p => Number(p.gram)).filter(n => n > 0).sort((a, b) => a - b);
+    const r = vw.querySelector('.vgr'); if (!r || !g.length) return;
+    r.querySelector('dd').textContent = g.map(x => x.toFixed(2)).join(' · ') + ' g'; r.hidden = false; });
   vw.showModal(); vw.scrollTop = 0;
   if (start > 0 || isV(list[0])) setPh(vw.querySelector('.vp'), start > 0 ? start : 0);
 };
