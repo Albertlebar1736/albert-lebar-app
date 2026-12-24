@@ -241,7 +241,7 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
 /* Dec 23 (Albert): the real ring tags on the ZD421 are 88 × 13 mm (ZebraDesigner and the printer driver use 88 × 13):
    the 44 × 11 tag (barcode | details) is printed on the left part, 3 mm in from the left and the top, like the ZebraDesigner labels. */
 const BAR_LEFT = 1;   /* Dec 24 (Albert): fold line at 22 mm from the tag edge (TAG.x 0), and the barcode 1 mm further left */
-const BAR_DOWN = 1;   /* Dec 24 (Albert): barcode top 1 mm lower (bars 1 mm shorter, so the code text below stays on the tag) */
+const BAR_DOWN = 2;   /* Dec 24 (Albert): barcode top 2 mm lower (bars 2 mm shorter, so the code text below stays on the tag) */
 const TAG = {w: 88, h: 13, x: 0, y: 3, cw: 44, ch: 10};
 const isTag = z => z && z.w === TAG.w && z.h === TAG.h;
 const SIZES = [[88, 13], [44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
