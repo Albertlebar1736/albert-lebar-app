@@ -355,16 +355,84 @@ document.addEventListener('keydown', e => {
    Every card photo (Scan card, or a photo/file put in Front/Back) is cleaned like a scanner before it is
    saved and read: shadows evened out, paper made white, text darker and sharper. If anything fails the
    original photo is kept. */
+/* Dec 24 (Albert): "it still show the same" — the card is cut out of the photo (hand, table, room removed) and straightened
+   like a scanner app: find the bright paper, its 4 corners, and flatten it to a rectangle. No clear card found → the whole photo is kept. */
+const cropCard = src => {
+  try {
+    const W0 = src.width, H0 = src.height, k = 320 / Math.max(W0, H0), w = Math.max(8, Math.round(W0 * k)), h = Math.max(8, Math.round(H0 * k));
+    const sc = document.createElement('canvas'); sc.width = w; sc.height = h; const sx = sc.getContext('2d', {willReadFrequently: true}); sx.drawImage(src, 0, 0, w, h);
+    const p = sx.getImageData(0, 0, w, h).data, n = w * h, v = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const r = p[i * 4], g = p[i * 4 + 1], b = p[i * 4 + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); v[i] = (r * 77 + g * 150 + b * 29) / 256 - 1.4 * (mx - mn); }
+    /* Otsu threshold: paper vs the rest */
+    let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { if (v[i] < lo) lo = v[i]; if (v[i] > hi) hi = v[i]; }
+    const hist = new Float64Array(256), sp = (hi - lo) || 1; for (let i = 0; i < n; i++) hist[Math.min(255, ((v[i] - lo) / sp * 255) | 0)]++;
+    let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let wB = 0, sB = 0, best = 0, th = 128; for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, bv = wB * wF * (mB - mF) * (mB - mF); if (bv > best) { best = bv; th = t; } }
+    const fg = new Uint8Array(n); for (let i = 0; i < n; i++) fg[i] = ((v[i] - lo) / sp * 255) > th ? 1 : 0;
+    /* close small gaps (text on the card) */
+    const dil = (a, val) => { const o = new Uint8Array(n); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let hit = 0; for (let dy = -2; dy <= 2 && !hit; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w && a[yy * w + xx] === val) { hit = 1; break; } } o[y * w + x] = hit ? val : 1 - val; } return o; };
+    const closed = dil(dil(fg, 1), 0);
+    /* cut thin bright bridges (blinds, a lamp) that join the card to the background */
+    const op = (() => { const er = dil(closed, 0), o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = er[i]; return o; })();
+    /* biggest connected bright area */
+    const lab = new Int32Array(n).fill(-1); let bestC = -1, bestN = 0; const st = [];
+    const cx0 = w / 2, cy0 = h / 2;   /* the card is the bright area in the middle of the photo */
+    let bestScore = 0;
+    for (let i = 0; i < n; i++) { if (!op[i] || lab[i] >= 0) continue; let cnt = 0, mid = 0; st.push(i); lab[i] = i;
+      while (st.length) { const q = st.pop(); cnt++; const qx = q % w, qy = (q / w) | 0; if (Math.abs(qx - cx0) < w * 0.2 && Math.abs(qy - cy0) < h * 0.2) mid++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = qx + dx, yy = qy + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (op[j] && lab[j] < 0) { lab[j] = i; st.push(j); } } }
+      const score = cnt * (1 + 4 * mid / Math.max(1, n * 0.16)); if (score > bestScore) { bestScore = score; bestN = cnt; bestC = i; } }
+    if (bestC < 0 || bestN < n * 0.18 || bestN > n * 0.96) return src;
+    const pts = []; for (let i = 0; i < n; i++) if (lab[i] === bestC) { const x = i % w, y = (i / w) | 0; if (x === 0 || y === 0 || x === w - 1 || y === h - 1 || lab[i - 1] !== bestC || lab[i + 1] !== bestC || lab[i - w] !== bestC || lab[i + w] !== bestC) pts.push([x, y]); }
+    /* 4 corners: the two points farthest apart, then the farthest point on each side of that line, then the corner opposite each */
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+    let A = pts[0], B = pts[0]; for (const q of pts) if (d2(q, A) > d2(B, A)) B = q; A = B; for (const q of pts) if (d2(q, A) > d2(B, A)) B = q;
+    const side = q => (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]);
+    let C = null, D = null, cs = 0, ds = 0; for (const q of pts) { const sd = side(q); if (sd > cs) { cs = sd; C = q; } if (sd < ds) { ds = sd; D = q; } }
+    if (!C || !D) return src;
+    let quad = [A, C, B, D];   /* in order around the card */
+    const area = Math.abs(quad.reduce((a, q, i) => { const r = quad[(i + 1) % 4]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
+    if (area < n * 0.18 || area > n * 0.97) return src;
+    /* the bright area must really be a four-sided card: it fills most of the shape, and little of it sticks out */
+    if (bestN / area < 0.86 || bestN / area > 1.12) return src;
+    /* the whole card must be in the photo: two corners on the picture's edge = part of the card is cut off → keep the whole photo */
+    if (quad.filter(q => q[0] <= 2 || q[1] <= 2 || q[0] >= w - 3 || q[1] >= h - 3).length >= 2) return src;
+    /* start from the top-left corner, clockwise */
+    const ccx = quad.reduce((a, q) => a + q[0], 0) / 4, ccy = quad.reduce((a, q) => a + q[1], 0) / 4;
+    quad.sort((a, b) => Math.atan2(a[1] - ccy, a[0] - ccx) - Math.atan2(b[1] - ccy, b[0] - ccx));
+    let ti = 0; quad.forEach((q, i) => { if (q[0] + q[1] < quad[ti][0] + quad[ti][1]) ti = i; }); quad = [...quad.slice(ti), ...quad.slice(0, ti)];
+    const Q = quad.map(q => [(q[0] + 0.5) / k, (q[1] + 0.5) / k]);
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let ow = (len(Q[0], Q[1]) + len(Q[3], Q[2])) / 2, oh = (len(Q[0], Q[3]) + len(Q[1], Q[2])) / 2;
+    const ar = ow / oh; if (!(ar > 1.25 && ar < 2.4) && !(1 / ar > 1.25 && 1 / ar < 2.4)) return src;
+    const f = Math.min(1, 1800 / Math.max(ow, oh)); ow = Math.round(ow * f); oh = Math.round(oh * f);
+    /* homography: output rectangle → photo quad */
+    const sol = (() => { const [x0, y0] = Q[0], [x1, y1] = Q[1], [x2, y2] = Q[2], [x3, y3] = Q[3], dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx2 = x0 - x1 + x2 - x3, sy2 = y0 - y1 + y2 - y3;
+      let g = 0, hh = 0; const den = dx1 * dy2 - dx2 * dy1; if (Math.abs(sx2) > 1e-9 || Math.abs(sy2) > 1e-9) { g = (sx2 * dy2 - dx2 * sy2) / den; hh = (dx1 * sy2 - sx2 * dy1) / den; }
+      return [x1 - x0 + g * x1, x3 - x0 + hh * x3, x0, y1 - y0 + g * y1, y3 - y0 + hh * y3, y0, g, hh]; })();
+    const sd = src.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, W0, H0).data;
+    const oc = document.createElement('canvas'); oc.width = ow; oc.height = oh; const ox = oc.getContext('2d'); const od = ox.createImageData(ow, oh), o = od.data;
+    const [a, b, c, dd, e, ff, g, hh] = sol;
+    for (let y = 0; y < oh; y++) { const vv = (y + 0.5) / oh; for (let x = 0; x < ow; x++) { const u = (x + 0.5) / ow, z = g * u + hh * vv + 1, X = (a * u + b * vv + c) / z - 0.5, Y = (dd * u + e * vv + ff) / z - 0.5;
+      const x0 = Math.max(0, Math.min(W0 - 1, X | 0)), y0 = Math.max(0, Math.min(H0 - 1, Y | 0)), x1 = Math.min(W0 - 1, x0 + 1), y1 = Math.min(H0 - 1, y0 + 1), fx = Math.max(0, Math.min(1, X - x0)), fy = Math.max(0, Math.min(1, Y - y0)), oi = (y * ow + x) * 4;
+      for (let ch = 0; ch < 3; ch++) { const p00 = sd[(y0 * W0 + x0) * 4 + ch], p10 = sd[(y0 * W0 + x1) * 4 + ch], p01 = sd[(y1 * W0 + x0) * 4 + ch], p11 = sd[(y1 * W0 + x1) * 4 + ch]; o[oi + ch] = (p00 * (1 - fx) + p10 * fx) * (1 - fy) + (p01 * (1 - fx) + p11 * fx) * fy; }
+      o[oi + 3] = 255; } }
+    ox.putImageData(od, 0, 0);
+    /* trim 1.5 % off each edge so no table shows along the border */
+    const tx = Math.round(ow * 0.015), ty = Math.round(oh * 0.015), tc = document.createElement('canvas'); tc.width = ow - 2 * tx; tc.height = oh - 2 * ty; tc.getContext('2d').drawImage(oc, -tx, -ty);
+    return tc;
+  } catch (e) { return src; }
+};
 const cleanCard = file => new Promise(res => {
   if (!/^image\//.test(file.type)) return res(file);
   const url = URL.createObjectURL(file), im = new Image();
   im.onerror = () => { URL.revokeObjectURL(url); res(file); };
   im.onload = () => {
     try {
-      const m = 1800, r = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
-      const W = Math.round(im.naturalWidth * r), H = Math.round(im.naturalHeight * r);
-      const c = document.createElement('canvas'); c.width = W; c.height = H;
-      const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0, W, H);
+      const m = 2400, r = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+      const c0 = document.createElement('canvas'); c0.width = Math.round(im.naturalWidth * r); c0.height = Math.round(im.naturalHeight * r);
+      c0.getContext('2d', {willReadFrequently: true}).drawImage(im, 0, 0, c0.width, c0.height);
+      const c = cropCard(c0), W = c.width, H = c.height;
+      const x = c.getContext('2d', {willReadFrequently: true});
       const id = x.getImageData(0, 0, W, H), d = id.data, N = W * H;
       /* 1. background light per colour: small grid, the paper's value in each cell (90th percentile,
          so the ink doesn't count), the brightest of the cells around it (so a logo doesn't count), smoothed */
