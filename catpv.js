@@ -438,11 +438,7 @@ const openView = (sku, start) => {
    ${rows.length ? `<dl class="vl">${rows.join('')}</dl>` : ''}
    <button type="button" class="vadd" data-va="${h(sku)}">${BAGP}<span>Add to cart</span></button>
    <p class="vnote">Each piece is checked by hand before it is sent</p></div></div>`;
-  /* Dec 24 (Albert): the Gram row shows the weight of each piece in stock (from Items); the product's own weight only when no piece has one */
-  if (i.id && window.ALX && ALX.sb) ALX.sb.from('item_pieces').select('gram,status').eq('item_id', i.id).is('deleted_at', null).then(({data}) => {
-    const g = (data || []).filter(p => !p.status || p.status === 'Available').map(p => Number(p.gram)).filter(n => n > 0).sort((a, b) => a - b);
-    const r = vw.querySelector('.vgr'); if (!r || !g.length) return;
-    r.querySelector('dd').textContent = g.map(x => x.toFixed(2)).join(' · ') + ' g'; r.hidden = false; });
+  /* Dec 24 (Albert): Gram = the product's weight, which the database keeps at the average of its pieces in stock, rounded up */
   vw.showModal(); vw.scrollTop = 0;
   if (start > 0 || isV(list[0])) setPh(vw.querySelector('.vp'), start > 0 ? start : 0);
 };
