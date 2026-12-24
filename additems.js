@@ -240,6 +240,7 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
 /* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. Albert's stickers: 44 x 11 (default). */
 /* Dec 23 (Albert): the real ring tags on the ZD421 are 88 × 13 mm (ZebraDesigner and the printer driver use 88 × 13):
    the 44 × 11 tag (barcode | details) is printed on the left part, 3 mm in from the left and the top, like the ZebraDesigner labels. */
+const BAR_LEFT = 1;   /* Dec 24 (Albert): barcode moved 1 mm to the left on the tag */
 const TAG = {w: 88, h: 13, x: 3, y: 3, cw: 44, ch: 10};
 const isTag = z => z && z.w === TAG.w && z.h === TAG.h;
 const SIZES = [[88, 13], [44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
@@ -285,7 +286,7 @@ function foldParts(code, r, it, o, z) {
   const css = (tg ? `.tg{position:relative;width:${TAG.w}mm;height:${TAG.h}mm;background:#fff}.tg .f{position:absolute;left:${TAG.x}mm;top:${TAG.y}mm}` : '') + `.f{width:44mm;height:${fh}mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
     .f .a,.f .b{width:22mm;height:${fh}mm;box-sizing:border-box;overflow:hidden;flex:none}
     .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .f .a svg{width:20mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges}
+    .f .a svg{width:20mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm)}
     .f .a .k{font-size:5pt;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
@@ -305,7 +306,7 @@ function zplLabel(z, code, r, it, o, info, dpi) {
   const out = [tg ? `^XA^CI28^PW${Math.round(TAG.w * d)}^LL${Math.round(TAG.h * d)}^LH${Math.round(TAG.x * d)},${Math.round(TAG.y * d)}^MMT` : `^XA^CI28^PW${W}^LL${H}^LH0,0^MMT`];
   const bar = (x0, w, y, h) => {   /* centred Code 128 inside [x0, x0+w] */
     const mods = c128Modules(code), m = Math.max(1, Math.min(4, Math.floor((w - 2 * d * 0.5) / mods))), bw = mods * m;
-    out.push(`^FO${Math.round(x0 + (w - bw) / 2)},${y}^BY${m}^BCN,${h},N,N,N^FD${code}^FS`);
+    out.push(`^FO${Math.max(0, Math.round(x0 + (w - bw) / 2 - (isFold(z) ? BAR_LEFT * d : 0)))},${y}^BY${m}^BCN,${h},N,N,N^FD${code}^FS`);
   };
   const text = (x0, w, y, hDots, t, bold) => { const h = Math.max(10, Math.round(hDots)); out.push(`^FO${x0},${y}^FB${w},1,0,C^A0N,${h},${Math.round(h * (bold ? 0.95 : 0.85))}^FD${zTxt(t)}^FS`); };
   if (isFold(z)) {
