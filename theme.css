@@ -590,3 +590,7 @@ header .wrap.top{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 /* Dec 24 (Albert): P.p.ct (price per carat) | Cost | Price on one line */
 #dlgForm:has(#f_dia_ppct)>label.f:has(#f_dia_ppct),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_cost),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_price){grid-column:span 2}
 @media(max-width:600px){#dlgForm:has(#f_dia_ppct)>label.f:has(#f_dia_ppct),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_cost),#dlgForm:has(#f_dia_ppct)>label.f:has(#f_price){grid-column:1/-1}}
+/* Dec 24 (Albert): Diamond carats | Number of stones | P.p.inlay | Diamond quality on one line */
+#dlgForm .diarow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#dlgForm .diarow>label.f{grid-column:auto!important}
+@media(max-width:600px){#dlgForm .diarow{grid-template-columns:1fr 1fr}}

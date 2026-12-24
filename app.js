@@ -120,7 +120,7 @@ const E = {
   {k:'sku',l:'SKU',req:1},{k:'name',l:'Name'},
   {k:'catalogue',l:'Catalogue',t:'select',o:CATALOGUES,req:1},{k:'category',l:'Category',t:'select',o:CATS},{k:'karat',l:'Metal',t:'select',o:KARATS},
   {k:'color',l:'Colour',t:'select',o:['Yellow','White','Rose','Two-tone']},{k:'weight_g',l:'Weight (g)',t:'num'},{k:'size',l:'Size'},
-  {k:'stones',l:'Stones',w:1},{k:'dia_ct',l:'Diamond carats (ct)',t:'num'},{k:'dia_pcs',l:'Number of stones (pcs)',t:'int'},{k:'dia_quality',l:'Diamond quality'},{k:'dia_ppct',l:'P.p.ct ($)',t:'num'},{k:'cost',l:'Cost ($)',t:'num'},{k:'price',l:'Price ($)',t:'num'},
+  {k:'stones',l:'Stones',w:1},{k:'dia_ct',l:'Diamond carats (ct)',t:'num'},{k:'dia_pcs',l:'Number of stones (pcs)',t:'int'},{k:'dia_inl',l:'P.p.inlay ($)',t:'num'},{k:'dia_quality',l:'Diamond quality'},{k:'dia_ppct',l:'P.p.ct ($)',t:'num'},{k:'cost',l:'Diamond cost ($)',t:'num'},{k:'price',l:'Price ($)',t:'num'},
   {k:'qty',l:'Quantity',t:'int'},{k:'location',l:'Location'},
   {k:'audience',l:'Customer type',t:'select',o:AUDIENCES,req:1},
   {k:'in_catalogue',l:'Show in catalogue',t:'bool'},{k:'photo_path',l:'Photo',t:'photo',w:1},{k:'notes',l:'Notes',t:'area'}]},
@@ -365,13 +365,15 @@ function openForm(t, row, preset) {
   const c = E[t], key = c.key || 'id', isNew = !row;
   row = row || Object.assign({}, preset);
   if (t === 'items' && !String(row.dia_quality || '').trim()) row = Object.assign({}, row, {dia_quality: 'F-G VS/VVS'});   /* Dec 24 (Albert): default diamond quality */
-  if (t === 'items') setTimeout(() => {   /* Dec 24 (Albert): Cost ($) = Diamond carats × P.p.ct, worked out while it was not typed by hand */
-    const ct = $('#f_dia_ct'), pp = $('#f_dia_ppct'), co = $('#f_cost'); if (!ct || !pp || !co) return;
-    const calc = () => { const a = parseFloat(String(ct.value).replace(',', '.')), b = parseFloat(String(pp.value).replace(',', '.')); return a > 0 && b > 0 ? Math.round(a * b * 100) / 100 : null; };
+  if (t === 'items') setTimeout(() => {   /* Dec 24 (Albert): Cost ($) = Diamond carats × P.p.ct + Number of stones × P.p.inlay, worked out while it was not typed by hand */
+    const ct = $('#f_dia_ct'), pc = $('#f_dia_pcs'), il = $('#f_dia_inl'), pp = $('#f_dia_ppct'), co = $('#f_cost'); if (!ct || !pp || !co) return;
+    { const ls = [ct, pc, il, $('#f_dia_quality')].map(e => e && e.closest('label')); if (ls.every(Boolean)) { const row = document.createElement('div'); row.className = 'f w diarow'; ls[0].before(row); ls.forEach(l => row.appendChild(l)); } }   /* one line: carats | stones | P.p.inlay | quality */
+    const n = e => { const v = e ? parseFloat(String(e.value).replace(',', '.')) : NaN; return isFinite(v) ? v : 0; };
+    const calc = () => { const v = n(ct) * n(pp) + n(pc) * n(il); return v > 0 ? Math.round(v * 100) / 100 : null; };
     let auto = !(parseFloat(co.value) > 0) || parseFloat(co.value) === calc();
     const upd = () => { if (!auto) return; const v = calc(); if (v !== null) co.value = v; };
-    ct.addEventListener('input', upd); pp.addEventListener('input', upd); co.addEventListener('input', () => { auto = co.value === '' || parseFloat(co.value) === calc(); });
-    co.title = 'Diamond carats × P.p.ct (you can type over it)'; }, 0);
+    [ct, pc, il, pp].forEach(e => e && e.addEventListener('input', upd)); co.addEventListener('input', () => { auto = co.value === '' || parseFloat(co.value) === calc(); });
+    co.title = 'Carats × P.p.ct + Stones × P.p.inlay (you can type over it)'; }, 0);
   if (t === 'customers') { const p = String(row.name || '').trim().split(/\s+/); row = Object.assign({}, row, {name: p.shift() || '', last_name: p.join(' ')}); }   /* Dec 23 (Albert): First name + Last name; saved together as the contact's name */
   const f = $('#dlgForm');
   f.innerHTML = `<h2>${isNew ? 'New ' + c.name : 'Edit ' + c.name}</h2>` +
