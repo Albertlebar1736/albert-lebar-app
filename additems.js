@@ -276,8 +276,9 @@ function sideB(code, r, it, o) {
 }
 /* font sizes: code 7pt, other lines 6pt; shrink a line to fit 20 mm (min 5pt), then all lines to fit 9.6 mm tall (min 5pt); longer text is cut with … */
 function fitLines(L) {
-  const PT = 0.3528, W = 20, H = 9.6, cw = t => (t.length || 1) * 0.56 * PT;
-  L.forEach(l => { const base = l.b ? 7 : 6; l.s = Math.max(5, Math.min(base, W / cw(l.t))); });
+  const PT = 0.3528, W = 20, H = 9.6, cw = t => (t.length || 1) * 0.5 * PT;   // Dec 24 (Albert): bigger, bold side B text for a clearer print
+  L.forEach(l => { const base = l.b ? 8.5 : 8; l.s = Math.max(5, Math.min(base, W / cw(l.t))); });
+  const sm = Math.min(...L.filter(l => !l.b).map(l => l.s), 99); L.forEach(l => { if (!l.b) l.s = sm; });   // same size for every detail line
   const tall = () => L.reduce((a, l) => a + l.s * PT * 1.12, 0);
   let k = 0; while (tall() > H && L.some(l => l.s > 5) && k++ < 40) L.forEach(l => { l.s = Math.max(5, l.s - 0.25); });
   return L;
@@ -291,7 +292,7 @@ function foldParts(code, r, it, o, z) {
     .f .a .k{font-size:5pt;font-weight:bold;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
-  const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt${l.b ? ';font-weight:bold' : ''}">${esc(l.t)}</div>`).join('')}</div></div>`;
+  const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt;font-weight:bold">${esc(l.t)}</div>`).join('')}</div></div>`;
   const body = svg => tg ? `<div class="tg">${body0(svg)}</div>` : body0(svg);
   return {css, body};
 }
@@ -315,7 +316,7 @@ function zplLabel(z, code, r, it, o, info, dpi) {
     if (o.bar) { const bh = Math.round((6.6 - BAR_DOWN) * d); bar(0, half, Math.round((0.9 + BAR_DOWN) * d), bh); text(0, half, Math.round((0.9 + BAR_DOWN) * d) + bh + Math.round(0.4 * d), 1.9 * d, code, true); }
     const L = fitLines(sideB(code, r, it, o)), PT = 0.3528, hs = L.map(l => l.s * PT * d * 1.12), tot = hs.reduce((a, b) => a + b, 0);
     let y = Math.max(0, Math.round((H - tot) / 2));
-    L.forEach((l, i) => { text(half + d, half - d, y, l.s * PT * d, l.t, l.b, 'L'); y += Math.round(hs[i]); });   // Dec 24 (Albert): side B left-aligned, 1 mm from the fold
+    L.forEach((l, i) => { text(half + d, half - d, y, l.s * PT * d, l.t, true, 'L'); y += Math.round(hs[i]); });   // Dec 24 (Albert): side B left-aligned, 1 mm from the fold
   } else {
     const small = z.h < 15, pad = Math.round(1 * d), codeH = Math.round(Math.min(3.5, z.h * 0.3) * d * 0.85), infoH = small ? 0 : Math.round(Math.min(2.8, z.h * 0.25) * d * 0.85);
     let y = pad;
