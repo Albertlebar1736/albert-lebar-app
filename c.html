@@ -384,7 +384,7 @@ const PH = {};
 const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const BAGP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3M12 12.5v5M9.5 15h5"/></svg>';
 let CUR_SHOW = false;
-const priceOf = i => CUR_SHOW && i.price ? '₪' + Math.round(i.price).toLocaleString('en-US') : 'Price on request';
+const priceOf = i => CUR_SHOW && i.price ? '$' + Math.round(i.price).toLocaleString('en-US') : 'Price on request';   /* Dec 24 (Albert): prices in US dollars */
 /* never show brand names, and hide placeholder text such as "xxxxxxxxx1xxxxxxxxx2" */
 const BRANDS = /\b(van\s*cleef(\s*(&|and)\s*arpels)?|vca|cartier|bvlgari|bulgari|messika|chopard|tiffany(\s*&\s*co\.?)?|graff|boucheron|piaget|harry\s*winston|chanel|dior|herm[eè]s|pomellato|de\s*beers|david\s*yurman|buccellati|damiani|mikimoto|chaumet)\b/ig;
 const clean = v => { const t = String(v || '').replace(BRANDS, '').replace(/\s{2,}/g, ' ').replace(/^[\s·,\-]+|[\s·,\-]+$/g, ''); return /^[\sx0-9.\-_]*$/i.test(t) ? '' : t; };
@@ -652,7 +652,7 @@ const SENDI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 const GEM = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#c9c6bc" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#2F5D3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 const INFO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
-const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+const ils = n => '$' + Math.round(n).toLocaleString('en-US');   /* Dec 24: totals in US dollars like the prices */
 const designs = () => CART.length;
 const detailLine = i => {
   const metal = [txt(i.karat), txt(i.color), numTxt(i.weight_g, 'gr')].filter(Boolean).join(', ');

@@ -167,11 +167,12 @@ const sign = async paths => {
 };
 /* currency rates: read them from the header the app already fills */
 const rate = id => { const t = (document.getElementById(id) || {}).textContent || ''; const n = parseFloat(t.replace(/[^\d.]/g, '')); return n > 0 ? n : null; };
+/* Dec 24 (Albert): product prices are kept in US dollars; ₪ and £ are worked out from today's rates */
 const money = (p, cur) => {
   const R = {usd: rate('rUsd'), gbp: rate('rGbp')};
-  if (cur === 'USD' && R.usd) return '$' + Math.round(p / R.usd).toLocaleString('en-US');
-  if (cur === 'GBP' && R.gbp) return '£' + Math.round(p / R.gbp).toLocaleString('en-US');
-  return '₪' + Math.round(p).toLocaleString('en-US');
+  if (cur === 'ILS' && R.usd) return '₪' + Math.round(p * R.usd).toLocaleString('en-US');
+  if (cur === 'GBP' && R.usd && R.gbp) return '£' + Math.round(p * R.usd / R.gbp).toLocaleString('en-US');
+  return '$' + Math.round(p).toLocaleString('en-US');
 };
 /* Dec 9: the same card as the customer catalogue (c.html) */
 const PH = {};
