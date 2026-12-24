@@ -324,6 +324,10 @@ function zplLabel(z, code, r, it, o, info, dpi) {
   out.push(`^PQ${Math.max(1, Math.min(50, o.copies || 1))}^XZ`);
   return out.join('\n');
 }
+/* Dec 24 (Albert): "still can't print". The green button needed Browser Print, which is not on every computer.
+   Now the green button is the way that works on this computer: the normal print window, until a direct print to the Zebra has worked here once. */
+const zebraOk = () => { try { return localStorage.getItem('al_zebra_ok') === '1'; } catch (e) { return false; } };
+const keepZebraOk = v => { try { v ? localStorage.setItem('al_zebra_ok', '1') : localStorage.removeItem('al_zebra_ok'); } catch (e) {} };
 const ZBP = ['https://127.0.0.1:9101/', 'http://127.0.0.1:9100/'];
 async function zebraSend(zpl) {
   let lastErr = '';
@@ -338,7 +342,7 @@ async function zebraSend(zpl) {
       return {ok: true, name: device.name || 'Zebra'};
     } catch (e) { lastErr = String(e && e.message || e); }
   }
-  return {ok: false, msg: 'Could not reach Zebra Browser Print on this computer. Install it from zebra.com (search "Zebra Browser Print") and open it. If Chrome asks to allow access to devices on your local network, tap Allow. Then try again.', err: lastErr};
+  return {ok: false, noApp: true, msg: 'Direct printing is not set up on this computer. Press the green Print button and choose ZDesigner ZD421. (Direct printing needs the free Zebra Browser Print app, from zebra.com, open on this computer.)', err: lastErr};
 }
 let lblDlg;
 async function printLabel(r, it) {
@@ -410,7 +414,7 @@ async function printLabel(r, it) {
       <div><span class="lab">Zebra printer resolution</span><select data-dpi aria-label="Zebra printer resolution"><option value="203"${getDpi() === 203 ? ' selected' : ''}>203 dpi (most ZD421)</option><option value="300"${getDpi() === 300 ? ' selected' : ''}>300 dpi</option></select></div>
       <div><span class="lab" id="lblCpL">Copies</span><div class="cp" role="group" aria-labelledby="lblCpL"><button type="button" data-cp="-1" aria-label="One copy less">−</button><output data-cpn aria-live="polite">${o.copies}</output><button type="button" data-cp="1" aria-label="One copy more">+</button></div></div>
     </div></div>
-    <div class="lf"><span class="rem">✓ Settings are remembered for next time</span><button type="button" class="cn" data-x2>Cancel</button><button type="button" class="cn" data-print>${PRN}<span></span></button><button type="button" class="go" data-zebra>${PRN}<span>Print to Zebra</span></button></div></div>`;
+    <div class="lf"><span class="rem">✓ Settings are remembered for next time</span><button type="button" class="cn" data-x2>Cancel</button><button type="button" class="cn" data-print>${PRN}<span></span></button><button type="button" class="go" data-zebra>${PRN}<span></span></button></div></div>`;
   const sel = lblDlg.querySelector('[data-size]'), cu = lblDlg.querySelector('.cu'), wi = lblDlg.querySelector('[data-w]'), hi = lblDlg.querySelector('[data-h]');
   const size = () => {
     if (sel.value !== 'custom') { const [w, h] = sel.value.split('x').map(Number); return {w, h}; }
@@ -424,8 +428,11 @@ async function printLabel(r, it) {
     o.copies = Math.max(1, Math.min(50, Math.round(o.copies) || 1));
     lblDlg.querySelector('[data-cpn]').textContent = o.copies;
     lblDlg.querySelector('[data-cp="-1"]').disabled = o.copies <= 1; lblDlg.querySelector('[data-cp="1"]').disabled = o.copies >= 50;
-    pb.querySelector('span').textContent = `Print window`;
-    lblDlg.querySelector('[data-zebra] span').textContent = `Print ${o.copies} to Zebra`;
+    const zb = lblDlg.querySelector('[data-zebra]'), direct = zebraOk();
+    pb.className = direct ? 'cn' : 'go'; zb.className = direct ? 'go' : 'cn';
+    (direct ? zb : pb).parentNode.append(direct ? zb : pb);   /* the green button is always last */
+    pb.querySelector('span').textContent = direct ? 'Print window' : `Print ${o.copies} tag${o.copies === 1 ? '' : 's'}`;
+    zb.querySelector('span').textContent = direct ? `Print ${o.copies} to Zebra` : 'Direct to Zebra';
     lblDlg.querySelectorAll('.ck').forEach(c => c.classList.toggle('off', !fold)); lblDlg.querySelectorAll('[data-o]').forEach(c => c.disabled = !fold);
     lblDlg.querySelector('.onlyf').hidden = fold || !z;
     if (!z) { pv.innerHTML = '<p class="note">Width 15–104 mm, height 8–150 mm.</p>'; pb.disabled = true; lblDlg.querySelector('[data-zebra]').disabled = true; return; }
@@ -438,7 +445,7 @@ async function printLabel(r, it) {
       <div class="zoom" style="width:${W}px;height:${H}px;margin-top:${fold ? 14 : 0}px"><div style="transform:scale(${sc});transform-origin:0 0">${k.body(svg)}</div>${fold ? '<span class="fold" aria-hidden="true"></span><span class="fl" aria-hidden="true">fold</span>' : ''}</div>
       ${fold && !isTag(z) ? `<div class="sides" style="width:${W}px"><span>Side A · 22 mm · barcode</span><span>Side B · 22 mm · details</span></div>` : ''}${fold ? `
       <div class="rp"><span>Real proportions</span><span class="real" style="width:${z.w * px}px;height:${z.h * px}px"><span style="display:block">${k.body(svg)}</span><span class="fold" aria-hidden="true"></span></span><span>${isTag(z) ? '88 × 13 mm ring tag: barcode and details on the left part' : '44 × 11 mm, folds at 22 mm'}</span></div>` : ''}
-      <p class="note"><b>Print to Zebra</b> sends the tag straight to the ZD421 (needs the free Zebra Browser Print app on this computer). <b>Print window</b> opens the tag in a small window: choose <b>ZDesigner ZD421</b> as the printer (Chrome remembers it), Margins: None, and untick Headers and footers.</p>`;
+      <p class="note">${direct ? '<b>Print to Zebra</b> sends the tag straight to the ZD421. <b>Print window</b> opens the normal print window instead.' : 'Press the green <b>Print</b> button. In the window that opens, choose <b>ZDesigner ZD421</b> as the printer, Margins: <b>None</b>, Scale: <b>100%</b>, and untick <b>Headers and footers</b>. Nothing to install apart from the printer itself.'}</p>`;
   };
   sel.onchange = draw; wi.oninput = draw; hi.oninput = draw;
   lblDlg.querySelectorAll('[data-o]').forEach(c => c.onchange = () => { o[c.dataset.o] = c.checked; keepOpts(o); draw(); });
@@ -452,6 +459,7 @@ async function printLabel(r, it) {
     zb.disabled = true; rem.textContent = 'Sending to the Zebra…'; rem.style.color = '';
     const res = await zebraSend(zplLabel(z, code, r, it, o, info, getDpi()));
     zb.disabled = false;
+    if (res.ok || res.noApp) { keepZebraOk(res.ok); draw(); }
     if (res.ok) { rem.textContent = `✓ Sent ${o.copies} tag${o.copies === 1 ? '' : 's'} to ${res.name}`; rem.style.color = '#2F5D3A'; }
     else { rem.textContent = res.msg; rem.style.color = '#B03A2E'; }
   };
