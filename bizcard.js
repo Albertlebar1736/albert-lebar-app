@@ -320,8 +320,81 @@ document.addEventListener('keydown', e => {
    Scan card opens the camera (back camera on a phone, webcam on a computer) with a card-shaped frame;
    the photo goes into Front, or Back when Front already has one, and is read like an uploaded card.
    No camera or no permission → the phone's own camera / file picker (capture input). */
+/* Albert, Dec 24: "after I take pictures for card please scan it so it be clear".
+   Every card photo (Scan card, or a photo/file put in Front/Back) is cleaned like a scanner before it is
+   saved and read: shadows evened out, paper made white, text darker and sharper. If anything fails the
+   original photo is kept. */
+const cleanCard = file => new Promise(res => {
+  if (!/^image\//.test(file.type)) return res(file);
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onerror = () => { URL.revokeObjectURL(url); res(file); };
+  im.onload = () => {
+    try {
+      const m = 1800, r = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+      const W = Math.round(im.naturalWidth * r), H = Math.round(im.naturalHeight * r);
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0, W, H);
+      const id = x.getImageData(0, 0, W, H), d = id.data, N = W * H;
+      /* 1. background light per colour: small grid, the paper's value in each cell (90th percentile,
+         so the ink doesn't count), the brightest of the cells around it (so a logo doesn't count), smoothed */
+      const S = 24, gw = Math.ceil(W / S), gh = Math.ceil(H / S), R = 4;
+      const grids = [0, 1, 2].map(() => new Float32Array(gw * gh));
+      for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+        const hs = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let n = 0;
+        for (let y = gy * S; y < Math.min(H, gy * S + S); y += 2) for (let xx = gx * S; xx < Math.min(W, gx * S + S); xx += 2) {
+          const i = (y * W + xx) * 4; hs[0][d[i]]++; hs[1][d[i + 1]]++; hs[2][d[i + 2]]++; n++;
+        }
+        for (let ch = 0; ch < 3; ch++) { let acc = 0, v = 255; for (let k = 255; k >= 0; k--) { acc += hs[ch][k]; if (acc >= n * 0.1) { v = k; break; } } grids[ch][gy * gw + gx] = v; }
+      }
+      const smooth = g => {
+        const t = new Float32Array(gw * gh);
+        for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+          let mx = 0; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const yy = gy + dy, xx = gx + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) mx = Math.max(mx, g[yy * gw + xx]); }
+          t[gy * gw + gx] = mx;
+        }
+        for (let pass = 0; pass < 2; pass++) for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+          let sum = 0, n = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = gy + dy, xx = gx + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) { sum += t[yy * gw + xx]; n++; } }
+          g[gy * gw + gx] = Math.max(60, sum / n);
+        }
+      };
+      grids.forEach(smooth);
+      const bgAt = (g, xx, y) => {   // bilinear
+        const fx = Math.min(gw - 1, Math.max(0, xx / S - 0.5)), fy = Math.min(gh - 1, Math.max(0, y / S - 0.5));
+        const x0 = fx | 0, y0 = fy | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+        return (g[y0 * gw + x0] * (1 - ax) + g[y0 * gw + x1] * ax) * (1 - ay) + (g[y1 * gw + x0] * (1 - ax) + g[y1 * gw + x1] * ax) * ay;
+      };
+      /* 2. divide by the background (even light, white paper), then make the ink a little darker */
+      const out = new Uint8ClampedArray(d.length);
+      for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+        const i = (y * W + xx) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const f = Math.min(2.4, 255 / bgAt(grids[ch], xx, y));
+          let v = Math.min(255, d[i + ch] * f) / 255;
+          v = v >= 0.92 ? 1 : Math.pow(v / 0.92, 1.3);
+          out[i + ch] = v * 255;
+        }
+        out[i + 3] = 255;
+      }
+      /* 3. sharpen (3x3 unsharp) */
+      const sh = new Uint8ClampedArray(d.length), k = 0.6;
+      for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+        const i = (y * W + xx) * 4;
+        if (y === 0 || xx === 0 || y === H - 1 || xx === W - 1) { sh[i] = out[i]; sh[i + 1] = out[i + 1]; sh[i + 2] = out[i + 2]; sh[i + 3] = 255; continue; }
+        for (let ch = 0; ch < 3; ch++) {
+          const c0 = out[i + ch], nb = out[i - 4 + ch] + out[i + 4 + ch] + out[i - W * 4 + ch] + out[i + W * 4 + ch];
+          sh[i + ch] = c0 + k * (4 * c0 - nb);
+        }
+        sh[i + 3] = 255;
+      }
+      d.set(sh); x.putImageData(id, 0, 0);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => res(b ? new File([b], (file.name || 'card').replace(/\.\w+$/, '') + '.jpg', {type: 'image/jpeg'}) : file), 'image/jpeg', 0.92);
+    } catch (e) { URL.revokeObjectURL(url); res(file); }
+  };
+  im.src = url;
+});
 const nextSide = () => { const f = document.querySelector('#bzBox [data-bzs="front"]'); return f && f.classList.contains('has') ? 'back' : 'front'; };
-const useShot = file => { const k = nextSide(); pend[k] = {file}; setImg(k, URL.createObjectURL(file)); readCard(file); };
+const useShot = async raw => { const k = nextSide(); pend[k] = {file: raw}; setImg(k, URL.createObjectURL(raw)); const file = await cleanCard(raw); pend[k] = {file}; setImg(k, URL.createObjectURL(file)); readCard(file); };
 async function scanCam() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return document.getElementById('bzCapIn').click();
   let stream;
@@ -355,9 +428,9 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('change', e => {
   const f = e.target.closest('#bzBox [data-bzf]'); if (!f || !f.files || !f.files[0]) return;
-  const k = f.dataset.bzf, file = f.files[0];
-  pend[k] = {file}; setImg(k, URL.createObjectURL(file)); f.value = '';
-  readCard(file);
+  const k = f.dataset.bzf, raw = f.files[0]; f.value = '';
+  pend[k] = {file: raw}; setImg(k, URL.createObjectURL(raw));
+  cleanCard(raw).then(file => { if (!pend[k] || pend[k].file !== raw) return; pend[k] = {file}; setImg(k, URL.createObjectURL(file)); readCard(file); });
 });
 
 /* Albert, Dec 23: "when I upload a card and press Save, the information goes in automatically".
