@@ -240,7 +240,7 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
 /* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. Albert's stickers: 44 x 11 (default). */
 /* Dec 23 (Albert): the real ring tags on the ZD421 are 88 × 13 mm (ZebraDesigner and the printer driver use 88 × 13):
    the 44 × 11 tag (barcode | details) is printed on the left part, 3 mm in from the left and the top, like the ZebraDesigner labels. */
-const BAR_LEFT = 1;   /* Dec 24 (Albert): fold line at 22 mm from the tag edge (TAG.x 0), and the barcode 1 mm further left */
+const BAR_LEFT = 0;   /* Dec 24 (Albert): barcode centred on side A (1.5 mm white on each side, needed for scanning); fold line at 22 mm (TAG.x 0) */
 const BAR_DOWN = 2;   /* Dec 24 (Albert): barcode top 2 mm lower (bars 2 mm shorter, so the code text below stays on the tag) */
 const TAG = {w: 88, h: 13, x: 0, y: 3, cw: 44, ch: 10};
 const isTag = z => z && z.w === TAG.w && z.h === TAG.h;
@@ -288,7 +288,7 @@ function foldParts(code, r, it, o, z) {
   const css = (tg ? `.tg{position:relative;width:${TAG.w}mm;height:${TAG.h}mm;background:#fff}.tg .f{position:absolute;left:${TAG.x}mm;top:${TAG.y}mm}` : '') + `.f{width:44mm;height:${fh}mm;display:flex;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative}
     .f .a,.f .b{width:22mm;height:${fh}mm;box-sizing:border-box;overflow:hidden;flex:none}
     .f .a{padding:0.8mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .f .a svg{width:${(c128Modules(code) * 0.125 * Math.max(1, Math.floor(20 / (c128Modules(code) * 0.125)))).toFixed(3)}mm;image-rendering:pixelated;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm);height:${fh - 4 - BAR_DOWN}mm;margin-top:${BAR_DOWN}mm}
+    .f .a svg{width:19mm;height:${fh - 4}mm;display:block;shape-rendering:crispEdges;transform:translateX(-${BAR_LEFT}mm);height:${fh - 4 - BAR_DOWN}mm;margin-top:${BAR_DOWN}mm}
     .f .a .k{font-size:5pt;font-weight:bold;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
