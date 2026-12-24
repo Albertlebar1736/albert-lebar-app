@@ -240,8 +240,8 @@ const loadJB = () => window.JsBarcode ? Promise.resolve() : new Promise((ok, no)
 /* Sticker sizes (mm). Albert, Dec 7: choose the size each time; the last choice is remembered on this computer. Albert's stickers: 44 x 11 (default). */
 /* Dec 23 (Albert): the real ring tags on the ZD421 are 88 × 13 mm (ZebraDesigner and the printer driver use 88 × 13):
    the 44 × 11 tag (barcode | details) is printed on the left part, 3 mm in from the left and the top, like the ZebraDesigner labels. */
-const BAR_LEFT = 1;   /* Dec 24 (Albert): barcode moved 1 mm to the left on the tag */
-const TAG = {w: 88, h: 13, x: 3, y: 3, cw: 44, ch: 10};
+const BAR_LEFT = 0;   /* Dec 24 (Albert): no extra barcode shift; the fold line now sits at 22 mm from the tag edge (TAG.x 0) */
+const TAG = {w: 88, h: 13, x: 0, y: 3, cw: 44, ch: 10};
 const isTag = z => z && z.w === TAG.w && z.h === TAG.h;
 const SIZES = [[88, 13], [44, 11], [50, 25], [40, 20], [38, 25], [57, 32], [60, 40], [30, 15], [25, 10]];
 const getSize = () => { try { const v = JSON.parse(localStorage.getItem('al_label_size2')); if (v && v.w > 0 && v.h > 0) return v; } catch (e) {} return {w: TAG.w, h: TAG.h}; };
