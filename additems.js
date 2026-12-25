@@ -258,7 +258,7 @@ function labelParts(code, info, w, h) {
 }
 /* Dec 11 (Albert): "Print tag" window. 44 × 11 mm stickers fold at 22 mm: side A = barcode, side B = details.
    The red dashed fold line is only in the on-screen preview, never printed. Choices and copies are kept in al_label_opts. */
-const LOPT_DEF = {bar: true, code: true, metal: true, size: true, dia: false, price: false, copies: 1};
+const LOPT_DEF = {bar: true, code: true, metal: true, size: true, dia: false, nat: false, price: false, copies: 1};
 const getOpts = () => { try { const v = JSON.parse(localStorage.getItem('al_label_opts')); if (v && typeof v === 'object') return Object.assign({}, LOPT_DEF, v); } catch (e) {} return Object.assign({}, LOPT_DEF); };
 const keepOpts = v => { try { localStorage.setItem('al_label_opts', JSON.stringify(v)); } catch (e) {} };
 const isFold = z => z && ((z.w === 44 && z.h === 11) || isTag(z));
@@ -271,6 +271,7 @@ function sideB(code, r, it, o) {
   if (o.metal) { const m = [r.metal, r.colour ? (COL1[r.colour] || r.colour) : ''].filter(Boolean).join(' '), g = numTxt(r.gram); const t = [m, g ? g + ' g' : ''].filter(Boolean).join(' · '); if (t) L.push({t}); }
   if (o.size && r.size) L.push({t: /^size\b/i.test(String(r.size).trim()) ? String(r.size).trim() : 'Size ' + String(r.size).trim()});   // Dec 24 (Albert): "Size 16", not just "16"
   if (o.dia) { const ct = numTxt(r.ct), pc = numTxt(r.pcs); const t = [ct ? ct + ' ct' : '', pc ? pc + ' pcs' : ''].filter(Boolean).join(' · '); if (t) L.push({t}); }
+  if (o.nat) L.push({t: 'Natural'});   // Dec 25 (Albert): "Natural" (natural diamonds) on the tag
   if (o.price && it && Number(it.price) > 0) L.push({t: '₪' + Math.round(Number(it.price)).toLocaleString('en-US')});
   return L;
 }
@@ -407,7 +408,7 @@ async function printLabel(r, it) {
   }
   const cur = getSize(), o = getOpts();
   const isPreset = SIZES.some(([w, h]) => w === cur.w && h === cur.h);
-  const CK = [['bar', 'Barcode', '(side A)'], ['code', 'Code'], ['metal', 'Metal and gram'], ['size', 'Size'], ['dia', 'Diamonds (ct · pcs)'], ['price', 'Price']];
+  const CK = [['bar', 'Barcode', '(side A)'], ['code', 'Code'], ['metal', 'Metal and gram'], ['size', 'Size'], ['dia', 'Diamonds (ct · pcs)'], ['nat', 'Natural'], ['price', 'Price']];
   const PRN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>';
   lblDlg.innerHTML = `<div class="lw"><div class="lh"><h3>Print tag</h3><span class="cd">${esc(code)}</span><button type="button" class="x" data-x aria-label="Close">✕</button></div>
     <div class="lb"><div class="lp" aria-label="Preview"></div>
