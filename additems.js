@@ -407,7 +407,7 @@ async function printLabel(r, it) {
   }
   const cur = getSize(), o = getOpts();
   const isPreset = SIZES.some(([w, h]) => w === cur.w && h === cur.h);
-  const CK = [['bar', 'Barcode', '(side A)'], ['code', 'Code'], ['metal', 'Metal and gram'], ['size', 'Size'], ['dia', 'Diamonds (ct · pcs)'], ['nat', 'Natural'], ['price', 'Price']];
+  const CK = [['bar', 'Barcode', '(side A)'], ['nat', 'Natural', '(side A)'], ['code', 'Code'], ['metal', 'Metal and gram'], ['size', 'Size'], ['dia', 'Diamonds (ct · pcs)'], ['price', 'Price']];   // Dec 25 (Albert): Natural right under Barcode, as both print on side A
   const PRN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>';
   lblDlg.innerHTML = `<div class="lw"><div class="lh"><h3>Print tag</h3><span class="cd">${esc(code)}</span><button type="button" class="x" data-x aria-label="Close">✕</button></div>
     <div class="lb"><div class="lp" aria-label="Preview"></div>
