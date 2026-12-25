@@ -292,7 +292,7 @@ function foldParts(code, r, it, o, z) {
     .f .a .k{font-size:5pt;font-weight:bold;line-height:1.05;margin-top:0.35mm;white-space:nowrap;letter-spacing:.2px}
     .f .b{padding:0.6mm 1mm;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
     .f .b div{max-width:20mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}`;
-  const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg + `<div class="k">${esc(code)}${o.nat ? ' · Natural' : ''}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt;font-weight:bold">${esc(l.t)}</div>`).join('')}</div></div>`;
+  const body0 = svg => `<div class="f"><div class="a">${o.bar ? svg : ''}${(o.bar || o.nat) ? `<div class="k">${[o.bar ? esc(code) : '', o.nat ? 'Natural' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><div class="b">${L.map(l => `<div style="font-size:${l.s.toFixed(2)}pt;font-weight:bold">${esc(l.t)}</div>`).join('')}</div></div>`;
   const body = svg => tg ? `<div class="tg">${body0(svg)}</div>` : body0(svg);
   return {css, body};
 }
@@ -313,7 +313,8 @@ function zplLabel(z, code, r, it, o, info, dpi) {
   const text = (x0, w, y, hDots, t, bold, al) => { const h = Math.max(10, Math.round(hDots)); out.push(`^FO${x0},${y}^FB${w},1,0,${al || 'C'}^A0N,${h},${Math.round(h * (bold ? 0.95 : 0.85))}^FD${zTxt(t)}^FS`); };
   if (isFold(z)) {
     const half = Math.round(W / 2);
-    if (o.bar) { const bh = Math.round((6.6 - BAR_DOWN) * d); bar(0, half, Math.round((0.9 + BAR_DOWN) * d), bh); text(0, half, Math.round((0.9 + BAR_DOWN) * d) + bh + Math.round(0.4 * d), 1.9 * d, code + (o.nat ? ' · Natural' : ''), true); }
+    { const bh = Math.round((6.6 - BAR_DOWN) * d), y0 = Math.round((0.9 + BAR_DOWN) * d), kt = [o.bar ? code : '', o.nat ? 'Natural' : ''].filter(Boolean).join(' · ');   // Dec 25 (Albert): Barcode and Natural each on their own checkbox
+      if (o.bar) bar(0, half, y0, bh); if (kt) text(0, half, y0 + bh + Math.round(0.4 * d), 1.9 * d, kt, true); }
     const L = fitLines(sideB(code, r, it, o)), PT = 0.3528, hs = L.map(l => l.s * PT * d * 1.12), tot = hs.reduce((a, b) => a + b, 0);
     let y = Math.max(0, Math.round((H - tot) / 2));
     L.forEach((l, i) => { text(half + d, half - d, y, l.s * PT * d, l.t, true, 'L'); y += Math.round(hs[i]); });   // Dec 24 (Albert): side B left-aligned, 1 mm from the fold
